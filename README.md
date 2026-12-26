@@ -2,7 +2,7 @@
 
 **Every review builds your empire.** A Civilization-style strategy game for Anki.
 
-![A new map every game](images/3d/09-map.jpg)
+![A new map every game](images/readme/09-map.webp)
 
 Realm Empires turns your daily Anki reviews into a strategy game. Found cities, research
 technologies, raise wonders and race your friends to victory, using the cards you were going
@@ -24,11 +24,11 @@ to study anyway.
 
 | | |
 |---|---|
-| ![Choose what to build](images/3d/02-cities.jpg) | ![Pick what to research](images/3d/03-research.jpg) |
-| ![Three ways to win](images/3d/04-three-ways.jpg) | ![Play with friends or against the computer](images/3d/08-friends.jpg) |
-| ![On your review screen](images/3d/05-review-screen.jpg) | ![Discover natural wonders](images/3d/16-wonders.jpg) |
+| ![Choose what to build](images/readme/02-cities.webp) | ![Pick what to research](images/readme/03-research.webp) |
+| ![Three ways to win](images/readme/04-three-ways.webp) | ![Play with friends or against the computer](images/readme/08-friends.webp) |
+| ![On your review screen](images/readme/05-review-screen.webp) | ![Discover natural wonders](images/readme/16-wonders.webp) |
 
-![Wonders you can build](images/3d/07-wonders-you-build.jpg)
+![Wonders you can build](images/readme/07-wonders-you-build.webp)
 
 ## Code
 
