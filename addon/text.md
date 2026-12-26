@@ -1,0 +1,8117 @@
+# Realm Empires text
+
+<!--
+Everything players read in the game comes from this file.
+
+- Each entry starts with a line like `## tip.science`. Don't change those key lines.
+- Edit the text under a key freely. It can run over several lines.
+- Words in {braces} are filled in by the game. You can move or remove them,
+  but a new {name} the game doesn't know will show up as written.
+- Lesson and How to play pages also understand **bold**, lines starting with "- " (a list)
+  and lines starting with "> " (a highlighted note). Blank lines split paragraphs.
+- With "debug": true in the add-on config, saving this file updates an open
+  game window straight away. Otherwise reopen the window or restart Anki.
+-->
+
+# Lessons
+
+Shown one at a time beside the thing they are about. **bold** is bold.
+
+## lesson.skip
+
+Skip
+
+## lesson.next
+
+Next
+
+## lesson.back
+
+Back
+
+## lesson.done
+
+Done
+
+## lesson.got_it
+
+Got it
+
+## lesson.answer
+
+Answer {count} cards
+
+## lesson.next_day
+
+Next day
+
+## lesson.day_tip
+
+End the day: upkeep is paid and a new day starts
+
+## lesson.answer_tip
+
+Pretend cards, for practice only
+
+## lesson.city.title
+
+This is {city}, your first city
+
+## lesson.city.body
+
+Click it to see what it can build.
+
+## lesson.scout.title
+
+Cities build things
+
+## lesson.scout.body
+
+A Scout explores the map for you. It costs {cost} production. Press **Build**.
+
+## lesson.cards1.title
+
+Your reviews pay for it
+
+## lesson.cards1.body
+
+Every card you answer in Anki earns production, food, science and gold. Try it with {count} pretend cards.
+
+## lesson.earned.title
+
+What {count} cards earned
+
+## lesson.earned.prod
+
+**Production** finished your Scout
+
+## lesson.earned.food
+
+**Food** grows {city}. At {need} it gets another citizen
+
+## lesson.earned.science
+
+**Science** learns new things. That is next
+
+## lesson.earned.gold
+
+**Gold** buys land, and keeps it
+
+## lesson.research.title
+
+Put your science to work
+
+## lesson.research.body
+
+Science learns new technologies. Press **Research** on Pottery.
+
+## lesson.land.title
+
+Your gold can buy land
+
+## lesson.land.body
+
+More land gives your citizens more places to work. Press **Claim land**.
+
+## lesson.land_tile.title
+
+Outlined tiles are for sale
+
+## lesson.land_tile.body
+
+Click this one.
+
+## lesson.land_buy.title
+
+Buy this tile
+
+## lesson.land_buy.body
+
+Press **Claim**. Each tile costs a little more than the last.
+
+## lesson.upkeep.title
+
+Land costs gold every night
+
+## lesson.upkeep.body
+
+This is **upkeep**. The more land you own, the more it costs.
+
+## lesson.upkeep.tonight
+
+Tonight, for {tiles} tiles
+
+## lesson.upkeep.have
+
+You have
+
+## lesson.upkeep.short
+
+Still to earn today
+
+## lesson.upkeep.over
+
+Left over
+
+## lesson.upkeep.gold
+
+{gold} gold
+
+## lesson.upkeep.more
+
+If you come up short, you lose a few tiles at your border. More cards bring in more gold.
+
+## lesson.settler.title
+
+Now build a Settler
+
+## lesson.settler.body
+
+A Settler starts a new city. More cities earn more from every review.
+
+## lesson.cards2.title
+
+Answer some more cards
+
+## lesson.cards2.body
+
+They finish your Settler, and your Scout uncovers more of the map.
+
+## lesson.found_tile.title
+
+Send your Settler
+
+## lesson.found_tile.body
+
+This is good open land. **Right-click** it to send your Settler there. On a trackpad, click with two fingers.
+
+## lesson.found_tile.more
+
+A normal click only shows you the tile, and dragging moves the map. Neither one moves a unit.
+
+## lesson.found_city.title
+
+Start your second city
+
+## lesson.found_city.body
+
+Your Settler has arrived. Outside this lesson, units walk as you answer cards. Now press **Found city**.
+
+## lesson.win.title
+
+Be the first to win
+
+## lesson.win.body
+
+Finish the science trial, lead in renown, or own enough land. Pick one to aim for whenever you like.
+
+## lesson.leave.title
+
+Leave the lesson?
+
+## lesson.leave.body
+
+You can start it again from How to play whenever you like.
+
+## lesson.leave.practice
+
+Keep practicing
+
+## lesson.leave.stay
+
+Back to the lesson
+
+## lesson.first_done.title
+
+You know how to play
+
+## lesson.first_done.body
+
+You built a Scout and a Settler, learned Pottery, bought land and founded a second city, all with cards.
+
+## lesson.first_done.day
+
+Each day
+
+## lesson.first_done.day_text
+
+Review in Anki. The game keeps score while you study.
+
+## lesson.first_done.visit
+
+When you visit
+
+## lesson.first_done.visit_text
+
+Pick what to build and what to research. A dot on a tab means something needs a choice.
+
+## lesson.first_done.stuck
+
+If you're stuck
+
+## lesson.first_done.stuck_text
+
+Open How to play in the ⋯ menu for short answers, or to play this lesson again.
+
+## lesson.to_plan
+
+Learn how to win
+
+## lesson.to_real
+
+Start a real game
+
+## lesson.to_real_back
+
+Back to my game
+
+## lesson.keep
+
+Keep practicing
+
+## lesson.grow.title
+
+Grow before anything else
+
+## lesson.grow.body
+
+A good start is the same for every plan: a Scout, then Settlers until you have three or four cities. Each city earns from every card you answer.
+
+## lesson.steady.title
+
+Steady days win
+
+## lesson.steady.body
+
+This is your usual day of cards. Past it, cards pay half. A full day every day beats one huge day.
+
+## lesson.choose.title
+
+Three ways to win
+
+## lesson.choose.body
+
+The first player to finish any one wins. Pick one to learn. You can change your mind at any time.
+
+## lesson.choose.build
+
+Build
+
+## lesson.choose.spend
+
+Spend on
+
+## lesson.choose.watch
+
+Watch out
+
+## lesson.choose.learn_science
+
+Learn science
+
+## lesson.choose.learn_renown
+
+Learn renown
+
+## lesson.choose.learn_frontier
+
+Learn frontier
+
+## lesson.choose.science.goal
+
+Learn Chemistry, then finish the Global Clinical Trial.
+
+## lesson.choose.science.build
+
+Libraries, then Observatories
+
+## lesson.choose.science.spend
+
+Research, all the way to Chemistry
+
+## lesson.choose.science.watch
+
+Rival Spies slow your trial
+
+## lesson.choose.renown.goal
+
+Reach the renown target and stay well ahead of everyone.
+
+## lesson.choose.renown.build
+
+Monuments, a Royal Gallery, Archives, Museums
+
+## lesson.choose.renown.spend
+
+Culture, on Works and Envoys
+
+## lesson.choose.renown.watch
+
+A rival's renown can close your lead
+
+## lesson.choose.frontier.goal
+
+Own enough land and be able to pay for it tonight.
+
+## lesson.choose.frontier.build
+
+Settlers and Survey Offices
+
+## lesson.choose.frontier.spend
+
+Gold, on land
+
+## lesson.choose.frontier.watch
+
+Land you can't pay for is lost overnight
+
+## lesson.plan.early
+
+Early
+
+## lesson.plan.middle
+
+Middle
+
+## lesson.plan.finish
+
+Finish
+
+## lesson.plan.watch
+
+Watch out:
+
+## lesson.plan.show
+
+Show me where
+
+## lesson.plan.science.title
+
+The science plan
+
+## lesson.plan.science.body
+
+Best if you like planning ahead. Your correct answers do most of the work.
+
+## lesson.plan.science.early
+
+- Build a Library in each city. It needs a mountain or two forests beside it.
+- Set Chemistry as your research goal.
+
+## lesson.plan.science.middle
+
+- Add an Observatory next to each Library.
+- Chase Insights: small goals that make a technology cheaper.
+
+## lesson.plan.science.finish
+
+- When Chemistry is done, put research into the trial.
+- It has three phases. Everyone is told when you enter one.
+
+## lesson.plan.science.watch
+
+a Spy can take {spy} science off your trial. An Intelligence Bureau catches some of them.
+
+## lesson.plan.renown.title
+
+The renown plan
+
+## lesson.plan.renown.body
+
+Best if you like building up slowly. What you buy early keeps earning all game.
+
+## lesson.plan.renown.early
+
+- Build a Monument in each city for culture.
+- Build a Royal Gallery and buy your first Works.
+
+## lesson.plan.renown.middle
+
+- Archives hold more Writing. Museums hold more Art.
+- Send Envoys to rival cities. They give more than your own.
+
+## lesson.plan.renown.finish
+
+- Fill every slot. Art earns the most.
+- Check the Race: you need the target and a clear lead.
+
+## lesson.plan.renown.watch
+
+you must be well ahead of every rival, {lead} times with two players. Spies can steal Art.
+
+## lesson.plan.frontier.title
+
+The frontier plan
+
+## lesson.plan.frontier.body
+
+Best if you visit often. Gold goes into land as soon as you have it.
+
+## lesson.plan.frontier.early
+
+- Buy a tile every time you visit. Each costs a little more than the last.
+- Build a Survey Office in each city to make land cheaper.
+
+## lesson.plan.frontier.middle
+
+- Keep founding cities. Each one brings its own land.
+- Markets and Banks earn and hold more gold.
+
+## lesson.plan.frontier.finish
+
+- Watch two numbers: your land and tonight's upkeep.
+- You win the moment you can cover both.
+
+## lesson.plan.frontier.watch
+
+land costs gold every night. If you can't pay, you lose tiles at the border.
+
+## lesson.science1.title
+
+Start with a Library
+
+## lesson.science1.body
+
+It adds science to every correct answer. Research Pottery and Writing to unlock it.
+
+## lesson.science2.title
+
+This is your goal
+
+## lesson.science2.body
+
+Click a technology in the tree to aim for it. Your research works its way there, one at a time. **Chemistry** unlocks the trial.
+
+## lesson.science3.title
+
+The trial starts here
+
+## lesson.science3.body
+
+Once Chemistry is done, a button here puts your science into the trial. Finish all three phases to win.
+
+## lesson.renown1.title
+
+Start with a Monument
+
+## lesson.renown1.body
+
+It turns part of a city's production into culture, which buys Works and Envoys.
+
+## lesson.renown2.title
+
+Works go here
+
+## lesson.renown2.body
+
+A Royal Gallery gives {city} room for one Writing and one Art. Each Work you buy earns renown from your cards for the rest of the game.
+
+## lesson.renown3.title
+
+Then send Envoys
+
+## lesson.renown3.body
+
+You buy them with culture, once you have Rhetoric. Walk one onto a city to earn renown. Rival cities give more.
+
+## lesson.frontier1.title
+
+Buy land here
+
+## lesson.frontier1.body
+
+Press this each time you visit and buy what you can afford. Coast doesn't count toward the win.
+
+## lesson.frontier2.title
+
+Survey Offices make it cheaper
+
+## lesson.frontier2.body
+
+Build one in each city. Research Surveying to unlock them.
+
+## lesson.frontier3.title
+
+The two numbers that matter
+
+## lesson.frontier3.body
+
+Your land against the target, and your gold against tonight's upkeep. Reach the target with upkeep covered and you win.
+
+## lesson.watch.title
+
+Keep an eye on the others
+
+## lesson.watch.body
+
+Check here every day. If a rival is close, slow them down: Spies against science and renown, Outposts and Warriors against land.
+
+## lesson.plan_done.title
+
+You have a plan
+
+## lesson.plan_done.body
+
+The Advisor at the top left offers an idea now and then. Try it here, or in a real game.
+
+# Welcome
+
+## welcome.title
+
+Your Anki reviews build a civilization
+
+## welcome.body
+
+Study as you normally do. The game turns it into cities, discoveries and land.
+
+## welcome.1.title
+
+1. Answer your cards
+
+## welcome.1.body
+
+Every review earns something for your cities.
+
+## welcome.2.title
+
+2. Spend what you earn
+
+## welcome.2.body
+
+Build your cities, learn new technologies and buy land.
+
+## welcome.3.title
+
+3. Be the first to win
+
+## welcome.3.body
+
+Through science, renown or land. You choose.
+
+## welcome.card
+
+Which nerve innervates the diaphragm?
+
+## welcome.you
+
+You
+
+## welcome.rival
+
+Rival
+
+## welcome.skip
+
+I know how to play
+
+## welcome.show
+
+Show me how
+
+# Advisor
+
+## advice.title
+
+Advisor
+
+## advice.ask
+
+Would you like advice in this game?
+
+## advice.mode.full
+
+Suggestions
+
+## advice.mode.full_body
+
+Up to three ideas a day, fewer as you learn.
+
+## advice.mode.warn
+
+Warnings only
+
+## advice.mode.warn_body
+
+Only when a rival is close to winning or your land is at risk.
+
+## advice.mode.off
+
+Off
+
+## advice.mode.off_body
+
+No advice. You can turn it back on here.
+
+## advice.start
+
+Start
+
+## advice.menu
+
+Advisor
+
+## advice.aiming
+
+Aiming for {victory}
+
+## advice.no_aim
+
+Getting started
+
+## advice.later
+
+Not now
+
+## advice.pick_title
+
+Pick a way to win
+
+## advice.pick_why
+
+Any of them can work. Suggestions will fit the one you choose.
+
+## advice.pick_aim
+
+Aim for
+
+## advice.aim.science
+
+science
+
+## advice.aim.renown
+
+renown
+
+## advice.aim.frontier
+
+frontier
+
+## advice.show
+
+Show me
+
+## advice.ignore
+
+Ignore
+
+## advice.settings
+
+Change
+
+## advice.fold
+
+Fold away
+
+## advice.unfold
+
+Open the Advisor
+
+## advice.day1
+
+Your first day
+
+## advice.day1.research
+
+Choose something to research
+
+## advice.day1.build
+
+Give {city} something to build
+
+## advice.day1.review
+
+Review some cards in Anki
+
+## advice.day1.land
+
+Come back and buy a tile of land
+
+## advice.day1_hide
+
+Hide
+
+## advice.build
+
+{city} could build {item}
+
+## advice.make
+
+{city} could switch to {item}
+
+## advice.leads_to
+
+It leads to {tech}, which unlocks {item}.
+
+## advice.here
+
+{item} here
+
+## advice.research
+
+{tech} is a good next technology
+
+## advice.on_the_way
+
+It leads to {goal}.
+
+## advice.unlocks
+
+It unlocks {item}.
+
+## advice.goal
+
+{tech} is a good long-term goal
+
+## advice.goal_why
+
+It unlocks the trial. Your research will work its way there.
+
+## advice.land
+
+You can afford {count} more tiles
+
+## advice.land_one
+
+You can afford more land
+
+## advice.land_why
+
+Your cities have room to grow, and you keep enough gold for tonight's upkeep.
+
+## advice.land_why_frontier
+
+Each tile counts toward the win, and you keep enough gold for tonight's upkeep.
+
+## advice.land_label
+
+Buy
+
+## advice.found
+
+A good spot for a city
+
+## advice.found_why
+
+Your Settler is standing on good open land.
+
+## advice.found_label
+
+New city
+
+## advice.settle
+
+A good spot for your Settler
+
+## advice.settle_why
+
+It has the most free land nearby. It walks as you answer cards.
+
+## advice.settle_label
+
+Settle here
+
+## advice.explore
+
+Your Scout can explore on its own
+
+## advice.explore_why
+
+It finds good land, villages and your rivals.
+
+## advice.scout_label
+
+Scout
+
+## advice.improve
+
+Your Builder could make {item}
+
+## advice.improve_here
+
+Your Builder could make {item} here
+
+## advice.improve_why
+
+It makes this tile pay more for the rest of the game.
+
+## advice.builder_go
+
+Your Builder could help here
+
+## advice.builder_here
+
+Your Builder can help here
+
+## advice.envoy
+
+Your Envoy could visit {city}
+
+## advice.envoy_here
+
+Your Envoy can start its mission in {city}
+
+## advice.envoy_why
+
+Visiting a city earns renown. Rival cities give more.
+
+## advice.buy_envoy
+
+You can afford an Envoy
+
+## advice.buy_envoy_why
+
+You have the culture, and there are cities it hasn't visited.
+
+## advice.buy_writing
+
+{city} has room for a Work of Writing
+
+## advice.buy_art
+
+{city} has room for a Work of Art
+
+## advice.work_why
+
+A Work earns renown for the rest of the game, so buy early.
+
+## advice.upkeep
+
+{count} tiles are at risk tonight
+
+## advice.upkeep_one
+
+A tile is at risk tonight
+
+## advice.upkeep_why
+
+You need {gold} more gold for upkeep before the day ends.
+
+## advice.rival
+
+{name} is {pct}% of the way to a {victory} win
+
+## advice.rival_science
+
+A Spy in their capital slows their research.
+
+## advice.rival_renown
+
+A Spy can steal their best Work of Art.
+
+## advice.rival_frontier
+
+Outposts let you claim their land, and Warriors pillage it.
+
+## advice.need_spies
+
+Research Espionage to unlock Spies.
+
+## advice.why.unit.settler
+
+You want three or four cities early. Each one earns from every card.
+
+## advice.why.unit.scout
+
+It explores the map, so you can see where to settle.
+
+## advice.why.unit.builder
+
+It improves the land your citizens work.
+
+## advice.why.building.library
+
+It adds science to every correct answer.
+
+## advice.why.building.observatory
+
+It adds science, and shows how close rivals are to a science win.
+
+## advice.why.building.monument
+
+It turns production into culture, which buys Works and Envoys.
+
+## advice.why.building.royal_gallery
+
+It holds your first Work of Writing and your first Work of Art.
+
+## advice.why.building.archive
+
+It holds two more Works of Writing.
+
+## advice.why.building.museum
+
+It holds two more Works of Art, which earn the most renown.
+
+## advice.why.building.survey_office
+
+It makes the land around it cheaper to buy.
+
+## advice.why.building.market
+
+It earns more gold, which buys land.
+
+## advice.why.building.bank
+
+It earns more gold and lets you keep more of it.
+
+## advice.why.building.mint
+
+It turns culture into gold.
+
+## advice.why.building.granary
+
+It feeds the city, so it grows sooner.
+
+## advice.why.building.watchtower
+
+It makes nearby land cheaper to keep, and shows how much land rivals hold.
+
+## advice.why.project.trade
+
+There's nothing better to build right now, and this turns production into gold.
+
+## advice.why.project.scholarships
+
+There's nothing better to build right now, and this turns production into science.
+
+## advice.why.project.festival
+
+There's nothing better to build right now, and this turns production into culture.
+
+## advice.why.builder.chop
+
+Clearing this forest gives the city production at once.
+
+## advice.why.builder.help
+
+It speeds up the wonder you're building.
+
+## advice.why.builder.repair
+
+It brings damaged land back.
+
+## advice.why.builder.upgrade
+
+It improves what's already on the tile.
+
+## advice.why.tech.rhetoric
+
+It unlocks Envoys, which earn renown.
+
+## advice.why.tech.music_theory
+
+It unlocks the Opera House, which makes a lot of culture.
+
+## advice.why.tech.printing_press
+
+Your culture buildings make more.
+
+## advice.why.tech.pageantry
+
+It lets a city turn spare production into culture.
+
+## advice.why.tech.hydraulics
+
+It lets Builders upgrade farms and mines.
+
+## advice.why.tech.precision_oncology
+
+It unlocks the trial, which wins the game.
+
+# Game words
+
+What a dotted word means when you click it. word.<name> is the word and word.<name>_is its meaning.
+
+## word.production
+
+Production
+
+## word.production_is
+
+What a city uses to build. Your cards earn it.
+
+## word.food
+
+Food
+
+## word.food_is
+
+Grows your cities. Enough of it adds a citizen.
+
+## word.citizen
+
+Citizen
+
+## word.citizen_is
+
+A person in your city. Each one works a tile and earns what it gives.
+
+## word.science
+
+Science
+
+## word.science_is
+
+Learns new technologies, which unlock things to build.
+
+## word.gold
+
+Gold
+
+## word.gold_is
+
+Buys land and pays for it each night. It can also finish a build at once.
+
+## word.upkeep
+
+Upkeep
+
+## word.upkeep_is
+
+Gold your land costs each night. More land costs more.
+
+## word.culture
+
+Culture
+
+## word.culture_is
+
+Buys Works and Envoys. Monuments and other culture buildings make it.
+
+## word.renown
+
+Renown
+
+## word.renown_is
+
+How famous your empire is. Enough of it wins the game.
+
+## word.eureka
+
+Insight
+
+## word.eureka_is
+
+A small goal that makes a technology cheaper.
+
+## word.wonder
+
+Wonder
+
+## word.wonder_is
+
+A famous building with a lasting bonus.
+
+## word.yield
+
+Yield
+
+## word.yield_is
+
+What a tile gives each time it is worked.
+
+## word.frontier
+
+Frontier
+
+## word.frontier_is
+
+Winning by owning enough land.
+
+# How to play
+
+Pages in the How to play window. Each has a title and a body; add help.12 and so on for more.
+
+## feedback.title
+
+Send feedback
+
+## feedback.bug
+
+Bug
+
+## feedback.idea
+
+Idea
+
+## feedback.other
+
+Other
+
+## feedback.ask_bug
+
+What happened, and what did you do just before?
+
+## feedback.ask_idea
+
+What would you like to see?
+
+## feedback.ask_other
+
+What's on your mind?
+
+## feedback.details
+
+Include game details
+
+## feedback.show
+
+See what's sent
+
+## feedback.hide
+
+Hide details
+
+## feedback.cancel
+
+Cancel
+
+## feedback.send
+
+Send
+
+## feedback.sending
+
+Sending
+
+## feedback.again
+
+Try again
+
+## feedback.failed
+
+Couldn't send.
+
+## feedback.many
+
+Too many messages. Try again later.
+
+## feedback.sent
+
+Sent, thank you
+
+## help.title
+
+How to play
+
+## help.lesson
+
+Play the first lesson
+
+## help.plan
+
+Learn how to win
+
+## help.1.title
+
+The basics
+
+## help.1.body
+
+Review your cards, then come here to spend what they earned. Your reviews earn:
+
+- **Production** builds units, buildings and wonders
+- **Food** grows your cities
+- **Science** learns new technologies
+- **Gold** buys land, and finishes things at once
+- **Culture** comes from culture buildings, and buys Works and Envoys
+
+Whenever a city, a unit or your research has nothing to do, the bottom right tells you.
+
+## help.2.title
+
+Your daily cards
+
+## help.2.body
+
+Your day is your usual number of reviews. The corner map shows how many are left.
+
+- Up to your usual day, every card pays in full.
+- Past it, cards pay half. Past 2.5 times it, a quarter.
+- Reviews done on your phone count when Anki syncs.
+
+> A full day every day beats one huge day.
+
+## help.3.title
+
+Cities and building
+
+## help.3.body
+
+Click a city, or open **Cities**, to choose what it builds.
+
+- **Build** adds it to the city's list. Things finish in order as you answer cards.
+- **Buy** finishes it now, with gold.
+- **Place** means you pick a tile for it on the map.
+
+Each citizen works one tile nearby, and cities pick good ones for you. To choose yourself, click the city, then the head on a tile. A gold head with a lock stays where you put it.
+
+## help.4.title
+
+Land and the map
+
+## help.4.body
+
+Click a tile to see what it gives. Drag to move the map and scroll to zoom.
+
+- Bright tiles are in sight now. Dim ones you have seen before.
+- **Claim land** outlines the tiles you can buy with gold.
+- **Yields** shows what every tile gives.
+
+## help.5.title
+
+Gold and upkeep
+
+## help.5.body
+
+Land costs gold every night. This is **upkeep**, and it rises as you own more.
+
+- The flag at the top shows your land. It turns red when you need more gold tonight.
+- The day ends when your Anki day does. Upkeep is paid then.
+- If you are short, you lose a few border tiles, never more than a tenth of your land.
+- To earn more gold, answer more cards or build Markets.
+- A Watchtower makes the land around it cheaper to keep.
+
+- On newer maps, rivers flood once or twice a game, and you are warned the day before. Only floodplains flood: the low, green land beside a river. They give nothing that day, then +1 food after. Hills and forests stay dry. An Aqueduct protects its city's land, which still gets the extra food.
+
+> Before buying land, check that you can still pay tonight.
+
+## help.6.title
+
+Units
+
+## help.6.body
+
+Click a unit, then **right-click** where it should go (two fingers on a trackpad). Units move as you answer cards.
+
+A normal click never moves a unit. It shows you the tile and lets go of the unit. Changed your mind? Press the undo arrow by the small map.
+
+- **Scout** explores on its own until it wears out
+- **Settler** starts a new city
+- **Builder** adds farms and mines, clears forest and repairs land
+- **Envoy** visits cities to earn renown
+- **Outpost** lets you claim a rival's land beside it
+- **Warrior** pillages a rival's tile for gold
+- **Spy** goes on missions against a rival
+
+On newer maps, **Sailing** lets any unit cross shallow water and lakes by boat, and **Cartography** opens deep water. With Sailing, a Builder can make Fishing Boats on shallow water you own.
+
+## help.7.title
+
+Research
+
+## help.7.body
+
+Open **Research** and pick a technology. Science from your reviews pays for it.
+
+- In the tech tree, click any technology to aim for it. Research works its way there.
+- An **Insight** is a small goal that makes a technology cheaper, even one you've started.
+
+## help.8.title
+
+Winning by science
+
+## help.8.body
+
+Research **Chemistry**, then finish the **Global Clinical Trial**.
+
+- Build a Library in each city, beside a mountain or two forests. Add Observatories next to them.
+- Aim for Chemistry in the tech tree. Chase Insights on the way.
+- Then press **Put research into the trial**. Phase II gives you a citizen, and phase III gives you 75 gold.
+
+> A Spy can take science off your trial. An Intelligence Bureau catches half of those sent to its city.
+
+## help.9.title
+
+Winning by renown
+
+## help.9.body
+
+Reach the renown target with a clear lead over every rival: 1.5 times theirs, or a little less with four or more players.
+
+- **Culture** comes from Monuments, Amphitheaters and Opera Houses.
+- Spend it on **Works**. They need room: a Royal Gallery, Archives for Writing, Museums for Art.
+- Send **Envoys** to cities. Rival cities give more.
+- Wonders help too. With Heritage, a Builder can make the land beside one earn renown.
+
+> Renown never goes down, and spending culture doesn't lower it. A Spy can steal your best Art.
+
+## help.10.title
+
+Winning by frontier
+
+## help.10.body
+
+Own the land target with enough gold for tonight's upkeep. You win the moment both are true.
+
+- Buy land each time you visit, and keep founding cities. Coast doesn't count.
+- Survey Offices make land cheaper to buy. Watchtowers make it cheaper to keep.
+- Markets and Banks earn and hold more gold. A Mint turns culture into gold.
+
+> Fortify a tile so it can't be taken or pillaged.
+
+## help.11.title
+
+Rivals and spies
+
+## help.11.body
+
+**Race** shows how close everyone is to winning. To see a rival's progress you need an Observatory for science, a Consulate for renown or a Watchtower for frontier.
+
+- Against science: a Spy slows their research or their trial.
+- Against renown: a Spy steals a Work of Art.
+- Against frontier: plant an Outpost beside their border and claim their land, or pillage it with Warriors.
+
+## fog.unexplored
+
+Unexplored tile
+
+## fog.unexplored_tip
+
+Move a unit closer to discover what is here.
+
+
+## fog.seen_city
+
+{city}, size {pop} when you last saw it on day {day}.
+
+## fog.seen_land
+
+{player}'s land when you last saw it on day {day}.
+# Lobby
+
+## wait.not_host
+
+Waiting for the host to start.
+
+## home.usual
+
+Your usual day: {reviews} cards
+
+## home.rename
+
+Change name
+
+## home.add_name
+
+Add your name
+
+## home.save
+
+Save
+
+## home.first
+
+New here? Start with the lesson.
+
+## home.first_sub
+
+It uses pretend cards, so nothing you do there counts.
+
+## home.computer
+
+Play the computer
+
+## home.computer_sub
+
+Starts right away
+
+## home.friends
+
+Play with friends
+
+## home.friends_sub
+
+Get a code to send them
+
+## home.join
+
+Join a game
+
+## home.join_sub
+
+Enter a code or find a public game
+
+## home.ways
+
+Three ways to win
+
+## home.how
+
+How to play
+
+## home.science
+
+Science
+
+## home.science_goal
+
+Become the most advanced nation and find a cure for cancer.
+
+## home.renown
+
+Renown
+
+## home.renown_goal
+
+Fill your museums with great art and become the most admired.
+
+## home.frontier
+
+Frontier
+
+## home.frontier_goal
+
+Settle new cities and build the largest nation.
+
+## home.games
+
+Your games
+
+## home.tally
+
+{played} played, {won} won
+
+## home.no_games
+
+Your finished games will show here.
+
+## home.won_by
+
+Won by {victory}
+
+## home.won
+
+Won
+
+## home.placed
+
+{place} of {players}
+
+## home.where
+
+{country}, {day}
+
+## new.title
+
+New game
+
+## new.friends
+
+Friends
+
+## new.friends_sub
+
+You'll get a code to send them
+
+## new.computers
+
+Computer players
+
+## new.computers_sub
+
+They play a little every day
+
+## new.level
+
+Difficulty
+
+## new.easy
+
+Easy
+
+## new.normal
+
+Normal
+
+## new.hard
+
+Hard
+
+## new.easy_sub
+
+About two thirds of your cards a day
+
+## new.normal_sub
+
+As many cards a day as you
+
+## new.hard_sub
+
+40% more cards a day than you
+
+## new.length
+
+Length
+
+## new.short
+
+Short
+
+## new.medium
+
+Medium
+
+## new.long
+
+Long
+
+## new.days_7
+
+About a week
+
+## new.days_10
+
+8 to 10 days
+
+## new.days_14
+
+12 to 14 days
+
+## new.who
+
+Who can join
+
+## new.invite
+
+Invite only
+
+## new.anyone
+
+Anyone
+
+## new.invite_sub
+
+Only people with your code
+
+## new.anyone_sub
+
+Shown in the public list
+
+## new.players
+
+Players
+
+## new.you
+
+You
+
+## new.friend
+
+Friend
+
+## new.later
+
+Joins later
+
+## new.open_seat
+
+Open seat
+
+## new.computer
+
+Computer
+
+## new.empty
+
+Empty
+
+## new.starts_now
+
+Starts right away.
+
+## new.starts_full
+
+Starts by itself when every seat is taken.
+
+## new.starts_you
+
+You start it once your friends have joined.
+
+## new.start
+
+Start game
+
+## new.making
+
+Making the game…
+
+## join.code
+
+Have a code?
+
+## join.button
+
+Join game
+
+## join.wrong_code
+
+No game has that code.
+
+## join.public
+
+Public games
+
+## join.refresh
+
+Refresh
+
+## join.join
+
+Join
+
+## join.game_of
+
+{host}'s game
+
+## wait.title
+
+Waiting for players
+
+## wait.code
+
+Send your friends this code
+
+## wait.copy
+
+Copy code
+
+## wait.copied
+
+Copied
+
+## wait.how
+
+They open Realm Empires, choose Join a game and enter it.
+
+## wait.leave
+
+Leave
+
+## wait.add
+
+Add a computer
+
+## wait.remove
+
+Remove
+
+## wait.cards
+
+{reviews} cards a day
+
+## wait.start_one
+
+Start without them
+
+## wait.start_without
+
+Start without the other {count}
+
+## lobby.create
+
+Create game
+
+## lobby.public_empty
+
+No public games right now.
+
+## lobby.public_loading
+
+Looking for public games…
+
+## lobby.public_game
+
+{length}, {seats} of {players} seats
+
+## lobby.computer_tag
+
+computer · {level}
+
+## lobby.tagline
+
+A strategy game you play by doing your Anki reviews.
+
+## lobby.join_hint
+
+Ask your friend for the 5 letters.
+
+## lobby.sandbox_hint
+
+Offline test game with simulated rivals.
+
+# Top bar tooltips
+
+## tip.production
+
+Builds what's in your build lists. Unspent: {unspent}.
+
+## tip.food
+
+Grows your cities. Unspent: {unspent}.
+
+## tip.science
+
+Goes into research.
+
+## tip.gold
+
+Daily allowance: {paid} of {total} so far.
+
+## tip.gold_sources
+
+From worked tiles and Trade goods.
+
+## tip.gold_limit
+
+Holds up to {limit}.
+
+## tip.gold_full
+
+Treasury full: new gold is lost.
+
+## tip.gold_no_limit
+
+No limit.
+
+## tip.culture
+
+Buys land. Streak: {streak} days. Also counts toward renown ({renown}).
+
+## tip.culture_gold
+
+Buys land, or gold with a Mint. Streak: {streak} days. Also counts toward renown ({renown}).
+
+## tip.per_tick
+
+{resource} from your next {cards} cards.
+
+## tip.culture_per_tick
+
++{culture} every {cards} cards.
+
+## tip.gold_per_tick
+
++{gold} every {cards} cards.
+
+## tip.earned_today
+
+{resource} earned today.
+
+## bar.you_have
+
+You have
+
+## bar.today
+
+Today
+
+## bar.upkeep
+
+Upkeep tonight
+
+## build.build
+
+Build
+
+## build.place
+
+Place
+
+## tile.yours
+
+Yours
+
+## tile.a_rival
+
+A rival
+
+## tile.worked_by
+
+worked by {city}
+
+## tile.slow
+
+slow ground
+
+## tile.very_slow
+
+very slow ground
+
+## tile.see_further
+
+Units here see further.
+
+## tile.no_yields
+
+Pays nothing.
+
+## tile.mission
+
+Cultural Mission
+
+## tile.mission_how
+
+Send an Envoy for +{renown} renown
+
+## bar.per_tick
+
+Every {cards} cards
+
+## bar.gold_full
+
+Gold (full)
+
+
+## panel.left_today
+
+{count} left today
+
+## panel.target_reached
+
+Target reached
+
+## panel.game_over
+
+Game over
+
+## panel.left_tip
+
+{done} of {usual} reviews done today
+
+## bar.day
+
+Day {day}/{days}
+
+
+## bar.day_rivals
+
+Day {day}/{days} · rivals day {rivals}
+
+## bar.day_open
+
+Day {day}
+
+## bar.day_rivals_open
+
+Day {day} · rivals day {rivals}
+
+## debug.rivals_ahead
+
+Rivals are on day {day}, {ahead} ahead of you; they wait for your days to catch up. Simulated so far: {simulated} days.
+
+## debug.rivals_level
+
+Rivals are on day {day}, level with you, and play as you review. Simulated so far: {simulated} days.
+## tip.day
+
+Follows Anki's day. When the last day ends, the closest player wins.
+
+## tip.day_open
+
+Follows Anki's day. A {length} game; it ends when someone wins, by day 21 at the latest.
+
+## game.length_7
+
+short
+
+## game.length_10
+
+medium
+
+## game.length_14
+
+long
+
+## tip.idle
+
+A city has nothing to build.
+
+## tip.game_mode
+
+Practice game: your real games aren't affected.
+
+# Cities tab
+
+## city.none
+
+You have no cities yet.
+
+## city.per_tick
+
+every {percent}%
+
+## city.pop_tip
+
+Population {pop}
+
+## city.per_payout
+
+every {cards} cards
+
+## city.half_tip
+
+Past your usual day, production and culture pay half. Halved amounts are tinted.
+
+## bar.half_pay
+
+pay
+
+## city.half_tip_054
+
+Past your usual day, everything pays half, and past 2.5 times it, a quarter. Reduced amounts are tinted.
+
+## city.yields_tip
+
+Tiles: +{food} food, +{prod} production, +{gold} gold every {percent}% of your reviews, plus {nightly} production a night.
+
+## city.focus_button
+
+Focus production here
+
+## city.focus_active
+
+Focused
+
+## city.focus_tip
+
+Gets a bigger share of your review production. It doesn't add any.
+
+## city.focused
+
+Production is now focused on {city}.
+
+## city.all_working
+
+All {pop} citizens working.
+
+## city.some_working
+
+{working} of {pop} citizens working. No free land nearby.
+
+## city.working_count
+
+{working} of {pop} citizens working.
+
+## city.work_on
+
+{city} is working that tile.
+
+## city.work_off
+
+A citizen of {city} is free. Click a tile to place them.
+
+## city.work_auto
+
+{city} picks its own tiles again.
+
+## city.work_moved
+
+{city} moved a citizen there from its weakest tile.
+
+## city.work_taken
+
+{city} is working that tile now; {other} moved its citizen to another tile.
+
+## city.work_centre
+
+The city's own tile is always worked.
+
+## city.work_too_far
+
+{city} can only work tiles within {tiles} of it.
+
+## city.work_not_owned
+
+That tile isn't yours yet. Claim it first.
+
+## city.work_built_on
+
+Something is built on that tile, so it can't be worked.
+
+## city.work_unavailable
+
+{city} cannot work that tile.
+
+## city.work_already
+
+{city} already works that tile.
+
+## city.work_not_worked
+
+{city} is not working that tile.
+
+## city.work_none_free
+
+Every citizen of {city} has a tile. Click a worked tile to free one first.
+
+## city.unassigned
+
+{count} without a tile.
+
+## city.favour_food
+
+Favor food: citizens go for food tiles first.
+
+## city.favour_prod
+
+Favor production: citizens go for those tiles first.
+
+## city.favour_gold
+
+Favor gold: citizens go for gold tiles first.
+
+## city.favour_off_tip
+
+Favored. Click again for a balanced mix.
+
+## city.unlock_button
+
+Unlock {count}
+
+## city.unlock_tip
+
+Lets the city move the citizens you placed.
+
+## city.work_here
+
+Work this tile
+
+## city.work_keep
+
+Keep a citizen here
+
+## city.work_release
+
+Unlock this citizen
+
+## city.work_hand
+
+You are choosing the tiles.
+
+## city.work_auto_button
+
+Pick tiles for me
+
+## city.work_choose_button
+
+Choose worked tiles
+
+## city.work_done_button
+
+Done
+
+## city.food
+
+Food to grow: {have} of {need}
+
+## city.building
+
+Building {item}: {have} of {need} production
+
+## city.building_science
+
+Building {item}: {have} of {need} science
+
+## city.convert_progress
+
+{item}  (making {unit}, {amount} so far)
+
+## city.idle
+
+Not building anything.
+
+## city.idle_saved
+
+Not building anything. {production} production saved.
+
+# Build list
+
+## build.tip_wonder_copy
+
+Another player already owns this wonder.
+
+## build.line
+
+{cost} prod
+
+## build.project_line
+
+{cost} prod — {desc}
+
+## build.line_copy
+
+{cost} prod
+
+## build.science_cost
+
+{cost} science
+
+## build.science_unit
+
+science
+
+## build.project_cost
+
+{cost} prod
+
+## build.placement_label
+
+Place:
+
+## build.saved_line
+
+{production} production already put in
+
+## build.tip_wonder_gold
+
+Gold can only finish a wonder that's {percent}% built.
+
+# Units tab
+
+## units.intro
+
+Your usual day of reviews gives each unit {moves} moves. Scouts and Spies get twice as many.
+
+## units.moves
+
+Moves
+
+## units.moves_rate
+
+1 every {reviews} reviews
+
+## units.moves_rate_one
+
+1 every review
+
+## units.open
+
+Open ground
+
+## units.slow
+
+Forest, hills, marsh, badlands
+
+## units.very_slow
+
+Mountains
+
+## units.roads
+
+Along your roads
+
+## units.rivers
+
+Along rivers
+
+## units.shallow
+
+Shallow water and lakes
+
+## units.any_water
+
+Any water
+
+## units.one_move
+
+1 move
+
+## units.many_moves
+
+{moves} moves
+
+## units.tiles_a_move
+
+{tiles} tiles a move
+
+## units.ready
+
+{moves} moves ready
+
+## units.ready_one
+
+1 move ready
+
+## units.ready_none
+
+No moves yet
+
+## units.left_of
+
+{left} of {most}
+
+## move.mark
+
+right-click to send
+
+## move.how
+
+Right-click a tile to send the {unit}
+
+## move.going
+
+On its way
+
+## move.now
+
+Arrives now
+
+## move.in
+
+In {reviews} reviews
+
+## move.in_fog
+
+In {reviews}+ reviews
+
+## move.wears_out
+
+Retires on the way
+
+## move.no_way
+
+No way there
+
+## units.none
+
+No units. Build one in a city.
+
+## builder.charges
+
+{charges} charge{s} left.
+
+## units.moves_left
+
+Moves before it retires
+
+# Research tab
+
+## research.all_done
+
+Everything is researched
+
+## research.extra_science
+
+Extra science: {science}.
+
+## research.unlocks
+
+Unlocks {items}.
+
+## research.no_unlocks
+
+Leads to later techs.
+
+# Race tab
+
+## race.upkeep
+
+Upkeep tonight: {reviews} reviews, {gold} gold. You have: {have_reviews} reviews, {have_gold} gold.
+
+## race.upkeep_gold
+
+Upkeep tonight: {gold} gold. You have {have_gold} gold.
+
+## race.upkeep_defenses
+
+Watchtowers count as {tiles} fewer tiles.
+
+## race.upkeep_safe
+
+All safe.
+
+## race.upkeep_unsafe
+
+Ending the day now would lose edge tiles.
+
+## race.nobody_close
+
+No one is close yet.
+
+## race.progress_unknown
+
+Progress unknown
+
+## race.intel_science
+
+Build an Observatory to reveal this opponent's Science progress.
+
+## race.intel_renown
+
+Build a Consulate to reveal this opponent's Renown progress.
+
+## race.intel_frontier
+
+Build a Watchtower to reveal this opponent's Frontier progress.
+
+## race.leader_there
+
+{player} is {percent}% there.
+
+## race.no_data
+
+Nothing from the other players yet.
+
+## race.way_wonders
+
+finish {count} different wonders
+
+## race.way_science
+
+complete the Global Clinical Trial
+
+## race.science_desc
+
+Research Chemistry, then complete the Global Clinical Trial.
+
+## race.science_count
+
+{percent}% complete
+
+## race.science_research
+
+Required research: {percent}% complete.
+
+## race.science_trial
+
+Global Clinical Trial: {progress}/{cost} {unit}.
+
+## race.science_complete
+
+Global Clinical Trial complete.
+
+## race.block_science
+
+You can't undo their research; race them to another victory instead.
+
+## race.way_renown
+
+earn {lead}x the renown of everyone else
+
+## race.way_frontier
+
+secure {tiles} land tiles
+
+## race.way_provinces
+
+establish {provinces} provinces
+
+## race.ways_title
+
+{count} ways to win
+
+## race.way_title
+
+How to win
+
+## race.intro
+
+First to {ways} wins.
+
+## race.or
+
+, or
+
+## race.days_left
+
+{days} day{s} left.
+
+## race.no_last_day
+
+The game goes on until someone wins.
+
+## race.last_day
+
+Last day.
+
+## race.time_up
+
+When time runs out, the closest player wins.
+
+## race.wonders_desc
+
+Legacy rule for games created before Science Victory: finish {count} different wonders.
+
+## race.wonder_building
+
+Building the {wonder}: {progress} of {cost} production
+
+## race.wonder_paused
+
+Building the {wonder}: {progress} of {cost} production (paused)
+
+## race.no_wonder
+
+Not building a wonder right now.
+
+## race.count_of
+
+{count} of {target}
+
+## race.chip_first
+
+Built first.
+
+## race.chip_copy
+
+Built later. Its trait is still active.
+
+## race.block_wonders
+
+Take the tile a wonder is being built on to pause it.
+
+## race.not_built_yet
+
+Not built yet: {wonders}.
+
+## race.renown_desc
+
+Reach {min}+ renown and {lead}x every other player's. Renown comes from culture buildings and Angkor Wat.
+
+## race.renown_needs_theirs
+
+Needs {need}: {lead}x {player}'s {renown}.
+
+## race.renown_needs_yours
+
+Needs {need}: {lead}x your {renown}.
+
+## race.renown_needs_min
+
+Needs {need}.
+
+## race.renown_count
+
+{renown} of {need} renown
+
+## race.block_renown
+
+Get above {renown} renown to block them.
+
+## race.frontier_desc
+
+Own {tiles} land tiles. Coast doesn't count.
+
+## race.frontier_sustainable_desc
+
+Own {tiles} land tiles and cover their upkeep. Coast doesn't count.
+
+## race.frontier_territory_desc
+
+Own {tiles} land tiles with today's upkeep covered, and you win. Coast doesn't count.
+
+## race.frontier_province_desc
+
+Establish {provinces} provinces. Each city needs enough connected land and one regional objective. Rival Outposts can dispute them.
+
+## race.frontier_paired_desc
+
+Establish {provinces} provinces. Each joins two nearby cities with 24 connected land tiles, 6 combined population, and one regional objective. Rival Outposts can dispute them.
+
+## race.paired_need_cities
+
+Found {count} more cities to form three pairs.
+
+## race.paired_unmatched
+
+Some cities have no nearby partner. Found another city within six tiles of an unpaired city.
+
+## race.paired_summary
+
+{land}/{tiles} connected land · {population}/{target} population
+
+## race.paired_objective
+
+Objective: {goal}
+
+## race.paired_goal_farm
+
+Farm {progress}/{target}
+
+## race.paired_goal_monument
+
+Monument {progress}/{target}
+
+## race.paired_goal_watchtower
+
+Watchtower {progress}/{target}
+
+## race.paired_goal_market
+
+Market {progress}/{target}
+
+## race.paired_next_connect
+
+Next: claim land between these cities to connect them.
+
+## race.paired_next_population
+
+Next: grow these cities to {target} combined population.
+
+## race.paired_next_farm
+
+Next: improve one Farm in this province.
+
+## race.paired_next_monument
+
+Next: build a Monument in either city.
+
+## race.paired_next_watchtower
+
+Next: build a Watchtower in either city.
+
+## race.paired_next_market
+
+Next: build a Market in either city.
+
+## race.frontier_unsecured
+
+Land target reached. Cover today's upkeep to win.
+
+## race.land_count
+
+{land} of {tiles} tiles
+
+## race.province_count
+
+{count} of {provinces} provinces
+
+## race.province_established
+
+Established
+
+## race.province_disputed
+
+Disputed
+
+## race.province_forming
+
+Forming
+
+## race.province_summary
+
+{land}/{tiles} land · {goal}
+
+## race.province_goal_farms
+
+{progress}/{target} Farms
+
+## race.province_goal_market
+
+Market {progress}/{target}
+
+## race.province_goal_watchtower
+
+Watchtower {progress}/{target}
+
+## race.province_goal_population
+
+Population {progress}/{target}
+
+## race.province_next_land
+
+Next: claim {count} more connected land.
+
+## race.province_next_farms
+
+Next: improve two Farms in this province.
+
+## race.province_next_market
+
+Next: build a Market in this city.
+
+## race.province_next_watchtower
+
+Next: build a Watchtower in this city.
+
+## race.province_next_population
+
+Next: grow this city to population {target}.
+
+## race.province_next_dispute
+
+Next: fortify every affected border tile or remove the rival Outpost.
+
+## race.province_complete
+
+This province is established and counting toward victory.
+
+## race.research_outposts
+
+Research {tech} to unlock Outposts.
+
+## race.block_frontier
+
+Plant an Outpost next to their land, then take their unprotected tiles nearby.
+
+## race.block_province
+
+Plant an Outpost near one of their provinces to dispute it, then pressure the exposed border.
+
+
+## race.show_on_map
+
+Show on map
+
+## race.show_on_map_tip
+
+Where you last saw their capital, or another of their cities.
+## race.more_reviews
+
+{count} more reviews
+
+## race.more_gold
+
+{count} more gold
+
+## race.and
+
+ and
+
+## race.land_safe
+
+Your land is safe tonight.
+
+## race.land_needs
+
+Some edge tiles are at risk tonight.
+
+## race.claim_done
+
+Done claiming
+
+## race.claim_show
+
+Show land I can claim
+
+## race.next_tile
+
+Your next tile costs {cost} {currency}; taking a rival's tile costs {take}. Each claim costs more than the last.
+
+## race.firsts_title
+
+Wonder ownership
+
+# Map and tiles
+
+## map.river
+
+river
+
+## map.by_river
+
+by a river
+
+## map.floodplain
+
+floodplain
+
+## map.a_wonder
+
+A wonder
+
+## map.wonder_done
+
+{wonder}. Can't be taken.
+
+## map.wonder_building_mine
+
+{wonder} is being built here. Fortify it to keep it safe.
+
+## map.wonder_building_theirs
+
+{wonder} is being built here. Taking this tile pauses it.
+
+## map.a_building
+
+A district building
+
+## map.building_done
+
+{building} district
+
+## map.building_building
+
+{building} is being built here.
+
+# Tile panel
+
+## tile.site_preview
+
+The {item} can be built here once it is unlocked.
+
+## build.show_sites
+
+Show sites
+
+## tile.wonder_safe
+
+Can't be taken.
+
+## tile.fortified
+
+Fortified. Can't be taken.
+
+## tile.fortify_label
+
+Fortify
+
+## tile.claim_label
+
+Claim tile
+
+## tile.take_label
+
+Take tile
+
+## tile.cost
+
+{cost} {currency}
+
+## tile.fortify_tip
+
+Protects this tile for good. Each one costs more.
+
+## tile.stack_tip
+
+Pick which one you mean, or click the tile again to step through them.
+
+## tile.take_note
+
+Owned by another player. Unprotected.
+
+## tile.culture_have
+
+You have {culture} culture.
+
+## tile.gold_have
+
+You have {gold} gold.
+
+## tile.uses_gold
+
+Pays {culture} culture and {gold} gold.
+
+## tile.budget_have
+
+You have {culture} culture and {gold} gold ({rate} gold counts as 1 culture).
+
+## tile.outpost_tip
+
+Claims this tile. Rival tiles nearby become cheaper to take, and others can't claim next to it. Up to 2.
+
+## tile.improvement
+
+{improvement}: {desc}
+
+## tile.upkeep_risk
+
+At risk: tonight's upkeep would release this tile. Keep enough gold for the fee.
+
+## tile.chopped
+
+Chopped forest.
+
+## build.gain_here
+
+per 10% of reviews
+
+## build.gain_tip
+
+What this adds in this city, every 10% of your reviews.
+
+## hover.district_culture
+
+Every {percent}% of reviews
+
+## hover.a_building
+
+A building
+
+## hover.building_underway
+
+Being built here.
+
+## hover.bonuses
+
+Bonuses
+
+## hover.improvement
+
+Improvement
+
+## build.show_locked
+
+Show locked · {count}
+
+## build.available
+
+{count} available now
+
+## build.filter_count
+
+{count} you can build now
+
+## build.hide_locked
+
+Hide locked
+
+## build.nothing_here
+
+Nothing to build here yet.
+
+## city.idle_short
+
+Nothing queued
+
+## builder.nothing_here
+
+Nothing for a Builder to do here. Try your open land, or something being built.
+
+## builder.improve_label
+
+Build {improvement}
+
+## builder.upgrade_label
+
+Upgrade to {improvement}
+
+## builder.chop_label
+
+Chop forest
+
+## builder.help_label
+
+Help build {wonder}
+
+## builder.prod_detail
+
++{production} prod
+
+## builder.chop_tip
+
+Adds {production} production to {city}.
+
+# Map hints
+
+## hint.pick_site
+
+Click an outlined eligible tile, then Build.
+
+## hint.preview_site
+
+Outlined tiles show where the {item} can be built once it is unlocked.
+
+## hint.no_site
+
+No matching tile in this city's land yet (within 2 tiles of it). Claim one, or build what it needs beside it.
+
+## hint.work_heads
+
+Click a head to put a citizen there.
+
+## hint.work_tiles
+
+Click a tile to work it, or a worked tile to free its citizen.
+
+## hint.work_place
+
+{count} free. Click a tile to place them.
+
+## hint.claim
+
+Click an outlined tile, then Claim. Red tiles belong to other players.
+
+## hint.unit_selected
+
+Right-click a tile to send it there.
+
+## hint.units
+
+To move a unit, click it, then right-click a tile. Drag the map to pan, scroll to zoom.
+
+## hint.yields
+
+What each tile makes every 10% of your reviews.
+
+## hint.yields_zoom
+
+Zoom in to read each tile's yields.
+
+## map.yields_button
+
+Yields
+
+## tip.yields
+
+What each tile makes every 10% of your reviews (Y)
+
+## hint.default
+
+Drag to pan, scroll to zoom.
+
+# Unlock notes
+
+## unlock.wonder_help
+
+Builders put {production} production into any build
+
+## unlock.wonder_help_short
+
+Builders help builds
+
+# Practice game
+
+## practice.title
+
+Learn to play
+
+## practice.hint
+
+A short lesson with pretend cards.
+
+## practice.button
+
+Start the lesson
+
+## practice.started
+
+Practice game started. Your real game, if you have one, carries on as usual.
+
+## practice.back_button
+
+Back to my game
+
+## practice.end_button
+
+End practice
+
+## practice.ended_back
+
+Practice over. Back in your game.
+
+## practice.ended
+
+Practice over.
+
+## practice.bar_title
+
+Practice
+
+# Mint
+
+## mint.button
+
+Mint {gold} gold from {culture} culture
+
+## mint.button_idle
+
+Mint gold
+
+## mint.tip
+
+Mints turn up to {per_day} culture a day into gold ({left} left today).
+
+## mint.none
+
+You need a Mint for that.
+
+## mint.used_up
+
+Mints are done for today ({per_day} culture). More tomorrow.
+
+## mint.treasury_full
+
+Your treasury is full. Spend some gold first.
+
+## mint.no_culture
+
+You have no culture to turn into gold.
+
+## mint.done
+
+Minted {gold} gold from {culture} culture.
+
+# Dialogs
+
+## leave.lobby_title
+
+Leave the lobby?
+
+## leave.lobby_body
+
+You can rejoin with the code until the game starts.
+
+## leave.lobby_ok
+
+Leave
+
+## leave.practice_title
+
+End this practice game?
+
+## leave.practice_body
+
+It will be deleted. You can start another from the lobby whenever you like.
+
+## leave.practice_body_back
+
+It will be deleted, and you'll go back to your real game.
+
+## leave.sandbox_title
+
+Leave this sandbox?
+
+## leave.sandbox_body
+
+The sandbox will be deleted. Save a snapshot first to keep it.
+
+## leave.sandbox_ok
+
+Leave sandbox
+
+## leave.game_title
+
+Leave this game?
+
+## leave.game_body
+
+If others are still playing, a computer player takes over your empire. You can't rejoin.
+
+## leave.game_ok
+
+Leave game
+
+# Results screen
+
+## results.you_were
+
+You were
+
+## results.player_was
+
+{player} was
+
+## results.won_wonders
+
+{who} first to finish {count} wonders (the legacy Wonder Victory), after {days}.
+
+## results.won_science
+
+{who} first to complete the Global Clinical Trial, after {days}.
+
+## results.won_renown
+
+{who} first to the Renown Victory, after {days}.
+
+## results.won_frontier
+
+{who} first to {tiles} land tiles, after {days}.
+
+## results.won_frontier_provinces
+
+{who} first to establish three provinces, after {days}.
+
+## results.won_time
+
+Time ran out after {days}. {who} closest, {percent}% to the {victory}.
+
+## results.won_idle
+
+No one played for 7 days. {who} closest, {percent}% to the {victory}.
+
+## results.you_won_victory
+
+You won the {victory}!
+
+## results.you_won
+
+You won!
+
+## results.you_placed
+
+You finished {place} of {players}
+
+## results.over
+
+The game is over
+
+## results.sandbox
+
+Sandbox test game
+
+## results.game
+
+Game {code}
+
+## results.days
+
+{days} day{s}
+
+## results.one_wonder
+
+{count} wonder
+
+## results.wonders
+
+{count} wonders
+
+## results.renown
+
+{renown} renown
+
+## results.land
+
+{land} land
+
+## results.one_city
+
+{count} city
+
+## results.cities
+
+{count} cities
+
+## results.closest_tip
+
+How far along their closest victory was.
+
+## results.final_map
+
+Game over. This is the final map.
+
+# Review screen
+
+## review.hidden
+
+Realm Empires hidden until Anki restarts.
+
+## review.head_land
+
+{reviews} more to keep your land
+
+## review.head_idle
+
+{city} has nothing to build
+
+## review.head_build
+
+{item} in {reviews}
+
+## review.head_research
+
+{tech} in {reviews}
+
+## review.head_day
+
+Day {day} of {days}
+
+## review.head_day_open
+
+Day {day}
+
+## review.target_reached
+
+Daily target reached. Extra reviews still count in full up to twice your target.
+
+## review.quarter_reached
+
+Two and a half times your daily target. Everything pays a quarter from here.
+
+## city.quarter_tip
+
+Past 2.5 times your usual day, everything pays a quarter. Reduced amounts are tinted.
+
+## review.quarter_tip
+
+Past 2.5 times your usual day, everything pays a quarter. Reduced amounts are tinted.
+
+## review.full_value_reached
+
+Twice your daily target. Reviews from here on are worth half.
+
+## review.land_safe
+
+Your land is safe tonight.
+
+## review.pill_tip
+
+Realm Empires: click to open the game
+
+## review.one_review
+
+{count} review
+
+## review.reviews
+
+{count} reviews
+
+## review.title
+
+Realm Empires
+
+## review.day
+
+Day {day} of {days}
+
+## review.day_open
+
+Day {day}
+
+## review.today
+
+Today
+
+## review.today_count
+
+{done} of {usual} reviews
+
+## review.per_tick
+
+Every {cards} cards
+
+## review.half_pay
+
+pay
+
+## review.half_tip
+
+Past your usual day, production and culture pay half. Amounts paid at half are tinted.
+
+## review.half_tip_054
+
+Past your usual day, everything pays half, and past 2.5 times it, a quarter. Reduced amounts are tinted.
+
+## review.y_prod
+
+prod
+
+## review.y_food
+
+food
+
+## review.y_sci
+
+sci
+
+## review.y_gold
+
+gold
+
+## review.y_renown
+
+renown
+
+## review.y_culture
+
+culture
+
+## review.live_next
+
+{item} in
+
+## review.live_mine
+
+Your {victory}
+
+## review.live_theirs
+
+{victory} {pct}%
+
+## review.live_next_cards
+
+Next {cards} cards
+
+<!-- News in Elemental's Live Stats: the name | what happened. Keep them short. -->
+
+## news.research.finished_eureka
+
+{tech} | researched
+
+## news.research.finished
+
+{tech} | researched
+
+## news.research.eureka
+
+Insight: {tech} | {percent}% cheaper
+
+## news.research.pick_next
+
+Pick research | science is saved
+
+## news.research.goal_reached
+
+Research goal | reached
+
+## news.science.phase_entered
+
+{item} | Phase {phase}
+
+## news.science.trial_done
+
+{item} | completed
+
+## news.build.done_mission
+
+{item} | completed
+
+## news.build.done_building
+
+{item} | built in {city}
+
+## news.build.done_wonder
+
+{wonder} | built in {city}
+
+## news.build.done_wonder_copy
+
+{wonder} | built in {city}
+
+## news.build.done_settler
+
+{item} | ready in {city}
+
+## news.build.done_spy
+
+Spy | ready in {city}
+
+## news.build.done_spy_unit
+
+Spy | ready in {city}
+
+## news.build.done_unit
+
+{item} | ready in {city}
+
+## news.build.done_project
+
+{item} | done in {city}
+
+## news.city.grew
+
+{city} | grew to size {size}
+
+## news.natural.found
+
+{wonder} | found, +{culture} culture
+
+## news.envoy.done
+
+{city} | mission done, +{renown} renown
+
+## news.envoy.done_foreign
+
+{city} | visited, +{renown} renown
+
+## news.unit.arrived
+
+{unit} | arrived
+
+## news.unit.explored_all
+
+{unit} | done exploring
+
+## news.unit.worn_out
+
+{unit} | done exploring
+
+## news.unit.blocked
+
+{unit} | can't get there
+
+## news.capture.took
+
+{unit} | captured from {player}
+
+## news.capture.lost
+
+{unit} | lost, captured
+
+## news.game.day_started
+
+Day {day} | started
+
+## news.review.target_reached
+
+Daily target reached | extra still counts
+
+## news.review.target_reached_054
+
+Daily target reached | half pay from here
+
+## news.review.target_reached_par
+
+Daily target reached | half production now
+
+## news.review.full_value_reached
+
+Twice your target | half pay from here
+
+## news.review.quarter_reached
+
+2.5 times your target | quarter pay now
+
+## news.review.land_safe
+
+Land safe | tonight
+
+## news.upkeep.lost_reviews
+
+{count} tile{s} lost | too few reviews
+
+## news.upkeep.lost_gold
+
+{count} tile{s} lost | too little gold
+
+## news.upkeep.lost_both
+
+{count} tile{s} lost | to upkeep
+
+## news.game.tiles_taken
+
+{player} | took {count} tile{s}
+
+## news.game.treasury_full_now
+
+Treasury full | spend some gold
+
+## news.spy.hit
+
+{tech} | sabotaged by a Spy
+
+## news.spy.work_stolen
+
+{name} | stolen by a Spy
+
+## news.spy.work_taken
+
+{name} | stolen from {player}
+
+## news.village.taken
+
+Village | taken by another player
+
+## news.pillage.felt
+
+{player} | pillaged your tile
+
+## news.volcano.erupted_mine
+
+Volcano erupted | {tiles} tiles scorched
+
+## news.volcano.erupted_mine_047
+
+Volcano erupted | {tiles} tiles scorched
+
+## news.volcano.erupted_ash
+
+Volcano erupted | ash on your land
+
+## news.flood.soon
+
+River floods tomorrow | {tiles} of your tiles
+
+## news.flood.came
+
+River flooded | {tiles} of your tiles
+
+## news.flood.held
+
+River flooded | Your Aqueduct held
+
+## news.volcano.erupted
+
+Volcano erupted |
+
+## card.open
+
+Open
+
+## card.start
+
+Start a game or join one
+
+## card.play
+
+Play
+
+## card.waiting
+
+Waiting for players
+
+## card.code
+
+Game code {code}
+
+## card.build
+
+{item} in {reviews}
+
+## card.research
+
+{item} in about {reviews}
+
+## card.today
+
+Today's {count} cards:
+
+## card.today_one
+
+Today's last card:
+
+## card.done
+
+Today's cards are done
+
+## card.and
+
+{items} and {last}
+
+## card.more
+
+{count} more
+
+## card.times
+
+{item} x{count}
+
+## card.mine
+
+{victory} {pct}%
+
+## card.theirs
+
+{player} {pct}%
+
+## card.theirs_other
+
+{player} {victory} {pct}%
+
+## card.victory_science
+
+Science
+
+## card.victory_renown
+
+Renown
+
+## card.victory_frontier
+
+Frontier
+
+## card.victory_wonders
+
+Wonders
+
+## review.building
+
+Building
+
+## review.nothing_to_build
+
+nothing to build
+
+## review.build_item
+
+{item} ({city})
+
+## review.in_reviews
+
+in {reviews}
+
+## review.research
+
+Research
+
+## review.over_won
+
+Victory · {victory}
+
+## review.over_won_plain
+
+You won
+
+## review.over_lost
+
+{player} won · {victory}
+
+## review.over_lost_plain
+
+{player} won
+
+## review.over_open
+
+Results
+
+## review.over_tip
+
+The game is over. Click to see the results.
+
+## review.pick_research
+
+Pick research
+
+## review.nothing_researching
+
+Nothing being researched
+
+## review.about_reviews
+
+about {reviews}
+
+## review.on_the_move
+
+On the move
+
+## review.arrives_in
+
+arrives in {reviews}
+
+## review.land
+
+Land
+
+## review.tiles
+
+{count} tiles
+
+## review.to_keep
+
+{reviews} to keep them
+
+## review.safe
+
+safe tonight
+
+## review.upkeep
+
+Upkeep
+
+## review.gold_short
+
+{gold} gold short
+
+## review.race
+
+Race
+
+## review.you
+
+You
+
+## review.move
+
+Move
+
+## review.corner_tip
+
+Show this in the {corner} corner
+
+## review.hide
+
+Hide
+
+## review.hide_tip
+
+Hide until Anki restarts
+
+# Buildings
+
+## building.granary
+
+This city earns 20% more food.
+
+## buildingplace.granary
+
+Site: Beside the city, a Farm, wheat or cattle.
+
+## building.library
+
+Correct reviews give +0.4 science here. Each extra Library also adds +0.25 science across your empire.
+
+## building.library_growth
+
++{base} science every 10% of your reviews, plus +{per} for each citizen in this city.
+
+## buildingplace.library
+
+Site: Beside a mountain or two forests.
+
+## building.workshop
+
+This city produces 25% more.
+
+## buildingplace.workshop
+
+Site: Beside one of your Mines.
+
+## building.aqueduct
+
+This city earns 25% more food, and reviews past your usual day earn {over_target_bonus_pct}% more.
+
+## building.aqueduct_064
+
+Protects this city's land from river floods.
+
+## buildingplace.aqueduct
+
+Site: Beside a river or mountain.
+
+## building.market
+
+This city earns 30% more gold.
+
+## buildingplace.market
+
+Site: Beside a river or the coast.
+
+## building.bank
+
+Adds {treasury} treasury capacity and increases this city's gold income by 15%.
+
+## buildingplace.bank
+
+Site: Beside a Market, and a river or the coast.
+
+## building.mint
+
+Turns up to {culture_to_gold} culture a day into gold, at {gold} gold each.
+
+## buildingplace.mint
+
+Site: Beside a Market or one of your Mines.
+
+## building.monument
+
+Turns {culture_rate_pct}% of this city's production into culture and renown.
+
+## buildingplace.monument
+
+Site: Open land within 2 tiles of the city.
+
+## building.amphitheater
+
+Turns {culture_rate_pct}% of this city's production into culture and renown.
+
+## buildingplace.amphitheater
+
+Site: Beside a Monument.
+
+## building.hall_of_records
+
+Turns {culture_rate_pct}% of this city's production into culture and renown.
+
+## buildingplace.hall_of_records
+
+Site: Beside a Library, and a Monument or Amphitheater.
+
+## building.hospital_city
+
+This city earns 15% more food. Adds +{base} science every 10% of your reviews, plus +{per} for each citizen in this city.
+
+## building.hospital
+
+This city earns 15% more food, and adds science that grows with this city.
+
+## buildingplace.hospital
+
+Site: Beside an Aqueduct, and a river or mountain.
+
+## building.walls
+
+Protects nearby land from rivals, and lets you fortify tiles within 3 tiles.
+
+## buildingplace.walls
+
+Site: Plains, hills, badlands or forest beside the city.
+
+## building.watchtower
+
+Shows rivals' Frontier progress, and cuts upkeep on your land within {radius} tiles by {pct}%.
+
+## buildingplace.watchtower
+
+Site: Hills, mountain, badlands or forest.
+
+## building.survey_office
+
+Claiming land within 3 tiles of this city costs 20% less.
+
+## buildingplace.survey_office
+
+Site: Beside the city, a Watchtower, or land you don't own yet.
+
+## building.satellite
+
+Shows every rival's borders. Built on one of your Watchtowers.
+
+## buildingplace.satellite
+
+Site: On one of your Watchtowers.
+
+## building.observatory
+
+Shows rivals' Science progress, and adds science that grows with this city.
+
+## building.research_lab_gold
+
+Turns up to {gold} gold a day into science, {rate} gold for each point.
+
+## building.research_lab_gold_066
+
+Turns up to {gold} gold a day into science, {science} science for every {rate} gold.
+
+## building.research_lab_city
+
+Adds +{base} science every 10% of your reviews, plus +{per} for each citizen in this city.
+
+## building.research_lab
+
+Adds science that grows with this city.
+
+## buildingplace.research_lab
+
+Site: Beside a Library.
+
+## building.observatory_city
+
+Shows rivals' Science progress. Adds +{base} science every 10% of your reviews, plus +{per} for each citizen in this city.
+
+## buildingplace.observatory
+
+Site: Your land beside a Library.
+
+## building.consulate
+
+Shows rivals' Renown progress, and turns {culture_rate_pct}% of this city's production into culture and renown.
+
+## buildingplace.consulate
+
+Site: Beside a Monument or a Market.
+
+# Wonders
+
+## wonder.great_library
+
+Your Libraries give 30% more science, and you get three Insights when it's finished.
+
+## wonderplace.great_library
+
+Site: Plains, grassland or savanna beside a Library.
+
+## wonder.hanging_gardens
+
+Cities need {growth_food_cut_pct}% less food to grow.
+
+## wonderplace.hanging_gardens
+
+Site: Grassland, plains, savanna or marsh beside a Farm.
+
+## wonder.pyramid_of_retention
+
+Settlers cost 15% less production.
+
+## wonderplace.pyramid_of_retention
+
+Site: Desert, badlands, plains or hills beside a Granary.
+
+## wonder.the_metronome
+
+Keeping your review streak earns {daily_renown} culture and renown a day, plus {streak_renown} per streak day (up to 5). Your streak also survives one missed day.
+
+## wonder.the_metronome_063
+
+Works cost {pct}% less culture.
+
+## wonderplace.the_metronome
+
+Site: Forest or marsh beside a Monument or Amphitheater.
+
+## wonder.colossus
+
+Claiming land costs 15% less.
+
+## wonderplace.colossus
+
+Site: Coast, river or shore beside a Granary.
+
+## wonder.oracle_of_recall
+
+Insights take 60% off a tech instead of 40%.
+
+## wonder.oracle_of_recall_045
+
+Insights take {pct}% off a tech instead of {base}%.
+
+## wonderplace.oracle_of_recall
+
+Site: Hills, mountain or forest beside a Library.
+
+## wonderplace.oracle_of_recall_no_peaks
+
+Site: Hills or forest beside a Library.
+
+## wonder.mappa_mundi
+
+Reveals the whole map.
+
+## wonderplace.mappa_mundi
+
+Site: Beside a Satellite.
+
+## wonder.big_ben
+
+Your gold grows 5% a day for the rest of the game.
+
+## wonderplace.big_ben
+
+Site: A river tile beside a Market.
+
+## wonder.helix_institute_10
+
++{science} science every 10% of your reviews. Its city can also turn {rate} culture into 1 science.
+
+## wonder.helix_institute
+
++{science_per_correct} science for each correct review. Its city can also turn {rate} culture into 1 science.
+
+## wonderplace.helix_institute
+
+Site: Your land beside a Library.
+
+## wonder.grand_forum
+
+Culture buildings generate 15% more culture and renown.
+
+## wonderplace.grand_forum
+
+Site: Plains, grassland or savanna beside an Amphitheater.
+
+## wonder.meridian_observatory
+
+Your cities can claim land up to 4 tiles away instead of 3.
+
+## wonderplace.meridian_observatory
+
+Site: Hills, mountain or badlands beside a Watchtower.
+
+## wonderplace.meridian_observatory_no_peaks
+
+Site: Hills or badlands beside a Watchtower.
+
+# Projects
+
+## project.trade
+
+Turns this city's spare production into gold.
+
+## build.conversion_replaced
+
+{item} replaces {old}.
+
+## project.scholarships
+
+Turns this city's spare production into science.
+
+## project.festival
+
+Turns this city's spare production into culture and renown.
+
+## project.global_clinical_trial
+
+Research it to win the Science Victory. Unlocked by Chemistry.
+
+## project.covert_operation_walking
+
+Trains a Spy that sabotages a rival's research, Trial or renown. Each one costs more.
+
+## project.covert_operation
+
+Makes a spy that triples the cost of a rival's key Science tech, or takes 50 science off their Trial. Each one costs more.
+
+## eureka.techs_researched_18
+
+Research 18 technologies.
+
+## eureka.espionage_watchtower_built
+
+Build a Watchtower.
+
+## eureka.espionage_techs_8
+
+Research 8 technologies.
+
+# Units
+
+## unitdesc.settler
+
+Founds a new city. Each Settler costs more than the last.
+
+## unitdesc.builder
+
+Improves tiles (Farms, Mines...) or chops forests for production. 2 charges. With Architecture, it can also help finish builds.
+
+## unitdesc.scout
+
+Fast. Explores on its own for {lifetime_steps} moves, then it retires.
+
+## unitdesc.warrior
+
+Earns renown through Cultural Missions, more in rival cities.
+
+## envoy.charges
+
+{charges} mission{s} left.
+
+## envoy.not_envoy
+
+Only an Envoy can conduct a Cultural Mission.
+
+## envoy.no_charges
+
+This Envoy has no missions left.
+
+## envoy.needs_city
+
+Move the Envoy onto a city to conduct a Cultural Mission.
+
+## envoy.already
+
+You have already conducted a Cultural Mission at {city}.
+
+## envoy.button
+
+Conduct Cultural Mission (+{renown} renown)
+
+## envoy.done
+
+Your Envoy conducted a Cultural Mission at {city}, gaining {renown} renown.
+
+## envoy.done_foreign
+
+Your Envoy visited {city}, gaining {renown} renown from the foreign mission.
+
+## envoy.finished
+
+The Envoy completed its service.
+
+## unitdesc.spy
+
+Sabotages a rival at their capital. Their Watchtowers and Warriors can catch it.
+
+## unitdesc.outpost
+
+Takes nearby land from other players.
+
+# Improvements (built by Builders)
+
+## improvement.farm
+
++{food} food
+
+## improvement.mine
+
++{prod} production
+
+## improvement.camp
+
++{gold} gold
+
+## improvement.fishing
+
++{food} food
+
+## improvement.wind_farm
+
++{prod} production
+
+## improvement.plantation
+
++{food} food, +{prod} production, +{gold} gold
+
+## improvement.heritage
+
++{renown} renown when worked
+
+# Eurekas (what triggers each tech's discount)
+
+<!-- 0.37 Eureka goals (rules.EUREKA_POOLS_037) -->
+
+## eureka.pottery_quarter_day
+
+Review {target} cards in one game day (25% of your usual amount).
+
+## eureka.pottery_run_15
+
+Answer 15 cards in a row correctly in one game day.
+
+## eureka.agriculture_size_3
+
+Grow a city to size 3.
+
+## eureka.agriculture_farm
+
+Build a Farm.
+
+## eureka.mining_third_day
+
+Review {target} cards in one game day (a third of your usual amount).
+
+## eureka.mining_mine
+
+Build a Mine.
+
+## eureka.sailing_explore_40
+
+Explore 40 new tiles of the map.
+
+## eureka.sailing_natural_wonder
+
+Discover a natural wonder.
+
+## eureka.masonry_two_cities
+
+Found a second city.
+
+## eureka.masonry_builder
+
+Have a Builder on the map.
+
+## eureka.writing_accuracy_half
+
+Answer at least 90% of your last {target} reviews correctly in one game day.
+
+## eureka.writing_run_20
+
+Answer 20 cards in a row correctly in one game day.
+
+## eureka.husbandry_camp
+
+Build a Camp.
+
+## eureka.husbandry_three_improvements
+
+Have 2 Builder improvements.
+
+## eureka.wheel_chop
+
+Chop a forest.
+
+## eureka.wheel_three_units
+
+Have 3 units on the map at once.
+
+## eureka.bronze_two_mines
+
+Build 2 Mines.
+
+## eureka.bronze_two_chops
+
+Chop 2 forests.
+
+## eureka.construction_walls
+
+Build Walls.
+
+## eureka.construction_three_buildings
+
+Own 3 buildings.
+
+## eureka.currency_gold_150
+
+Save up 150 gold.
+
+## eureka.currency_three_cities
+
+Have 3 cities.
+
+## eureka.pageantry_amphitheater
+
+Build an Amphitheater.
+
+## eureka.pageantry_culture_200
+
+Save up 200 culture.
+
+## eureka.hydraulics_five_improvements
+
+Have 5 Builder improvements.
+
+## eureka.hydraulics_size_6
+
+Grow a city to size 6.
+
+## eureka.irrigation_farms
+
+Build 2 Farms.
+
+## eureka.irrigation_target_2
+
+Meet your usual review target on 2 different days of this game.
+
+## eureka.literacy_library
+
+Build a Library.
+
+## eureka.literacy_accuracy
+
+Answer at least 90% of your last {target} reviews correctly in one game day.
+
+## eureka.mysticism_monument
+
+Build a Monument.
+
+## eureka.mysticism_streak_3
+
+Reach a 3-day streak in this game.
+
+## eureka.roads_two_scouts
+
+Have 2 Scouts on the map at once.
+
+## eureka.roads_three_units
+
+Have 3 units on the map at once.
+
+## eureka.survey_claims_4
+
+Claim 4 tiles.
+
+## eureka.survey_explore_100
+
+Explore 100 new tiles of the map.
+
+## eureka.apprentice_four_buildings
+
+Own 4 buildings.
+
+## eureka.apprentice_four_improvements
+
+Have 4 Builder improvements.
+
+## eureka.architecture_wonder
+
+Finish a wonder.
+
+## eureka.architecture_five_buildings_t
+
+Own 5 buildings.
+
+## eureka.calendar_target_3
+
+Meet your usual review target on 3 different days of this game.
+
+## eureka.calendar_pace_150
+
+Review {target} cards in one game day (150% of your usual amount).
+
+## eureka.carto_explore_180
+
+Explore 180 new tiles of the map.
+
+## eureka.carto_claims_8
+
+Claim 8 tiles.
+
+## eureka.drama_culture_100
+
+Save up 100 culture.
+
+## eureka.drama_monuments
+
+Build a Monument in 2 cities.
+
+## eureka.rhetoric_culture_40
+
+Save up 40 culture.
+
+## eureka.rhetoric_two_cities
+
+Found a second city.
+
+## eureka.rhetoric_culture_80
+
+Save up 80 culture.
+
+## eureka.rhetoric_three_cities
+
+Have 3 cities.
+
+## eureka.math_accuracy_full
+
+Answer at least 90% of your last {target} reviews correctly in one game day.
+
+## eureka.math_library_and_market
+
+Build both a Library and a Market.
+
+## eureka.trade_treasury
+
+Fill your treasury to its limit.
+
+## eureka.trade_market
+
+Build a Market.
+
+## eureka.astronomy_run_30
+
+Answer 30 cards in a row correctly in one game day.
+
+## eureka.astronomy_explore_220
+
+Explore 220 new tiles of the map.
+
+## eureka.diplomacy_envoy
+
+Have an Envoy on the map.
+
+## eureka.diplomacy_culture_150
+
+Save up 150 culture.
+
+## eureka.economics_market
+
+Build a Market.
+
+## eureka.economics_gold_300
+
+Save up 300 gold.
+
+## eureka.engineering_four_cities
+
+Have 4 cities.
+
+## eureka.engineering_workshop
+
+Build a Workshop.
+
+## eureka.espionage_watchtower
+
+Build a Watchtower.
+
+## eureka.espionage_pace_125
+
+Review {target} cards in one game day (125% of your usual amount).
+
+## eureka.heritage_four_improvements
+
+Have 4 Builder improvements.
+
+## eureka.heritage_culture_150
+
+Save up 150 culture.
+
+## eureka.philosophy_library_amphitheater
+
+Build both a Library and an Amphitheater.
+
+## eureka.philosophy_six_buildings
+
+Own 6 buildings.
+
+## eureka.banking_gold_350
+
+Save up 350 gold.
+
+## eureka.banking_four_cities
+
+Have 4 cities.
+
+## eureka.machinery_five_improvements
+
+Have 5 Builder improvements.
+
+## eureka.machinery_four_units
+
+Have 4 units on the map at once.
+
+## eureka.medicine_run_40
+
+Answer 40 cards in a row correctly in one game day.
+
+## eureka.medicine_accuracy_92
+
+Answer at least 92% of your last {target} reviews correctly in one game day.
+
+## eureka.satellites_claims
+
+Claim 20 tiles during this game.
+
+## eureka.satellites_explore_300
+
+Explore 300 new tiles of the map.
+
+## eureka.oncology_science_day
+
+Earn {target} science in one game day.
+
+## eureka.oncology_hospital_and_observatory
+
+Build both a Hospital and an Observatory.
+
+## eureka.printing_three_amphitheaters
+
+Build an Amphitheater in 3 cities.
+
+## eureka.printing_culture_200
+
+Save up 200 culture.
+
+## eureka.sanitation_hospital
+
+Build a Hospital.
+
+## eureka.sanitation_size_10
+
+Grow a city to size 10.
+
+## eureka.reviews_session_50
+
+Review 50 cards in one game day.
+
+## eureka.reviews_today_10
+
+Review 10 cards in one game day.
+
+## eureka.correct_today_15
+
+Answer 15 cards correctly in one game day.
+
+## eureka.science_today_20
+
+Earn 20 science in one game day.
+
+## eureka.monument_built
+
+Build a Monument.
+
+## eureka.study_days_2
+
+Review cards on 2 different days of this game.
+
+## eureka.study_days_3
+
+Review cards on 3 different days of this game.
+
+## eureka.reviews_total_250
+
+Review 250 cards during this game.
+
+## eureka.techs_researched_4
+
+Research 4 other technologies.
+
+## eureka.target_days_2
+
+Meet your usual review target on 2 different days of this game.
+
+## eureka.library_amphitheater_built
+
+Build both a Library and an Amphitheater.
+
+## eureka.reviews_150pct_day
+
+Review {target} cards in one game day (150% of your usual amount).
+
+## eureka.reviews_150pct_day_calendar
+
+Review {target} cards in one game day (150% of your usual amount).
+
+## eureka.tiles_bought_5
+
+Claim 5 tiles during this game.
+
+## eureka.philosophy_buildings_4
+
+Own 4 buildings across your cities.
+
+## eureka.retention_90_baseline
+
+Answer at least 90% correctly over your last {target} reviews in one game day.
+
+## eureka.no_lapse_baseline
+
+Answer {target} cards in a row correctly in one game day.
+
+## eureka.pottery_pace_tenth
+
+Review {target} cards in one game day (10% of your usual amount).
+
+## eureka.pottery_accuracy_tenth
+
+Answer at least 90% of your last {target} reviews correctly in one game day.
+
+## eureka.agriculture_farm_built
+
+Build a Farm.
+
+## eureka.mining_pace_fifteen
+
+Review {target} cards in one game day (15% of your usual amount).
+
+## eureka.mining_mine_built
+
+Build a Mine.
+
+## eureka.sailing_scout_built
+
+Have a Scout on the map.
+
+## eureka.writing_retention_half
+
+Answer at least 90% of your last {target} reviews correctly in one game day.
+
+## eureka.writing_techs_3
+
+Research 3 technologies.
+
+## eureka.masonry_builder_built
+
+Have a Builder on the map.
+
+## eureka.animal_city_3
+
+Grow a city to population 3.
+
+## eureka.wheel_two_units
+
+Have 2 units on the map at once.
+
+## eureka.survey_claims_3
+
+Claim 3 tiles.
+
+## eureka.survey_explored_35
+
+Explore 35 new tiles of the map.
+
+## eureka.literacy_two_cities
+
+Found a second city.
+
+## eureka.mysticism_culture_25
+
+Save up 25 culture.
+
+## eureka.construction_two_buildings
+
+Own 2 buildings.
+
+## eureka.currency_two_cities
+
+Found a second city.
+
+## eureka.bronze_mine_built
+
+Build a Mine.
+
+## eureka.irrigation_two_farms
+
+Build 2 Farms.
+
+## eureka.drama_two_monuments
+
+Build a Monument in 2 cities.
+
+## eureka.apprenticeship_two_mines
+
+Build 2 Mines.
+
+## eureka.trade_market_built
+
+Build a Market.
+
+## eureka.mathematics_library_built
+
+Build a Library.
+
+## eureka.astronomy_explore_100
+
+Explore 100 new tiles of the map.
+
+## eureka.economics_gold_150
+
+Save up 150 gold.
+
+## eureka.engineering_workshop_built
+
+Build a Workshop.
+
+## eureka.architecture_five_buildings
+
+Own 5 buildings.
+
+## eureka.machinery_three_improvements
+
+Build 3 Builder improvements.
+
+## eureka.machinery_workshop_built
+
+Build a Workshop.
+
+## eureka.medicine_retention_92_baseline
+
+Answer at least 92% of your last {target} reviews correctly in one game day.
+
+## eureka.banking_gold_150
+
+Save up 150 gold.
+
+## eureka.banking_two_markets
+
+Build a Market in 2 cities.
+
+## eureka.sanitation_hospital_built
+
+Build a Hospital.
+
+## eureka.printing_two_amphitheaters
+
+Build an Amphitheater in 2 cities.
+
+## eureka.printing_culture_120
+
+Have 120 culture.
+
+
+## eureka.diplomacy_envoy_built
+
+Have an Envoy.
+
+## eureka.diplomacy_culture_100
+
+Have 100 culture.
+
+## eureka.heritage_two_improvements
+
+Have two Builder improvements.
+
+## eureka.heritage_culture_80
+
+Have 80 culture.
+
+## eureka.oncology_hospital_observatory
+
+Build both a Hospital and an Observatory.
+
+## eureka.oncology_science_150
+
+Earn {target} science in one game day.
+
+## eureka.decks_touched_3
+
+Review cards from 3 different decks in one day.
+
+## eureka.settle_second_city
+
+Build a second city.
+
+## eureka.city_size_4
+
+Grow a city to size 4.
+
+## eureka.queue_cleared
+
+Finish all your reviews for the day.
+
+## eureka.explored_80
+
+Explore 80 new tiles of the map.
+
+## eureka.review_before_6am
+
+Review before 6am.
+
+## eureka.retention_90_200
+
+Get at least 90% right over your last 200 reviews in one game day.
+
+## eureka.streak_7
+
+Reach a 7-day streak.
+
+## eureka.study_off_day
+
+Study on a day you'd usually skip.
+
+## eureka.leeches_rehabbed_5
+
+Get 5 leeches back on track.
+
+## eureka.treasury_full
+
+Fill your treasury to its limit.
+
+## eureka.no_lapse_100
+
+Do 100 reviews without forgetting one.
+
+## eureka.reviews_session_100
+
+Review 100 cards in one game day.
+
+## eureka.explored_60
+
+Explore 60 new tiles of the map.
+
+## eureka.improvement_built
+
+Improve a tile with a Builder.
+
+## eureka.chopped_forest
+
+Chop a forest.
+
+## eureka.library_built
+
+Build a Library.
+
+## eureka.walls_built
+
+Build Walls.
+
+## eureka.market_built
+
+Build a Market.
+
+## eureka.buildings_4
+
+Own 4 buildings.
+
+## eureka.three_cities
+
+Have 3 cities.
+
+## eureka.gold_100
+
+Save up 100 gold.
+
+## eureka.gold_300
+
+Save up 300 gold.
+
+## eureka.culture_50
+
+Save up 50 culture.
+
+## eureka.city_size_3
+
+Grow a city to size 3.
+
+## eureka.city_size_5
+
+Grow a city to size 5.
+
+## eureka.city_size_8
+
+Grow a city to size 8.
+
+## eureka.wonder_started
+
+Start building a wonder.
+
+# Tech bonuses (side techs)
+
+## techbonus.sailing
+
+Units see {unit_sight} tile further and move faster along rivers
+
+## techbonus.sailing_064
+
+Units can cross shallow water and lakes by boat. They see 1 tile further, move faster along rivers, and Builders can make Fishing Boats
+
+## techshort.sailing_064
+
+Units cross shallow water
+
+## techbonus.cartography_064
+
+Units can cross deep water
+
+## techshort.cartography_064
+
+Units cross deep water
+
+## techshort.sailing
+
+Rivers carry your units
+
+## techbonus.agriculture
+
++{food_mult_pct}% food from reviews
+
+## techbonus.mining
+
+Chopping gives +{chop_bonus} production
+
+
+## techshort.mining
+
++{chop_bonus} production per chop
+## techbonus.animal_husbandry
+
+Farms, mines and camps +{improvement_bonus}
+
+
+## techshort.animal_husbandry
+
++{improvement_bonus} on improved tiles
+## techbonus.bronze_working
+
+New Builders get {builder_charges} more charge
+
+## techshort.bronze_working
+
++{builder_charges} Builder charge
+
+## techbonus.the_wheel
+
+Units earn moves, and worked tiles pay out, {move_speed_pct}% more often
+
+## techbonus.the_wheel_051
+
+Units earn moves {move_speed_pct}% faster
+
+
+## techbonus.road_building
+
+Scouts build roads as they explore, and roads speed up movement
+
+## techshort.road_building
+
+Scouts create roads
+
+## eureka.roads_explored_60
+
+Explore 60 new tiles of the map.
+
+## eureka.roads_two_units
+
+Have two units at once.
+
+## techshort.the_wheel
+
++{move_speed_pct}% moves and tile payouts
+
+## techshort.the_wheel_051
+
++{move_speed_pct}% unit moves
+## techbonus.hydraulics
+
+Builders can upgrade Farms, Mines and Camps (+2 yield) and Homesteads (+1 each)
+
+## techshort.hydraulics
+
+Upgrade improvements
+
+## techbonus.irrigation
+
++{river_food} food on worked river tiles
+
+
+## techshort.irrigation
+
++{river_food} food on rivers
+## techbonus.trade
+
++{gold_mult_pct}% gold
+
+## techbonus.mathematics
+
++{science_per_mature} science per mature card
+
+## techbonus.mathematics_sci
+
++{science} science every 10% of your reviews from mature cards
+
+## techshort.mathematics_sci
+
++{science} mature science
+
+
+## techshort.mathematics
+
++{science_per_mature} mature science
+## techbonus.printing_press
+
+Culture buildings make {renown_mult_pct}% more culture and renown
+
+## techshort.printing_press
+
++{renown_mult_pct}% building culture
+
+
+## techbonus.diplomacy
+
+New Envoys get +{envoy_charges} mission, and missions in rival cities give +{envoy_renown} renown
+
+## techshort.diplomacy
+
+Upgraded Envoys
+
+## techbonus.heritage
+
+Builders can make Heritage Sites by wonders, which earn renown
+
+## techshort.heritage
+
+Builders make Heritage Sites
+
+## techbonus.machinery
+
++{prod_mult_pct}% production
+
+## techbonus.sanitation
+
+Reviews give {review_mult_pct}% more production, food, science and gold
+
+## techshort.sanitation
+
++{review_mult_pct}% from reviews
+
+## techbonus.espionage
+
+Lets your cities train Spies
+
+## eureka.satellites_claims_20
+
+Claim 20 tiles.
+
+## eureka.satellites_explored_140
+
+Explore 140 new tiles of the map.
+
+## techshort.espionage
+
+Triples rival research
+
+# Natural wonders and villages
+
+## naturalbonus.mount_remembrance
+
++{science_per_mature} science per mature card
+
+## naturalbonus.mount_remembrance_sci
+
++{science} science every 10% of your reviews from mature cards
+
+## naturalbonus.old_faithful
+
+Reviews past your daily target are worth {over_target_bonus_pct}% more
+
+## naturalbonus.evergreen_grove
+
++{food_mult_pct}% food
+
+## naturalbonus.lodestone_crag
+
++{prod_mult_pct}% production
+
+## naturalbonus.coral_reef
+
++{gold_mult_pct}% gold
+
+## naturalbonus.skyreach_spire
+
+Units see {unit_sight} tile further
+
+## naturalbonus.aurora_fields
+
+New Scouts get {scout_steps} more moves
+
+## naturalbonus.golden_falls
+
++{gold_mult_pct}% gold
+
+## naturalbonus.singing_dunes
+
++{daily_culture} culture a day
+
+## naturalbonus.crystal_caverns
+
+Farms, mines and camps +{improvement_bonus}
+
+## naturalbonus.moonlit_lagoon
+
+Your gold grows {gold_interest_pct}% a day
+
+## naturalbonus.thundering_rapids
+
++{river_food} food on worked river tiles
+
+## naturalbonus.grand_canyon
+
+Units see {unit_sight} tile further
+
+## naturalbonus.uluru
+
++{daily_culture} culture a day
+
+## naturalbonus.mount_fuji
+
++{daily_culture} culture a day
+
+## naturalbonus.giants_causeway
+
++{prod_mult_pct}% production
+
+## naturalbonus.baobab_avenue
+
++{food_mult_pct}% food
+
+## naturalbonus.perito_moreno
+
++{river_food} food on worked river tiles
+
+## naturalbonus.cappadocia
+
+New Scouts get {scout_steps} more moves
+
+## naturalbonus.blue_hole
+
+Your gold grows {gold_interest_pct}% a day
+
+## naturaldesc.grand_canyon
+
+A river canyon cut through a mile of layered rock, in Arizona.
+
+## naturaldesc.uluru
+
+A red sandstone rock standing alone in the Australian desert.
+
+## naturaldesc.mount_fuji
+
+Japan's highest mountain, a snow-capped cone above the forest.
+
+## naturaldesc.giants_causeway
+
+Thousands of six-sided stone columns stepping into the sea, in Northern Ireland.
+
+## naturaldesc.baobab_avenue
+
+Giant old trees lining a dirt road, in Madagascar.
+
+## naturaldesc.perito_moreno
+
+A wall of blue ice at the edge of a lake, in Argentina.
+
+## naturaldesc.cappadocia
+
+Stone cones with homes carved into them, in Turkey.
+
+## naturaldesc.blue_hole
+
+A deep, round sinkhole inside a coral reef, off Belize.
+
+## naturaldesc.crater_lake
+
+A deep blue lake in a collapsed volcano, in Oregon.
+
+## naturaldesc.bora_bora
+
+A green peak inside a ring of coral islands, in French Polynesia.
+
+## naturaldesc.iguazu_falls
+
+Hundreds of waterfalls in the rainforest between Argentina and Brazil.
+
+## naturaldesc.rainbow_mountains
+
+Striped sandstone ridges in Gansu, China.
+
+## naturaldesc.salt_flats
+
+The largest salt flat on Earth, in Bolivia.
+
+## naturaldesc.eye_of_sahara
+
+Rings of rock 40 kilometers wide, in Mauritania.
+
+## naturaldesc.singing_dunes
+
+Tall dunes under the Rocky Mountains, in Colorado.
+
+## naturaldesc.crystal_caverns
+
+Sandstone pillars topped with pines, in Hunan, China.
+
+## naturaldesc.moonlit_lagoon
+
+Limestone islands rising from a green bay in Vietnam.
+
+## naturaldesc.thundering_rapids
+
+A waterfall off granite cliffs into the river below, in California.
+
+## naturaldesc.mount_remembrance
+
+A sharp, snowy peak in the Swiss Alps.
+
+## naturaldesc.old_faithful
+
+A geyser that erupts on schedule, beside a hot spring in Yellowstone.
+
+## naturaldesc.evergreen_grove
+
+The largest trees on Earth, in California.
+
+## naturaldesc.lodestone_crag
+
+A flat-topped tower of rock columns, in Wyoming.
+
+## naturaldesc.coral_reef
+
+The largest coral reef on Earth, off Australia.
+
+## naturaldesc.skyreach_spire
+
+Red sandstone buttes you can see for miles, in Arizona and Utah.
+
+## naturaldesc.aurora_fields
+
+Three granite towers above a glacial lake, in Chile.
+
+## naturaldesc.golden_falls
+
+Golden terraces of turquoise water, in Sichuan, China.
+
+## naturalunit.sight
+
+Units on or next to it see {amount} tiles further
+
+## naturalunit.moves
+
+A unit that visits gets {amount} free moves, once
+
+## naturalunit.steps
+
+A Scout that visits gets {amount} more moves before it retires, once
+
+## naturalunit.charge
+
+A Builder that visits gets {amount} extra charge, once
+
+## naturalunit.got_moves
+
+Your {unit} rests at {wonder}: {amount} free moves.
+
+## naturalunit.got_steps
+
+Your {unit} is refreshed at {wonder}: {amount} more moves before it retires.
+
+## naturalunit.got_charge
+
+Your {unit} gathers materials at {wonder}: +{amount} charge.
+
+## naturalland.grand_canyon
+
++½ science
+
+## naturalland.coral_reef
+
++½ science
+
+## naturalland.thundering_rapids
+
++1 production, +½ science
+
+## naturalland.blue_hole
+
++½ science
+
+## naturalland.crystal_caverns
+
++1 culture
+
+## naturalland.uluru
+
++2 culture
+
+## naturalland.mount_fuji
+
++1 culture, and +1 more renown from National Parks
+
+## naturalland.aurora_fields
+
+the land's own yield, doubled
+
+## naturalland.lodestone_crag
+
++1 production on mountains and highland
+
+## naturalland.evergreen_grove
+
++1 production on forest you haven't chopped
+
+## naturalland.baobab_avenue
+
++1 gold on Farms
+
+## naturalland.perito_moreno
+
++1 food on tundra and water
+
+## naturalland.singing_dunes
+
++1 food, +1 gold on desert
+
+## naturalland.golden_falls
+
++1 food
+
+## naturalland.moonlit_lagoon
+
++1 gold on water
+
+## naturalland.giants_causeway
+
++1 production on water
+
+## naturalland.crater_lake
+
++½ science
+
+## naturalland.bora_bora
+
++1 gold
+
+## naturalland.iguazu_falls
+
++1 food
+
+## naturalland.rainbow_mountains
+
++1 culture
+
+## naturalland.salt_flats
+
++1 production
+
+## naturalland.eye_of_sahara
+
++1 culture
+
+## natural.land
+
+Worked tiles beside it: {bonus}
+
+## natural.working
+
+Working its tiles: {bonus}
+
+## natural.near
+
+Tiles next to it: {bonus}
+
+## natural.units
+
+Units: {bonus}
+
+## natural.near_tile
+
+Next to {wonder}: {bonus} when worked
+
+## natural.found
+
+You found {wonder}: {bonus}. Its discovery inspires your citizens, granting {culture} culture.
+
+## natural.popup_title
+
+Natural wonder found
+
+## natural.popup_bonus
+
+Everyone who finds it gets this bonus for the rest of the game.
+
+## natural.popup_land
+
+You don't need to own the wonder. Put a citizen on a tile beside it.
+
+## natural.popup_inspiration
+
+Discovery grants {culture} culture.
+
+## natural.tile
+
+Natural wonder: {wonder}
+
+## natural.tile_found
+
+Found. Your bonus: {bonus}.
+
+## village.tile
+
+Village: move a unit here. The first player to arrive gets a reward.
+
+## village.found
+
+Your people found a village!
+
+## village.popup_title
+
+Village found
+
+## village.gold
+
+The villagers share their savings: +{amount} gold.
+
+## village.science
+
+The village elders teach you: +{amount} science.
+
+## village.culture
+
+The villagers hold a festival: +{amount} culture.
+
+## village.production
+
+Villagers help {city} build: +{amount} production.
+
+## village.food
+
+The villagers send food to {city}: +{amount} food.
+
+## village.map
+
+The villagers draw you a map of the land around them.
+
+## village.steps
+
+The villagers guide your {unit}: {amount} more moves before it retires.
+
+## village.taken
+
+Another player reached the village first.
+
+## village.waiting
+
+Your people reached a village. The reward comes when the game next syncs.
+
+## msg.city_natural_wonder
+
+You can't build a city on a natural wonder.
+
+## legend.village
+
+Village
+
+## popup.ok
+
+Great
+
+## popup.show
+
+Show on map
+
+## popup.ok_eruption
+
+OK
+
+# Messages: game
+
+## game.won_wonders
+
+{player} built {count} wonders and won this game's legacy Wonder Victory.
+
+## game.won_science
+
+{player} completed the Global Clinical Trial and won the Science Victory!
+
+## game.won_renown
+
+{player} won the Renown Victory!
+
+## game.won_frontier
+
+{player} held {count} land tiles and won the Frontier Victory!
+
+## game.won_frontier_provinces
+
+{player} established three provinces and won the Frontier Victory!
+
+## game.won_time
+
+Time's up. {player} was closest and wins.
+
+## game.day_started
+
+Day {day} has started.
+
+## game.synced_reviews
+
+Realm Empires: counted {count} review{s} from your other devices.
+
+## game.target
+
+Your daily target: {reviews} reviews.
+
+## game.status
+
+The game is now {status}.
+
+## game.outpost_lost
+
+You lost an outpost: someone took its tile.
+
+## game.claim_refused
+
+Tile not claimed: {reason} {cost} {currency} refunded.
+
+## game.tiles_taken
+
+{player} took {count} tile{s} from you.
+
+## game.gone
+
+That game has ended: nobody had played it for a week, or you joined another game. Start or join a new one.
+
+## rival.taken_over
+
+{player} left the game. A computer player has taken over their empire.
+
+## game.over
+
+This game is over.
+
+## game.not_started
+
+Start or join a game first.
+
+## game.no_bots
+
+The server couldn't add computer players. It needs updating.
+
+## game.started_vs_computer
+
+Game started.
+
+## game.created
+
+Game {code} created. Share the code to invite players.
+
+## game.joined
+
+Joined game {code}.
+
+## game.started
+
+The game has started.
+
+# Messages: new day
+
+## day.wonder_culture
+
+Your wonders made {culture} culture.
+
+## day.wonder_renown
+
+Angkor Wat added {culture} culture and renown for keeping your streak.
+
+## day.summary
+
+Yesterday: {percent}% of your usual reviews. Earned {gold} gold and {culture} culture.
+
+## day.summary_streak
+
+Yesterday: {percent}% of your usual reviews, {streak}-day streak. Earned {gold} gold and {culture} culture.
+
+## day.summary_culture
+
+Yesterday: {percent}% of your usual reviews. Earned {culture} culture.
+
+## day.summary_streak_culture
+
+Yesterday: {percent}% of your usual reviews, {streak}-day streak. Earned {culture} culture.
+
+## day.treasury_full
+
+Treasury full: {gold} gold went to waste today.
+
+## game.treasury_full_now
+
+Treasury full ({limit} gold): new gold is lost until you spend some.
+
+## day.treasury_culture
+
+Treasury full: {gold} gold became {culture} culture.
+
+# Messages: building
+
+## build.not_this_game
+
+This building is only available in new Frontier games.
+
+## build.queued
+
+{item} added.
+
+## build.queued_kept
+
+{item} added ({production} production kept).
+
+## build.used_saved
+
+Used {production} saved production.
+
+## build.not_queued
+
+That is not on the build list.
+
+## build.removed
+
+Removed {item}.
+
+## build.removed_kept
+
+Removed {item}. Its {production} production is kept.
+
+## site.not_yours
+
+This must go on a tile you own.
+
+## site.land_only
+
+This must go on land.
+
+## site.not_city
+
+This must go in {city}'s own land, within {max} tiles of it.
+
+## site.distance
+
+This must go {min} to {max} tiles from the city that builds it.
+
+## site.taken
+
+There's already a building or wonder on that tile.
+
+## site.feature_taken
+
+That tile already has an improvement or natural wonder.
+
+## site.city
+
+That's a city.
+
+## site.no_peaks
+
+Nothing can be built on a mountain or volcano.
+
+## site.volcano
+
+Nothing can be built on a volcano.
+
+## site.requirement
+
+{requirement}
+
+## site.none
+
+No matching tile {min}-{max} tiles from {city} yet. Claim one, or build what it needs next to one.
+
+## site.pick_building
+
+Pick a tile for this building.
+
+## site.building_none
+
+{requirement} Claim or clear a matching tile of your land.
+
+## build.building_paused
+
+{city} stopped building {item} because its site is no longer yours. Its production was saved.
+
+## build.unknown
+
+That does not exist.
+
+## build.needs_tech
+
+You need to research {tech} first.
+
+## build.have_building
+
+This city already has a {item}.
+
+## build.have_wonder
+
+You have already built the {item}.
+
+## build.wonder_claimed
+
+{item} already belongs to another player.
+
+## build.already_queued
+
+{item} is already on the build list.
+
+## build.other_city
+
+{city} is already building the {item}.
+
+## buy.gold_only
+
+You can only buy things with gold.
+
+## buy.site_lost
+
+Someone took the tile this wonder is being built on.
+
+## buy.project
+
+Projects can't be bought with gold.
+
+## buy.wonder_too_early
+
+Gold can only finish a wonder that's {percent}% built ({production} production to go).
+
+## buy.cant_afford
+
+That costs {cost} gold and you have {have}.
+
+## build.wonder_paused
+
+{city}'s {wonder} is paused: someone took its tile. Queue it again on your land.
+
+## build.wonder_lost
+
+Another player completed {wonder} first. Your invested production was returned.
+
+## build.wonder_race_refund
+
+Another player reported the wonder first. {production} production returned to {city}.
+
+## build.done_building
+
+{city} finished building a {item}.
+
+## build.done_wonder
+
+{city} finished the {wonder}. Its trait is now active.
+
+## build.done_wonder_copy
+
+{city} finished the {wonder}. Its trait is now active, even though another player built it first.
+
+## build.done_mission
+
+{city} completed the {item}. The Science Victory is yours.
+
+## build.done_project
+
+{city} completed {item}.
+
+## build.done_spy
+
+{city} trained a Spy. Send it from the Race tab.
+
+## build.mission_complete
+
+The Global Clinical Trial is already complete.
+
+## build.done_unit
+
+{city} finished a {item}.
+
+# Messages: research
+
+## research.unknown
+
+That tech does not exist.
+
+## research.done_already
+
+You have already researched {tech}.
+
+## research.cant_aim
+
+You can't work towards {tech} yet.
+
+## research.heading
+
+Heading for {tech} ({count} techs), starting with {first}.
+
+## research.locked
+
+You need to research something else first.
+
+## research.already
+
+Already researching {tech}.
+
+## research.switched
+
+Researching {tech}.
+
+## research.switched_kept
+
+Researching {tech} ({science} science kept).
+
+## research.finished
+
+Finished researching {tech}.
+
+## research.finished_eureka
+
+Finished researching {tech}. Insight made it {percent}% cheaper.
+
+## research.pick_next
+
+Pick what to research next. Science is saved until you do.
+
+## research.none_title
+
+Nothing being researched
+
+## research.none_body
+
+{science} science saved. It all goes into the next technology you pick.
+
+## tip.pick_research
+
+Pick a technology. Science is saved until you do.
+
+## research.goal_reached
+
+You reached your research goal.
+
+## research.eureka
+
+Insight found! {eureka} {tech} now costs {percent}% less.
+
+## research.goal_cleared
+
+Research goal cleared.
+
+# Messages: cities and land
+
+## msg.off_map
+
+That tile is off the map.
+
+## msg.city_bad_terrain
+
+You cannot build a city on {terrain}.
+
+## msg.city_owned_land
+
+Someone else already owns that land.
+
+## msg.city_too_close
+
+Too close to {city}. Cities need to be {tiles} tiles apart.
+
+## msg.city_founded
+
+You founded {city}.
+
+## city.grew
+
+{city} grew to size {size}.
+
+## city.gone
+
+That city is gone.
+
+# Messages: claiming land
+
+## claim.own
+
+You already own this tile.
+
+## claim.ocean
+
+Open ocean can't be claimed.
+
+## claim.no_city
+
+You need a city first.
+
+## claim.not_adjacent
+
+Only tiles next to your land.
+
+## claim.too_far
+
+That's too far from your cities. Tiles have to be within {tiles} of one.
+
+## claim.outpost_blocks
+
+Another player's outpost blocks this tile.
+
+## claim.fresh
+
+Changed hands in the last day.
+
+## claim.cant_afford
+
+That costs {cost} culture and you have {have}, counting gold.
+
+## claim.cant_afford_gold
+
+That costs {cost} gold and you have {have}.
+
+## claim.took
+
+You took a tile from {player} for {cost} {currency}.
+
+## claim.claimed
+
+You claimed a tile for {cost} {currency}.
+
+# Messages: why a tile can't be taken
+
+## guard.fortified
+
+It's fortified.
+
+## guard.wonder
+
+A finished wonder is there.
+
+## guard.building
+
+A completed district building is there.
+
+## guard.next_to_city
+
+It's next to {city}.
+
+## guard.worked
+
+{city} is working it.
+
+## guard.walls
+
+{city}'s Walls protect it.
+
+# Messages: fortifying
+
+## fortify.not_yours
+
+You can only fortify land you own.
+
+## fortify.already
+
+This tile is already fortified.
+
+## fortify.needs_walls
+
+Needs a city with Walls within {tiles} tiles.
+
+## fortify.cant_afford
+
+Fortifying costs {cost} gold and you have {have}.
+
+## fortify.done
+
+Fortified for {cost} gold.
+
+## fortify.done_wonder
+
+Fortified for {cost} gold. The {wonder} is safe.
+
+# Messages: espionage
+
+## spy.not_this_game
+
+This game was created before espionage.
+
+## spy.none_ready
+
+No spy ready. Train one in a city first.
+
+## spy.no_target
+
+Pick a rival to send the spy at.
+
+## spy.sent
+
+Spy sent at {player}.
+
+## spy.hit
+
+A rival's spy tripled the cost of {tech}. The progress you've made is kept.
+
+## spy.no_capital
+
+You don't know where their capital is.
+
+## spy.none_free
+
+No Spy free. Train one in a city first.
+
+## spy.walking
+
+Your Spy is on its way to {player}'s capital. Warriors near its path may catch it.
+
+## spy.arrived
+
+Your Spy reached {player}'s capital.
+
+## build.done_spy_unit
+
+{city} trained a Spy.
+
+## build.spy_from_operation
+
+Train a Spy in a city.
+
+## spy.surcharge
+
+A rival's spy slowed your research: your current technology costs {science} more science.
+
+## spy.trial_hit
+
+A rival's spy set back your {item}: {science} science lost.
+
+## spy.hushed
+
+A rival's spy disrupted your festivals: your culture buildings earn no renown for {days} day.
+
+## spy.hushed_days
+
+A rival's spy disrupted your festivals: your culture buildings earn no renown for {days} days.
+
+## spy.refused
+
+{player} could not be reached. The spy is still available.
+
+## race.spy_title
+
+Espionage
+
+## race.spy_desc
+
+A Spy triples the cost of a rival's key Science tech, or takes 50 off their Trial.
+
+## race.spy_desc_walking
+
+A Spy slows a rival's research, sets back their Trial, or silences a Renown leader.
+
+## race.spy_on_way
+
+{count} on the way
+
+## race.spy_ready
+
+{count} spy ready
+
+## race.spy_ready_plural
+
+{count} spies ready
+
+## race.spy_none
+
+No spy ready
+
+## race.spy_build
+
+Train a Spy in a city to get one.
+
+## race.spy_send
+
+Send spy
+
+## race.spy_tip
+
+Triples the cost of {player}'s most-needed Science tech.
+
+## race.spy_tip_renown
+
+Stops {player} earning renown for a day.
+
+## race.spy_hushed
+
+Already disrupted.
+
+## race.spy_needs_tech
+
+Research Espionage to train Spies.
+
+## research.surcharged
+
+A rival's spy added {science} science to this.
+
+## research.spied
+
+Cost tripled by a rival's spy.
+
+## research.spied_short
+
+spied
+
+# Messages: land upkeep
+
+## upkeep.paid
+
+Land upkeep: {gold} gold.
+
+## upkeep.lost_reviews
+
+Lost {count} edge tile{s}: your reviews covered {held} of {land} tiles.
+
+## upkeep.lost_gold
+
+Lost {count} edge tile{s}: you were {gold} gold short.
+
+## upkeep.lost_both
+
+Lost {count} edge tile{s}: your reviews covered {held} of {land} tiles and you were {gold} gold short.
+
+# Messages: outposts
+
+## outpost.land_only
+
+Outposts go on land.
+
+## outpost.open_only
+
+Outposts go on open land nobody owns.
+
+## outpost.max
+
+You already have {max} outposts.
+
+## outpost.next_to_other
+
+That's right next to another player's outpost.
+
+## outpost.too_close
+
+Too close to {city} (needs {tiles} tiles).
+
+## outpost.not_outpost
+
+That isn't an Outpost.
+
+## outpost.planted
+
+Outpost planted.
+
+# Messages: units
+
+## unit.gone
+
+That unit is gone.
+
+## unit.already_there
+
+Your {unit} is already there.
+
+## unit.no_path
+
+Your {unit} can't find a way there.
+
+## unit.arrived
+
+Your {unit} arrived.
+
+## unit.on_way
+
+Your {unit} is on its way.
+
+## unit.on_way_eta
+
+Your {unit} is on its way (about {reviews} reviews).
+
+## unit.auto_on
+
+Your {unit} will explore on its own.
+
+## unit.auto_off
+
+Your {unit} will wait for orders.
+
+## unit.explored_all
+
+Your {unit} has nothing left to explore.
+
+## unit.blocked
+
+Your {unit} can't reach its destination.
+
+## unit.worn_out
+
+Your {unit} has explored as far as it can.
+
+## undo.tip
+
+Undo the {unit}'s last move (Ctrl+Z) until your next review. Moves that revealed new ground stay spent.
+
+## undo.done
+
+The {unit} is back where it was.
+
+## undo.done_spent
+
+The {unit} is back where it was. It saw new ground on the way, so those moves stay spent.
+
+## undo.nothing
+
+There's no move to undo.
+
+## undo.too_late
+
+Too late to undo: you've reviewed since that move.
+
+## unit.stopped
+
+Your {unit} stopped.
+
+# Messages: builders
+
+## builder.not_builder
+
+That isn't a Builder.
+
+## builder.unknown
+
+Builders can't make that.
+
+## builder.not_yours
+
+Builders only work on your own land.
+
+## builder.city
+
+Builders can't work on a city.
+
+## builder.wrong_terrain
+
+A {improvement} needs {terrain}.
+
+## builder.improved
+
+This tile already has a {improvement}.
+
+## builder.wonder_tile
+
+A wonder stands here.
+
+## builder.building_tile
+
+A building stands here.
+
+## builder.not_forest
+
+There's no forest here.
+
+## builder.resource
+
+Can't chop a forest with {resource}.
+
+## builder.no_city
+
+No city within {tiles} tiles to take the production.
+
+## builder.no_wonder
+
+No wonder is being built here.
+
+## builder.needs_tech
+
+Builders need {tech} to help with a build.
+
+## builder.one_wonder
+
+Each Builder can only help once.
+
+## builder.no_build
+
+Nothing is being built here.
+
+## builder.helped_enough_item
+
+The {item} is almost finished.
+
+## builder.helped_item
+
+Builder added {production} production to the {item}.
+
+## builder.helped_enough
+
+The {wonder} is almost finished.
+
+## builder.upgrade_done
+
+Upgraded to {improvement}.
+
+## builder.upgrade_needs_tech
+
+Upgrade needs {tech}.
+
+## builder.nothing_to_upgrade
+
+Nothing here to upgrade.
+
+## builder.upgraded_already
+
+This is already a {improvement}.
+
+## builder.improved_done
+
+Built a {improvement}: {desc}.
+
+
+## builder.heritage_tech
+
+Heritage Sites need {tech}.
+
+## builder.heritage_spot
+
+A Heritage Site has to be next to a natural wonder or one of your wonders.
+
+## builder.chopped
+
+Chopped the forest: +{production} production to {city}.
+
+## builder.helped
+
+Builder added {production} production to the {wonder}.
+
+## builder.used_up
+
+The Builder is used up.
+
+## day.helix_funded
+
+Stanford University turned {culture} culture into {science} science.
+
+## fund.no_institute
+
+You need Stanford University for that.
+
+## fund.not_enough
+
+You need {culture} culture to fund the Institute's work.
+
+## lab.button
+
+Run experiments ({gold} gold, +{science} science)
+
+## lab.button_idle
+
+Run experiments
+
+## lab.tip
+
+Your Research Labs can turn {left} more gold into science today, {rate} gold for each point.
+
+## lab.tip_066
+
+Your Research Labs can turn {left} more gold into science today, {each} science for every {rate} gold.
+
+## lab.used_up
+
+Your Research Labs have run today's experiments. They can again tomorrow.
+
+## lab.no_gold
+
+You need gold to run experiments.
+
+## lab.none
+
+You need a Research Lab for that.
+
+## lab.ran
+
+Your Research Labs turned {gold} gold into {science} science.
+
+## fund.button
+
+Fund research ({culture} culture)
+
+## fund.button_left
+
+Fund research ({culture} culture, {left} left today)
+
+## fund.used_up
+
+You can fund research again tomorrow.
+
+## fund.tip
+
+Turn {culture} culture into {science} science.
+
+## capture.took
+
+Your Warrior captured {player}'s {unit}.
+
+## capture.lost
+
+Your {unit} was captured.
+
+## unitdesc.sentry
+
+Guards your borders. Captures rival units that move next to it, up to twice.
+
+## builder.chopped_tile
+
+This ground was cleared for its timber. Nothing more will grow here.
+
+## science.no_project
+
+Queue the Global Clinical Trial in a city first.
+
+## science.trial_locked
+
+Research Chemistry first.
+
+## science.trial_auto
+
+The {item} is open. Research now goes into it; pick a technology to switch back.
+
+## science.trial_done
+
+You completed the {item}. The Science Victory is yours.
+
+## research.trial_chip
+
+Science Victory
+
+## research.trial_tip_open
+
+Click to put research into the trial. Picking a technology moves it back.
+
+## research.trial_tip_locked
+
+Opens once you have Chemistry.
+
+## build.trial_in_research
+
+The {item} is researched, not built. It opens in Research.
+
+## science.focus_on
+
+Research now goes into the {item}.
+
+## science.focus_off
+
+Research goes back to the technology tree.
+
+## science.focus_button
+
+Put research into the trial
+
+## science.focus_button_off
+
+Back to the tech tree
+
+## build.done_settler
+
+{city} finished a {item}. A citizen left with it, so {city} is now size {pop}.
+
+## build.settler_pop
+
+A city needs two citizens before one can leave to settle.
+
+## volcano.erupted_mine
+
+A volcano erupted and scorched {tiles} of your tiles. Send a Builder to repair them.
+
+## volcano.damaged
+
+Damaged: {buildings}.
+
+## flood.popup_title
+
+River flood
+
+## flood.popup_came
+
+The river flooded
+
+## flood.popup_held
+
+Your Aqueduct held
+
+## flood.popup_about
+
+{tiles} of your tiles give nothing today. From tomorrow each gives +1 food.
+
+## flood.popup_about_held
+
+The river flooded, but your land was protected. Its floodplains now give +1 food.
+
+## flood.popup_tip
+
+An Aqueduct protects a city's land from floods.
+
+## flood.soon
+
+A river will flood tomorrow. {tiles} of your tiles will give nothing for that day, then +1 food after.
+
+## flood.came
+
+A river flooded {tiles} of your tiles. They give nothing today, then +1 food from tomorrow.
+
+## flood.held
+
+A river flooded. Your Aqueduct protected {tiles} tiles, and they now give +1 food.
+
+## volcano.erupted
+
+A volcano erupted.
+
+## volcano.popup_title
+
+Volcano erupted
+
+## volcano.popup_name
+
+Day {day} eruption
+
+## volcano.popup_mine
+
+It scorched {tiles} of your tiles. They yield nothing until a Builder repairs them.
+
+## volcano.popup_other
+
+None of your land was hit.
+
+## volcano.popup_damaged
+
+Damaged: {buildings}
+
+## builder.scorched
+
+Scorched or pillaged. Repair it first.
+
+## builder.not_scorched
+
+Nothing here needs repair.
+
+## builder.repaired
+
+Repaired. The ground is fertile now.
+
+## builder.repaired_building
+
+Repaired. The ground is fertile now, and the {building} works again.
+
+## build.damaged_building
+
+This city's {item} is damaged. A Builder can repair it.
+
+## tile.volcano
+
+Erupts twice a game, without warning, scorching the land around it.
+
+## tile.volcanic_soil
+
+Volcanic soil: extra food, until an eruption scorches it.
+
+## tile.scorched
+
+Scorched: no yield until a Builder repairs it.
+
+## builder.do_repair
+
+Repair
+
+## city.damaged
+
+Damaged
+
+## tile.soil_name
+
+Volcanic soil
+
+## map.building_damaged
+
+(damaged)
+
+## builder.repair_detail
+
+No charge used
+
+## tile.fertile_name
+
+Fertile ash
+
+## tile.fertile
+
+Fertile ash: more food and production, until the next eruption scorches it.
+
+## techbonus.improvement_bonus_tiles
+
+Farms +{food} food, Mines +{prod} production, Camps +{gold} gold
+
+## techbonus.animal_husbandry_052
+
+Farms, mines and camps +{improvement_bonus}; Homesteads +{improvement_bonus} to one yield
+
+## techbonus.improvement_bonus_tiles_052
+
+Farms +{food} food, Mines +{prod} production, Camps +{gold} gold, Homesteads +1 to one yield
+
+## techshort.improvement_bonus_tiles
+
+Improvements +{food} (Mines +{prod})
+
+## techbonus.hydraulics_tiles
+
+Builders can upgrade Farms (+{farm} food), Mines (+{mine} production), Camps (+{camp} gold) and Homesteads (+{food} food, +{prod} production, +{gold} gold)
+
+## tile.improvement_bonus
+
+Improvement bonus
+
+## techbonus.agriculture_tiles
+
++{food_mult_pct}% food from worked tiles
+
+## techbonus.sanitation_tiles
+
+Reviews give {review_mult_pct}% more science and gold
+
+## techshort.sanitation_tiles
+
++{review_mult_pct}% review science and gold
+
+## game.prod_par_converted
+
+New production rules: tiles now pay production like food and gold, and costs are halved to match. Your progress carried over.
+
+## build.needs_site
+
+No site yet:
+
+
+## build.no_site_building
+
+Claim or clear a tile that matches.
+
+## wonder.pyramid_of_retention_par
+
+Settlers cost {pct}% less, and each new Settler raises the next one's price by half as much.
+
+## site.distance_within
+
+This must go within {max} tiles of the city that builds it.
+
+## site.none_within
+
+No matching tile within {max} tiles of {city} yet. Claim one, or build what it needs next to one.
+
+## review.target_reached_054
+
+Daily target reached. Everything pays half from here.
+
+## review.target_reached_par
+
+Daily target reached. Production from your tiles is half from here; everything else counts in full up to twice your target.
+
+## science.phase_entered
+
+{item}: Phase {phase} begins.
+
+## science.phase_gold
+
++{gold} gold.
+
+## science.phase_citizen
+
+{city} gains a citizen.
+
+## rival.trial_started
+
+{player} started the {item}.
+
+## rival.trial_phase
+
+{player} entered Phase {phase} of the {item}.
+
+## race.science_phase
+
+Phase {phase} of III · {progress}/{cost} science.
+
+## research.trial_phase
+
+Phase {phase} of III
+
+## trial.popup_title
+
+Global Clinical Trial
+
+## trial.popup_name
+
+Phase {phase} begins
+
+## trial.popup_about
+
+Every player has been told.
+
+## popup.ok_trial
+
+Onward
+
+## spy.caught_theirs
+
+Your Watchtower caught a Spy from {player}.
+
+## spy.caught_mine
+
+Your Spy was caught by {player}'s Watchtower.
+
+## eureka.counter_watchtowers_2
+
+Build a Watchtower in 2 cities.
+
+## eureka.counter_techs_12
+
+Research 12 technologies.
+
+## eureka.music_amphitheaters_2
+
+Build an Amphitheater in 2 cities.
+
+## eureka.music_culture_150
+
+Save up 150 culture.
+
+## techbonus.precision_oncology_046
+
+Counterintelligence: your Watchtowers catch rival Spies
+
+## techshort.precision_oncology_046
+
+Watchtowers catch Spies
+
+## unitdesc.spy_046
+
+Sabotages a rival at their capital. Their Watchtowers can catch it.
+
+## unitdesc.sentry_046
+
+Guards your borders. Captures rival units that move next to it, up to twice.
+
+## race.spy_desc_046
+
+A Spy slows a rival's research, sets back their Trial, or silences a Renown leader.
+
+# 0.47: Warriors pillage, fortifying replaces Walls
+
+## pillage.button
+
+Pillage
+
+## pillage.button_detail
+
++{gold} gold
+
+## pillage.not_warrior
+
+Only a Warrior can pillage.
+
+## pillage.no_charges
+
+This Warrior has no charges left.
+
+## pillage.not_rival
+
+Only a rival's land can be pillaged.
+
+## pillage.already
+
+This tile is already pillaged or scorched.
+
+## pillage.city
+
+City centres can't be pillaged.
+
+## pillage.done
+
+Pillaged {player}'s tile for {gold} gold.
+
+## pillage.warrior_gone
+
+The Warrior is used up.
+
+## pillage.refused
+
+Your pillage didn't go through: {reason} You got the gold and the charge back.
+
+## pillage.felt
+
+{player} pillaged one of your tiles. A Builder can repair it (1 charge).
+
+## pillage.felt_building
+
+The {building} there stopped working.
+
+## pillage.felt_wonder
+
+The {wonder} being built there lost all its production.
+
+## pillage.popup_title
+
+Land pillaged
+
+## pillage.popup_name
+
+{player}'s Warrior
+
+## pillage.popup_about
+
+A Builder can repair it (1 charge).
+
+## pillage.popup_wonder
+
+The {wonder} lost all its production.
+
+## popup.ok_pillage
+
+OK
+
+## tile.pillaged
+
+Pillaged by {player}: no yield until your Builder repairs it (1 charge).
+
+## tile.pillaged_you
+
+You pillaged this tile.
+
+## tile.pillaged_anon
+
+Pillaged: no yield until its owner's Builder repairs it (1 charge).
+
+## builder.repair_detail_charge
+
+Uses 1 charge
+
+## tile.scorched_047
+
+Scorched: no yield until a Builder repairs it (1 charge).
+
+## volcano.erupted_mine_047
+
+A volcano erupted and scorched {tiles} of your tiles. Send a Builder to repair them (1 charge each).
+
+## volcano.erupted_ash
+
+A volcano erupted. Ash fell on {tiles} of your tiles: half yield today, then +1 food.
+
+## volcano.ash_more
+
+Ash fell on {tiles} more: half yield today, then +1 food.
+
+## volcano.popup_ash
+
+Ash fell on {tiles} of your tiles: half yield today, then +1 food for the rest of the game.
+
+## volcano.popup_ash_only
+
+None of your land was scorched.
+
+## tile.volcano_048
+
+Erupts twice a game, without warning. Scorches the land next to it and drops ash two tiles out.
+
+## tile.volcano_paced
+
+Erupts every few days, without warning. Scorches the land next to it and drops ash two tiles out.
+
+## tile.ash_ring
+
+Ash zone: when the volcano erupts, half yield for a day, then +1 food.
+
+## tile.ashfall
+
+Ash fall: half yield today. Then +1 food.
+
+## tile.ash_soil
+
+Volcanic ash: +1 food.
+
+## tile.flooded
+
+Flooded: gives nothing today, then +1 food from tomorrow.
+
+## tile.flood_soon
+
+The river floods tomorrow. This tile gives nothing for that day, then +1 food after.
+
+## tile.floodplain
+
+The river can flood here. An Aqueduct protects this land.
+
+## tile.silt
+
+Flood soil: +1 food.
+
+## tile.silt_name
+
+Flood soil
+
+## tile.ash_name
+
+Volcanic ash
+
+## volcano.popup_mine_047
+
+It scorched {tiles} of your tiles. They yield nothing until a Builder repairs them (1 charge each).
+
+## unitdesc.sentry_047
+
+Pillages rival land, earning {gold} gold each time. 2 charges.
+
+## techbonus.tactics
+
+New Warriors get {warrior_charges} more charge
+
+## techshort.tactics
+
++{warrior_charges} Warrior charge
+
+## techbonus.masonry_047
+
+Fortify your tiles with gold so rivals can't take or pillage them
+
+## techshort.masonry_047
+
+Fortify tiles
+
+## eureka.tactics_pillage
+
+Pillage a rival's tile.
+
+## eureka.tactics_two_warriors
+
+Have 2 Warriors.
+
+## eureka.construction_fortify
+
+Fortify a tile.
+
+## fortify.needs_tech
+
+Research {tech} to fortify tiles.
+
+## fortify.city
+
+A city centre is safe already.
+
+## tile.fortified_047
+
+Fortified. Can't be taken or pillaged.
+
+## tile.fortify_tip_047
+
+Protects this tile from being taken or pillaged. Each one costs more.
+
+## builder.mended
+
+Repaired.
+
+## builder.mended_building
+
+Repaired. The {building} works again.
+
+## pillage.charges
+
+{charges} pillage{s} left.
+
+# Works (0.49+ games)
+
+## works.title
+
+Works
+
+## works.no_slot_writing
+
+{city} has no free Writing slot. Build an Archive.
+
+## works.no_slot_art
+
+{city} has no free Art slot. Build a Museum.
+
+## works.cant_afford
+
+Needs {cost} culture. You have {have}.
+
+## works.made_writing
+
+{city} commissioned "{name}". It earns {renown} renown every 10% of your reviews.
+
+## works.made_art
+
+{city} commissioned "{name}". It earns {renown} renown every 10% of your reviews.
+
+## works.envoy_culture
+
+Envoys are bought with culture ({cost}) from the build list.
+
+## works.envoy_bought
+
+Envoy bought for {cost} culture.
+
+## works.buy_writing
+
+Writing: {cost} culture
+
+## works.buy_art
+
+Art: {cost} culture
+
+## works.buy_envoy
+
+Envoy: {cost} culture
+
+## works.slots
+
+Writing {writing}/{writing_max} · Art {art}/{art_max}
+
+## works.none
+
+No Works yet. Spend culture on Writing or Art to earn renown.
+
+## works.unhoused
+
+No free slot: earns nothing until one opens.
+
+## works.waiting
+
+Waiting for a slot
+
+## build.houses_waiting
+
+Houses your waiting Work: {works}.
+
+## build.houses_waiting_many
+
+Houses your waiting Works: {works}.
+
+## works.stolen_from
+
+taken from {player}
+
+## works.per_tick
+
+Your Works earn {renown} renown every 10% of your reviews.
+
+## works.help
+
+Spend culture on Works, which earn renown every 10% of your reviews. A Royal Gallery in your capital holds one of each; Archives hold Writing and Museums hold Art.
+
+## spy.art_stolen
+
+A rival's spy stole "{name}" from your Museum.
+
+## spy.art_taken
+
+Your spy brought "{name}" home from {player}.
+
+## builder.heritage_spot_049
+
+A Heritage Site has to be next to one of your finished wonders.
+
+## builder.national_park_spot_049
+
+A National Park has to be next to a natural wonder.
+
+## improvement.national_park
+
++{renown} renown when worked
+
+## building.archive
+
+Holds {writing_slots} Works of Writing, and turns {culture_rate_pct}% of this city's production into culture.
+
+## buildingplace.archive
+
+Site: Beside the city, a Monument, Library or Archive.
+
+## building.museum
+
+Holds {art_slots} Works of Art, and turns {culture_rate_pct}% of this city's production into culture.
+
+## buildingplace.museum
+
+Site: Beside a Monument, Amphitheater, Archive or Museum.
+
+## building.opera_house
+
+Holds a Work of Art and a Work of Writing, and turns {culture_rate_pct}% of this city's production into culture.
+
+## buildingplace.opera_house
+
+Site: Beside an Amphitheater.
+
+## building.culture_049
+
+Turns {culture_rate_pct}% of this city's production into culture.
+
+## techbonus.heritage_049
+
+Builders can make Heritage Sites by your wonders and National Parks by natural wonders, which earn renown
+
+## techshort.heritage_049
+
+Heritage Site, National Park
+
+## tip.culture_049
+
+Buys Works and Envoys. Streak: {streak} days.
+
+## race.renown_desc_049
+
+Reach {min}+ renown and {lead}x every other player's. Renown comes from Works, Envoys, Heritage Sites and National Parks.
+
+## race.block_renown_049
+
+Get above {renown} renown to block them: buy Works or send Envoys.
+
+## works.buy_tip
+
+Earns {renown} renown every 10% of your reviews.
+
+## tip.renown_049
+
+Wins the Renown Victory. Your Works and worked tiles earn {renown} at the next payout.
+
+## bar.renown
+
+Renown
+
+## works.every_tick
+
+every 10%
+
+## works.kind_writing
+
+Writing
+
+## works.kind_art
+
+Art
+
+## works.each
+
++{renown} each
+
+## works.buy
+
+Buy · {cost} culture
+
+## works.no_slots_writing
+
+No Writing slots here. Build an Archive.
+
+## works.no_slots_art
+
+No Art slots here. Build a Museum.
+
+## build.culture_cost
+
+{cost} culture
+
+## build.buy_short
+
+Costs {cost} gold; you have {have}.
+
+## build.buy_culture
+
+Buy
+
+# Espionage (0.49: walking Spies)
+
+## race.spy_desc_049
+
+A Spy sabotages the rival you pick.
+
+## race.spy_will_art
+
+Would steal their best Work of Art (once a day).
+
+## race.spy_will_renown
+
+Would silence their renown for a day.
+
+## race.spy_will_trial
+
+Would take {science} science off their Clinical Trial.
+
+## race.spy_will_surcharge
+
+Would add {science} science to their next technology.
+
+## race.spy_will_tech
+
+Would make a technology they need far dearer.
+
+## race.spy_will_none
+
+Nothing for a Spy to do there yet.
+
+## race.spy_heading
+
+{count} of your Spies on the way
+
+## race.spy_send_walk
+
+Send spy
+
+## race.spy_send_tip
+
+Your nearest free Spy walks to {player}'s capital as you review.
+
+## spy.walking_046
+
+Your Spy is on its way to {player}'s capital. Watchtowers near its path may catch it.
+
+## spy.hushed_049
+
+A rival's spy silenced your renown for {days} day.
+
+## works.empty_slot
+
+Empty slot
+
+## works.empty_slots
+
+{count} empty slots
+
+## works.buy_short
+
+Buy
+
+## works.no_slots
+
+No slots here yet. An Archive holds Writing and a Museum holds Art.
+
+# Cities tab layout (0.49.3)
+
+## city.meter_food
+
+Food
+
+## city.fold_tip
+
+Fold this city
+
+## city.queue_now
+
+Being built now
+
+## city.unqueue
+
+Remove
+
+## city.badge_unworked_one
+
+1 citizen idle
+
+## city.badge_unworked
+
+{count} citizens idle
+
+## city.palace_tip
+
+Includes your Palace: +{prod} production every 10% of your reviews.
+
+## wonder.grand_forum_049
+
+Your Works earn {pct}% more renown.
+
+## techbonus.printing_press_052
+
+Your Works earn {pct}% more renown
+
+## techshort.printing_press_049
+
++{pct}% Works renown
+
+## techbonus.printing_press_049
+
+Your Works earn {pct}% more renown, and you can build Opera Houses
+
+# Race tab layout (0.50.3)
+
+## race.standings_title
+
+Standings
+
+## race.col_science
+
+Science
+
+## race.col_renown
+
+Renown
+
+## race.col_frontier
+
+Land
+
+## race.col_wonders
+
+Wonders
+
+## race.you
+
+You
+
+## race.you_pct
+
+you {percent}%
+
+## race.standings_hidden
+
+? is hidden until you have {list}.
+
+## race.reveal_science
+
+an Observatory (Science)
+
+## race.reveal_renown
+
+a Consulate (Renown)
+
+## race.reveal_frontier
+
+a Watchtower (Land)
+
+## race.reveal_wonders
+
+nothing (wonders are public)
+
+## race.tag_bot
+
+{level} bot
+
+## race.tag_sim
+
+sim
+
+## race.tag_away
+
+away
+
+## race.tag_debug
+
+debug
+
+## race.wonders_built
+
+{built} of {total} built
+
+## race.not_built
+
+not built
+
+## race.spy_how
+
+How Spies work
+
+## race.you_named
+
+{name} (you)
+
+## bar.land
+
+Land
+
+## bar.land_short_reviews
+
+−{reviews} rev
+
+## bar.land_short_gold
+
+−{gold} gold
+
+## bar.land_short_reviews_tip
+
+{count} more reviews today keep all your land.
+
+## bar.land_upkeep_tip
+
+Tonight's land upkeep is {gold} gold, and your treasury covers it.
+
+## bar.land_short_gold_tip
+
+You need {count} more gold for tonight's land upkeep.
+
+## tip.land
+
+Land tiles you own, of the {target} Frontier needs. Coast doesn't count.
+
+## tip.land_plain
+
+Land tiles you own. Coast doesn't count.
+
+## unitdesc.spy_056
+
+Sabotages a rival's research and steals a technology, steals the best Work from one of their Museums, Archives, Opera Houses or their Palace, or incites a revolt in one of their cities. A Spy sent to an empty building is lost.
+
+## building.intel_bureau
+
+Half of rival Spies sent to this city are caught. Shows rival Spies within 3 tiles.
+
+## spy.palace
+
+Palace
+
+## spy.mission_science
+
+Your Spy is on its way to sabotage {player}'s research in {city}.
+
+## spy.mission_work
+
+Your Spy is on its way to the {building} in {city}.
+
+## spy.work_taken
+
+Your Spy stole {name} from {player}.
+
+## spy.work_stolen
+
+A rival's Spy stole {name}.
+
+## spy.tech_stolen
+
+Your Spy brought back {tech}.
+
+## spy.science_stolen
+
+Your Spy brought back {science} science.
+
+## spy.empty_lost
+
+The {building} in {city} held no Works. Your Spy was lost.
+
+## spy.caught_bureau_mine
+
+Your Spy was caught in {city}.
+
+## spy.caught_bureau_theirs
+
+Your Intelligence Bureau in {city} caught a Spy from {player}.
+
+## esp.open
+
+Choose a mission
+
+## esp.send
+
+Send
+
+## esp.send_tip
+
+Sends your nearest free Spy.
+
+## esp.bureau
+
+Bureau
+
+## esp.bureau_tip
+
+Half of the Spies sent to this city are caught.
+
+## esp.bureau_note
+
+Bureau: an Intelligence Bureau catches half of the Spies sent to its city.
+
+## esp.target
+
+{building}, {city}
+
+## esp.palace
+
+Palace
+
+## esp.science_title
+
+Sabotage research
+
+## esp.science_desc
+
+Adds {science} science to their research, and you learn one of their technologies.
+
+## esp.work_title
+
+Steal a Work
+
+## esp.work_desc
+
+Takes the best Work held there. A Spy sent to an empty building is lost.
+
+## esp.away_science
+
+Heading to {player}'s capital to sabotage research
+
+## esp.away_work
+
+Heading to {place} ({player})
+
+## spy.target_gone
+
+That target isn't there any more.
+
+## spy.revolt_mine
+
+Your Spy incited a revolt in {city}: {count} tile{s} broke away from {player}.
+
+## spy.revolt_theirs
+
+A rival's Spy incited a revolt in {city}: {count} tile{s} broke away, and tonight's land upkeep costs {pct}% more.
+
+## esp.revolt_title
+
+Incite a revolt
+
+## esp.revolt_desc
+
+Up to {tiles} of their tiles around that city break away, {buildings} of its buildings are damaged until a Builder repairs them, and their land upkeep costs {pct}% more tonight.
+
+## esp.away_revolt
+
+Heading to {city} to incite a revolt ({player})
+
+## esp.title
+
+Espionage
+
+## esp.close
+
+Close
+
+## esp.open_window
+
+Open Espionage
+
+## esp.lead
+
+{victory} {pct}%
+
+## esp.cities
+
+{count} cit{ies}
+
+## esp.idle
+
+Ready for a mission.
+
+## esp.change
+
+Change its mission
+
+## spy.mission_revolt
+
+Your Spy is on its way to incite a revolt in {city}.
+
+## buildingplace.intel_bureau
+
+Site: Beside the city, a Consulate or a Watchtower.
+
+## esp.key_research
+
+Research: adds {science} science to their research, and you learn one of their technologies.
+
+## esp.key_work
+
+Palace, Museum, Archive: steals the best Work held there. A Spy sent to an empty building is lost.
+
+## esp.key_revolt
+
+Revolt: up to {tiles} of their tiles around the city break away, and their land upkeep costs {pct}% more tonight.
+
+## esp.btn_research
+
+Research
+
+## esp.btn_revolt
+
+Revolt
+
+## esp.steal_from
+
+Steal from
+
+## esp.vic_hidden
+
+Build a {building} to see their progress.
+
+## esp.bureaus_one
+
+1 Bureau
+
+## esp.bureaus
+
+{count} Bureaus
+
+## esp.heading_one
+
+1 of your Spies on its way
+
+## esp.heading
+
+{count} of your Spies on their way
+
+## project.covert_operation_056
+
+Sabotages a rival's research and steals a technology, steals the best Work from one of their Museums, Archives, Opera Houses or their Palace, or incites a revolt in one of their cities. A Spy sent to an empty building is lost.
+
+## esp.unseen_one
+
+1 rival not found yet. Explore to find their cities.
+
+## esp.unseen
+
+{count} rivals not found yet. Explore to find their cities.
+
+## esp.none_found
+
+You haven't found any rival cities yet. Explore to find them.
+
+## city.work_other_land
+
+That tile is in {other}'s land, so {other} works it.
+
+## eureka.banking_treasury
+
+Fill your treasury to its limit.
+
+## spy.popup_kicker
+
+Espionage
+
+## spy.popup_mine
+
+Your Spies report
+
+## spy.popup_theirs
+
+Rival Spies
+
+## popup.ok_spy
+
+Got it
+
+## spy.work_no_room
+
+You have no free slot for it, so it earns nothing until you build room.
+
+## esp.no_room_art
+
+You have no free Art slot: Art stolen now earns nothing until you build room.
+
+## esp.no_room_writing
+
+You have no free Writing slot: Writing stolen now earns nothing until you build room.
+
+## esp.no_room_both
+
+You have no free slots: a Work stolen now earns nothing until you build room.
+
+## building.stock_exchange
+
+Adds {treasury} treasury capacity and increases this city's gold income by 10%. Every 10% of your reviews, the gold you hold earns {interest}% interest.
+
+## buildingplace.stock_exchange
+
+Site: Beside a Bank.
+
+## techbonus.railroads
+
+Units get {move_amount_pct}% more moves, and one move covers 10 tiles along your roads instead of 4
+
+## techshort.railroads
+
++{move_amount_pct}% moves, faster roads
+
+## day.interest
+
+Your Stock Exchange paid {gold} gold in interest today.
+
+## eureka.rail_units_3
+
+Have 3 units on the map at once.
+
+## eureka.rail_claims_15
+
+Claim 15 tiles.
+
+## eureka.rail_units_5
+
+Have 5 units on the map at once.
+
+## eureka.rail_claims_30
+
+Claim 30 tiles.
+
+## eureka.finance_bank
+
+Build a Bank.
+
+## eureka.finance_gold_250
+
+Save up 250 gold.
+
+## eureka.finance_two_banks
+
+Build a Bank in 2 cities.
+
+## eureka.finance_gold_400
+
+Save up 400 gold.
+
+## techbonus.wind_power
+
+Builders can build Wind Farms on highlands, each +7 production
+
+## techshort.wind_power
+
+Wind Farms on highlands
+
+## builder.needs_tech
+
+{improvement}s need {tech}.
+
+## eureka.wind_improvements_5
+
+Have 5 Builder improvements.
+
+## eureka.wind_two_mines
+
+Build 2 Mines.
+
+## eureka.wind_improvements_8
+
+Have 8 Builder improvements.
+
+## eureka.wind_three_mines
+
+Build 3 Mines.
+
+## wonder.sydney_opera_house
+
+Every Archive, Museum and Opera House you have holds one more Work of each kind it holds.
+
+## wonderplace.sydney_opera_house
+
+Site: Beside an Opera House, on a river or the coast.
+
+## wonder.pentagon
+
+Rival Intelligence Bureaus can't catch or see your Spies.
+
+## wonderplace.pentagon
+
+Site: Beside an Intelligence Bureau.
+
+## wonder.transcontinental_railway
+
+Every unit you build starts with its full store of moves.
+
+## wonderplace.transcontinental_railway
+
+Site: Plains, grassland, savanna or desert beside a Workshop.
+
+## esp.bureau_pentagon
+
+Bureau: The Pentagon keeps your Spies from being caught here.
+
+## builder.natural_wonder
+
+Natural wonders can't be improved or cleared. Improve the tiles beside them.
+
+## eureka.crypto_spy
+
+Have a Spy on the map.
+
+## eureka.crypto_techs_14
+
+Research 14 technologies.
+
+## eureka.crypto_two_spies
+
+Have 2 Spies on the map at once.
+
+## eureka.crypto_techs_16
+
+Research 16 technologies.
+
+## eureka.acoustics_opera
+
+Build an Opera House.
+
+## eureka.acoustics_culture_200
+
+Save up 200 culture.
+
+## eureka.acoustics_two_operas
+
+Build an Opera House in 2 cities.
+
+## eureka.acoustics_culture_250
+
+Save up 250 culture.
+
+## spy.rioters
+
+Rioters
+
+## spy.revolt_building
+
+Rioters damaged one of your districts in the revolt. A Builder can repair it (1 charge).
+
+## spy.revolt_mine_buildings
+
+Rioters damaged {count} of their building{s}.
+
+## esp.revolt_desc_land
+
+Up to {tiles} of their tiles around that city break away, and their land upkeep costs {pct}% more tonight.
+
+## site.not_city_land
+
+This must go in {city}'s own land: your tiles nearer to {city} than to your other cities.
+
+## works.city_price
+
+Works cost more for each one commissioned in this city.
+
+## hover.mission_done
+
+Cultural Mission done here.
+
+## hover.mission_open
+
+Cultural Mission: +{renown} renown with an Envoy.
+
+## review.head_win_renown
+
+Renown win in {renown} renown
+
+## review.head_win_renown_in
+
+Renown win in {renown}, ~{reviews}
+
+## review.head_win_science
+
+Science win {pct}% done
+
+## review.head_win_land
+
+Land win in {tiles} tiles
+
+## review.head_win_land_hold
+
+Win tonight: {needs}
+
+## review.head_win_land_ready
+
+Win tonight: upkeep covered
+
+## review.gold
+
+{gold} gold
+
+## review.head_win_in
+
+{victory} win in {reviews}
+
+## review.win_renown
+
+Renown
+
+## review.win_science
+
+Science
+
+## review.head_win_land_in
+
+Land win: {tiles} tiles, {reviews}
+
+## review.head_win_tonight
+
+Win tonight in {reviews}
+
+## review.now
+
+now
+
+## building.royal_gallery
+
+Holds one Work of Writing and one Work of Art. Capital only.
+
+## buildingplace.royal_gallery
+
+Site: any tile beside your capital.
+
+## build.capital_only
+
+Only your capital can build a {item}.
+
+## place.choose
+
+Choose a tile for the {item}
+
+## place.preview
+
+Where the {item} can go once it's unlocked
+
+## place.cancel
+
+Cancel
+
+## place.done
+
+Done
+
+# The next-step button and the tile card
+
+## next.build
+
+Choose what to build
+
+## next.build_why
+
+{city} has nothing to do
+
+## next.build_more
+
+{city} and {count} more
+
+## next.research
+
+Choose what to research
+
+## next.research_why
+
+Nothing picked yet
+
+## next.move
+
+Move your {unit}
+
+## next.use
+
+Use your {unit}
+
+## next.spy
+
+Give your {unit} a mission
+
+## next.near
+
+Waiting near {city}
+
+## next.in
+
+Waiting in {city}
+
+## next.waiting
+
+Waiting
+
+## next.count
+
+{count} waiting
+
+## next.stay
+
+Stay here
+
+## next.set
+
+All done for now
+
+## next.set_build
+
+{item} ready in about {cards} cards
+
+## next.set_build_one
+
+{item} ready with the next card
+
+## next.set_research
+
+{item} learned in about {cards} cards
+
+## next.set_research_one
+
+{item} learned with the next card
+
+## next.set_upkeep
+
+Earn {gold} more gold for tonight's upkeep
+
+## tile.total
+
+Total
+
+## tile.river_name
+
+River
+
+## tile.near_name
+
+Near {wonder}
+
+## tile.wonders_name
+
+Beside your wonders
+
+## tile.more
+
+Show more
+
+## tile.less
+
+Show less
+
+# One line for each building and wonder, on the folded tile card
+
+## short.granary
+
+Boosts food
+
+## short.library
+
+Boosts science
+
+## short.workshop
+
+Boosts production
+
+## short.aqueduct
+
+Boosts food and extra reviews
+
+## short.market
+
+Boosts gold
+
+## short.bank
+
+Boosts gold and storage
+
+## short.mint
+
+Turns culture into gold
+
+## short.monument
+
+Turns production into culture
+
+## short.amphitheater
+
+Turns production into culture
+
+## short.stock_exchange
+
+Boosts gold, pays interest
+
+## short.archive
+
+Holds Writing, adds culture
+
+## short.royal_gallery
+
+Holds Writing and Art
+
+## short.museum
+
+Holds Art, adds culture
+
+## short.opera_house
+
+Holds Works, adds culture
+
+## short.hospital
+
+Boosts food and science
+
+## short.watchtower
+
+Cuts upkeep, tracks rivals
+
+## short.intel_bureau
+
+Catches rival Spies
+
+## short.survey_office
+
+Cheaper land nearby
+
+## short.satellite
+
+Shows rivals' borders
+
+## short.observatory
+
+Adds science, tracks rivals
+
+## short.research_lab
+
+Turns gold into science
+
+## short.consulate
+
+Adds renown, tracks rivals
+
+## short.great_library
+
+Boosts your Libraries
+
+## short.pyramid_of_retention
+
+Cheaper Settlers
+
+## short.hanging_gardens
+
+Cities grow faster
+
+## short.the_metronome
+
+Rewards your streak
+
+## short.the_metronome_063
+
+Cheaper Works
+
+## short.colossus
+
+Cheaper land
+
+## short.oracle_of_recall
+
+Stronger Insights
+
+## short.big_ben
+
+Grows your gold daily
+
+## short.helix_institute
+
+Boosts science
+
+## short.grand_forum
+
+Boosts renown from Works
+
+## short.mappa_mundi
+
+Reveals the whole map
+
+## short.sydney_opera_house
+
+More room for Works
+
+## short.pentagon
+
+Hides your Spies
+
+## short.transcontinental_railway
+
+Units start with full moves
+
+## short.meridian_observatory
+
+Claim land farther out
+

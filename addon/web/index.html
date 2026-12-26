@@ -1,0 +1,274 @@
+<script>/*__LOOK__*/</script>
+<div id="re-root">
+  <div id="lobby" class="screen">
+    <div class="hm-map"></div>
+    <div class="hm">
+      <main class="hm-page" id="hmHome">
+        <div class="hm-panel hm-who">
+          <b id="hmName"></b>
+          <input id="playerName" maxlength="24" aria-label="Your name" autocomplete="off" spellcheck="false" hidden>
+          <span id="baselineNote"></span>
+          <button id="nameBtn" class="hm-btn s plain"></button>
+        </div>
+        <div class="hm-hero"><span class="lobby-logo"></span><h1>Realm Empires</h1><p data-text="lobby.tagline"></p></div>
+        <div class="hm-panel hm-learn" id="hmNew1" hidden>
+          <div><b data-text="home.first"></b><p data-text="home.first_sub"></p></div>
+          <button id="practiceBtn" class="hm-btn main" data-text="practice.button"></button>
+        </div>
+        <div class="hm-plays">
+          <button class="hm-panel hm-play first" id="playPc"><span class="hm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.500V20"/></svg></span><span class="hm-t"><b data-text="home.computer"></b><i data-text="home.computer_sub"></i></span><svg class="hm-go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+          <button class="hm-panel hm-play" id="playPpl"><span class="hm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19c.5-3.400 3-5.200 6.200-5.200s5.700 1.800 6.200 5.200M15.500 5.500a3.300 3.300 0 0 1 0 6M17.600 14.300c2 .7 3.300 2.300 3.600 4.700"/></svg></span><span class="hm-t"><b data-text="home.friends"></b><i data-text="home.friends_sub"></i></span><svg class="hm-go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+          <button class="hm-panel hm-play" id="playJoin"><span class="hm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.500 4H18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4.500M4 12h10.500M11 8l4 4-4 4"/></svg></span><span class="hm-t"><b data-text="home.join"></b><i data-text="home.join_sub"></i></span><svg class="hm-go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+        </div>
+        <div class="hm-more">
+          <section class="hm-panel">
+            <div class="hm-hd"><h3 data-text="home.ways"></h3><button id="tutorialBtn2" class="hm-btn s" data-text="home.how"></button></div>
+            <div class="hm-ways"><div><b><i class="hm-dot" style="background:var(--sci)"></i><span data-text="home.science"></span></b><p data-text="home.science_goal"></p></div><div><b><i class="hm-dot" style="background:var(--ren)"></i><span data-text="home.renown"></span></b><p data-text="home.renown_goal"></p></div><div><b><i class="hm-dot" style="background:var(--fro)"></i><span data-text="home.frontier"></span></b><p data-text="home.frontier_goal"></p></div></div>
+          </section>
+          <section class="hm-panel">
+            <div class="hm-hd"><h3 data-text="home.games"></h3><span id="hmTally"></span></div>
+            <div class="hm-games" id="hmGames"></div>
+          </section>
+        </div>
+        <div class="hm-panel hm-learn" id="hmLearn">
+          <div><b data-text="practice.title"></b><p data-text="practice.hint"></p></div>
+          <button id="practiceBtn2" class="hm-btn s" data-text="practice.button"></button>
+        </div>
+        <button id="feedbackBtn2" class="hm-btn s plain hm-fb" data-text="feedback.title"></button>
+        <section id="sandboxSection" class="hm-panel sandbox-section" hidden>
+        <h2>Sandbox test game <span class="debug-tag">debug</span></h2>
+        <p class="field-hint" data-text="lobby.sandbox_hint"></p>
+        <div class="sandbox-fields">
+          <div class="field">
+            <span class="field-label">Players</span>
+            <div class="seg" id="sbPlayers" data-value="4">
+              <button data-v="2">2</button><button data-v="3">3</button>
+              <button data-v="4" class="on">4</button><button data-v="5">5</button>
+              <button data-v="6">6</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label">Length</span>
+            <div class="seg" id="sbDays" data-value="7">
+              <button data-v="7" class="on">7d</button>
+              <button data-v="10">10d</button><button data-v="14">14d</button>
+            </div>
+          </div>
+        </div>
+        <button id="sandboxBtn">Start sandbox</button>
+      </section>
+      </main>
+
+      <main class="hm-page" id="hmNew" hidden><div class="hm-wrap">
+        <div class="hm-top"><button class="hm-btn hm-back-btn" aria-label="Back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button><h2 data-text="new.title"></h2></div>
+        <div class="hm-setup">
+          <section class="hm-panel hm-rows">
+            <div class="hm-r"><div><h3 data-text="new.friends"></h3><p data-text="new.friends_sub"></p></div><div class="hm-step" data-k="friends"><button aria-label="Fewer">&minus;</button><b>0</b><button aria-label="More">+</button></div></div>
+            <div class="hm-r"><div><h3 data-text="new.computers"></h3><p data-text="new.computers_sub"></p></div><div class="hm-step" data-k="bots"><button aria-label="Fewer">&minus;</button><b>0</b><button aria-label="More">+</button></div></div>
+            <div class="hm-r" id="rowLevel"><div><h3 data-text="new.level"></h3><p id="levelHint"></p></div><div class="seg" id="botLevel" data-value="normal"><button data-v="easy" data-text="new.easy"></button><button data-v="normal" class="on" data-text="new.normal"></button><button data-v="hard" data-text="new.hard"></button></div></div>
+            <div class="hm-r"><div><h3 data-text="new.length"></h3><p id="lengthHint"></p></div><div class="seg" id="gameDays" data-value="7"><button data-v="7" class="on" data-text="new.short"></button><button data-v="10" data-text="new.medium"></button><button data-v="14" data-text="new.long"></button></div></div>
+            <div class="hm-r" id="rowOpen"><div><h3 data-text="new.who"></h3><p id="openHint"></p></div><div class="seg" id="gameVisibility" data-value="private"><button data-v="private" class="on" data-text="new.invite"></button><button data-v="public" data-text="new.anyone"></button></div></div>
+          </section>
+          <aside class="hm-panel hm-side"><h3 data-text="new.players"></h3><div class="hm-seats" id="newSeats"></div><p id="createSummary"></p><button id="createBtn" class="hm-btn main"></button></aside>
+        </div>
+      </div></main>
+
+      <main class="hm-page" id="hmJoin" hidden><div class="hm-wrap">
+        <div class="hm-top"><button class="hm-btn hm-back-btn" aria-label="Back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button><h2 data-text="home.join"></h2></div>
+        <div class="hm-two">
+          <section class="hm-panel"><h3 data-text="join.code"></h3><p data-text="lobby.join_hint"></p>
+            <div class="hm-code" id="joinCode"><input maxlength="5" aria-label="Letter 1" autocomplete="off" autocapitalize="characters" spellcheck="false"><input maxlength="5" aria-label="Letter 2" autocomplete="off" autocapitalize="characters" spellcheck="false"><input maxlength="5" aria-label="Letter 3" autocomplete="off" autocapitalize="characters" spellcheck="false"><input maxlength="5" aria-label="Letter 4" autocomplete="off" autocapitalize="characters" spellcheck="false"><input maxlength="5" aria-label="Letter 5" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+            <button id="joinBtn" class="hm-btn main" data-text="join.button" disabled></button></section>
+          <section class="hm-panel"><div class="hm-hd"><h3 data-text="join.public"></h3><button id="refreshBtn" class="hm-btn s" data-text="join.refresh"></button></div>
+            <div class="hm-list" id="publicGameList"></div></section>
+        </div>
+      </div></main>
+      <div id="lobbyError" class="hm-error" hidden></div>
+    </div>
+  </div>
+
+  <div id="waiting" class="screen">
+    <div class="hm-map"></div>
+    <div class="hm">
+      <main class="hm-page"><div class="hm-wrap">
+        <div class="hm-top"><h2 data-text="wait.title"></h2></div>
+        <div class="hm-two hm-wait">
+          <section class="hm-panel"><h3 data-text="wait.code"></h3><div class="hm-big" id="waitCode"></div>
+            <button id="copyBtn" class="hm-btn" data-text="wait.copy"></button>
+            <p data-text="wait.how"></p>
+            <button id="leaveBtn1" class="hm-btn s" data-text="wait.leave"></button></section>
+          <section class="hm-panel"><h3 data-text="new.players"></h3><div class="hm-seats" id="waitRoster"></div>
+            <p id="waitNote"></p><button id="startBtn" class="hm-btn main"></button></section>
+        </div>
+      </div></main>
+    </div>
+  </div>
+
+  <div id="results" class="screen">
+    <div class="lobby-card results-card">
+      <div class="results-kicker" id="resKicker"></div>
+      <h1 id="resTitle"></h1>
+      <p class="tagline" id="resSub"></p>
+      <ol id="resStandings" class="standings"></ol>
+      <h2 class="res-h2">Your game</h2>
+      <div id="resStats" class="res-stats"></div>
+      <div class="row res-actions">
+        <button id="resHome" class="primary">Back to home</button>
+        <button id="resMap" class="ghost">Look at the final map</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="game" class="screen">
+    <header id="topbar">
+      <!-- The window title already says Realm Empires; the space goes to resources. -->
+      <div id="yieldStrip" class="yields"></div>
+      <div id="barList" class="bar-list"></div>
+      <span class="grow"></span>
+      <nav id="tabs" class="tabs">
+        <button data-tab="cities" class="active">Cities<span id="citiesTodo" class="tab-todo dot" hidden></span></button>
+        <button data-tab="units">Units</button>
+        <button data-tab="research">Research<span id="researchTodo" class="tab-todo dot" hidden></span></button>
+        <button data-tab="rivals">Race</button>
+        <button data-tab="log">Log</button>
+      </nav>
+      <button id="moreBtn" class="p-ib" aria-label="More"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg></button>
+      <div id="moreMenu" class="more-menu" hidden>
+        <button id="helpBtn">How to play</button>
+        <button id="feedbackBtn" data-text="feedback.title"></button>
+        <button id="adviceBtn">Advisor</button>
+        <button id="debugBtn" class="debug-btn" hidden>Debug</button>
+        <button id="leaveBtn">Leave game</button>
+      </div>
+    </header>
+
+    <div id="overBanner" class="over-banner" hidden>
+      <span data-text="results.final_map"></span>
+      <span class="grow"></span>
+      <button id="overResults" class="small">Back to results</button>
+      <button id="overHome" class="small primary">Back to home</button>
+    </div>
+
+    <div id="body">
+      <div id="mapWrap">
+        <canvas id="map3d"></canvas>
+        <canvas id="map"></canvas>
+        <canvas id="riskLayer"></canvas>
+        <div id="mapDock" class="map-dock">
+          <div id="dayLine" class="day-line"><i id="dayRing"></i><b id="leftToday"></b><span id="dayBadge"></span></div>
+          <div id="overview" class="overview" hidden><canvas id="overviewMap"></canvas></div>
+          <div id="hintText" class="dock-hint" hidden></div>
+          <div id="mapHint" class="dock-bar">
+            <button id="landBtn" class="ghost small" hidden>Claim land</button>
+            <button id="yieldsBtn" class="ghost small">Yields</button>
+            <button id="pickCancel" class="ghost small" hidden>Cancel</button>
+            <span class="grow"></span>
+            <button id="undoBtn" class="ghost dock-ib" hidden aria-label="Undo move"><svg viewBox="0 0 24 24"><path d="M9 6L4.500 10.500 9 15M5 10.500h9a5 5 0 0 1 0 10h-3"/></svg></button>
+            <button id="recentreBtn" class="ghost dock-ib" data-tip="Recentre" aria-label="Recentre"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4"/></svg></button>
+            <button id="overviewBtn" class="ghost dock-ib" hidden><svg viewBox="0 0 24 24"><path class="fold" d="M6.500 9.500l5.500 5.500 5.500-5.500"/><path class="open" d="M3.500 6.500l5.500-2 6 2 5.500-2v13l-5.500 2-6-2-5.500 2zM9 4.500v13M15 6.500v13"/></svg></button>
+          </div>
+        </div>
+        <div id="placeBanner" class="place-banner" hidden>
+          <span id="placeIcon"></span>
+          <span id="placeText"></span>
+          <button id="placeCancel" class="small">Cancel</button>
+        </div>
+        <div id="tileInfo" class="tile-info"></div>
+        <div id="nextMore" class="next-more"></div>
+        <button id="nextBtn" class="next-btn" hidden></button>
+        <div id="guideCard" class="guide-card" hidden></div>
+      </div>
+
+      <aside id="panel">
+        <div class="tab-body">
+          <div id="tab-cities" class="tab active"></div>
+          <div id="tab-units" class="tab"></div>
+          <div id="tab-research" class="tab"></div>
+          <div id="tab-rivals" class="tab"></div>
+          <div id="tab-log" class="tab"></div>
+        </div>
+        <div id="debugPanel" class="debug-panel"></div>
+      </aside>
+      <button id="panelClose" aria-label="Close panel"><svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button>
+    </div>
+  </div>
+
+  <div id="tutorial" class="overlay"><div id="helpCard" class="help-card"></div></div>
+
+  <div id="techTree" class="overlay">
+    <div class="tree-card">
+      <div class="tree-head">
+        <h2>Tech tree</h2>
+        <div class="tree-key">
+          <span class="k eur">Insight found</span>
+          <span class="k"><i class="strategy-dot science"></i>Science</span>
+          <span class="k"><i class="strategy-dot renown"></i>Renown</span>
+          <span class="k"><i class="strategy-dot frontier"></i>Frontier</span>
+        </div>
+        <div class="tree-nav">
+          <button id="treeEarlier" class="ghost small">← Earlier</button>
+          <button id="treeLater" class="ghost small">Later →</button>
+        </div>
+        <button id="treeClose" class="ghost small">Close</button>
+      </div>
+      <div id="treeScroll" class="tree-scroll">
+        <div id="treeCanvas" class="tree-canvas"></div>
+      </div>
+      <div id="treeInfo" class="tree-foot"></div>
+    </div>
+  </div>
+
+  <div id="discovery" class="overlay">
+    <div id="discoveryCard" class="discovery-card" role="dialog" aria-modal="true">
+      <div id="discoveryIcon" class="discovery-icon"></div>
+      <div class="kicker" id="discoveryKicker"></div>
+      <h2 id="discoveryTitle"></h2>
+      <p id="discoveryAbout"></p>
+      <div id="discoveryBonus" class="discovery-bonus"></div>
+      <p id="discoveryNote" class="discovery-note"></p>
+      <ul id="discoveryExtra" class="discovery-extra"></ul>
+      <div class="row confirm-actions">
+        <button id="discoveryShow" class="ghost" data-text="popup.show">Show on map</button>
+        <span class="grow"></span>
+        <button id="discoveryOk" class="primary" data-text="popup.ok">Great</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="espionage" class="overlay">
+    <div class="esp-window" role="dialog" aria-modal="true">
+      <div class="esp-top">
+        <h2 data-text="esp.title">Espionage</h2>
+        <span id="espCount" class="muted"></span>
+        <span class="grow"></span>
+        <button id="espClose" class="ghost" data-text="esp.close">Close</button>
+      </div>
+      <div id="espBody" class="esp-body"></div>
+    </div>
+  </div>
+
+  <div id="confirm" class="overlay">
+    <div class="confirm-card" role="dialog" aria-modal="true">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmBody"></p>
+      <div class="row confirm-actions">
+        <span class="grow"></span>
+        <button id="confirmCancel" class="ghost">Stay</button>
+        <button id="confirmOk" class="danger"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tip" class="floating-tip"></div>
+</div>
+
+<style>/*__STYLE__*/</style>
+<script>/*__TERRAIN__*/</script>
+<script>/*__STRUCTURES__*/</script>
+<script>/*__PICTURES__*/</script>
+<script>/*__MAP3D__*/</script>
+<script>/*__MODELS3D__*/</script>
+<script>/*__WONDERS3D__*/</script>
+<script>/*__CITIES3D__*/</script>
+<script>/*__WORLD3D__*/</script>
+<script>/*__APP__*/</script>

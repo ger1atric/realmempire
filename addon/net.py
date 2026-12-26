@@ -1,0 +1,291 @@
+"""Client networking: background sync with an offline queue.
+
+Every call runs off the main thread via Anki's task manager. Reviews are never
+lost to a dropped connection -- yields are applied locally first and the empire
+blob is pushed on the next successful sync.
+"""
+
+import json
+import threading
+import time
+
+# Importable both as an add-on package and standalone (headless tests).
+try:
+    from . import state
+except ImportError:
+    import state  # noqa: F401
+
+try:
+    import requests
+except ImportError:      # pragma: no cover - Anki ships requests
+    requests = None
+
+VERSION = "0.66.0"
+DEFAULT_SERVER = "https://136-67-196-233.sslip.io"
+TIMEOUT = 12
+
+# Seconds between automatic syncs. Your own actions (building, research, buying
+# land...) and the Sync button sync straight away whatever these say.
+SYNC_INTERVAL_IDLE = 90          # the game window is closed (only after an action)
+SYNC_INTERVAL_ACTIVE = 180       # the window is open: other players' moves show up within 3 minutes
+SYNC_INTERVAL_BACKGROUND = 600   # the window is open but you're in another window
+SYNC_INTERVAL_LOBBY = 15         # waiting room: see people join and the game start quickly
+
+# One HTTPS connection is kept open and reused. Opening a new one for every sync
+# cost ~4 KB of handshake, more than the game data itself (~1-3 KB compressed).
+_session = None
+_session_lock = threading.Lock()
+
+
+def _http():
+    global _session
+    with _session_lock:
+        if _session is None:
+            _session = requests.Session()
+        return _session
+
+
+class SyncError(Exception):
+    pass
+
+
+class Client:
+    """Stateless-ish HTTP wrapper. All methods block; call them off-thread."""
+
+    def __init__(self, base_url=None):
+        self.base_url = (base_url or DEFAULT_SERVER).rstrip("/")
+        self.last_error = None
+        self.last_success = 0
+
+    def _post(self, path, payload):
+        if requests is None:
+            raise SyncError("requests is unavailable")
+        url = f"{self.base_url}{path}"
+        payload = dict(payload or {})
+        payload["version"] = VERSION
+        try:
+            try:
+                resp = _http().post(url, json=payload, timeout=TIMEOUT)
+            except requests.ConnectionError:
+                # The kept-open connection may have been closed by the server while
+                # idle; one retry opens a fresh one.
+                resp = _http().post(url, json=payload, timeout=TIMEOUT)
+        except Exception as exc:
+            self.last_error = str(exc)
+            raise SyncError(f"could not reach the server: {exc}")
+
+        if resp.status_code == 426:
+            raise SyncError("This version of Realm Empires is out of date. "
+                            "Update the add-on to keep playing.")
+        try:
+            data = resp.json()
+        except ValueError:
+            raise SyncError(f"server returned {resp.status_code}")
+        if resp.status_code >= 400:
+            raise SyncError(data.get("error") or f"server returned {resp.status_code}")
+
+        self.last_error = None
+        self.last_success = int(time.time())
+        return data
+
+    def health(self):
+        if requests is None:
+            raise SyncError("requests is unavailable")
+        try:
+            return _http().get(f"{self.base_url}/health", timeout=TIMEOUT).json()
+        except Exception as exc:
+            raise SyncError(str(exc))
+
+    def create(self, uid, name, baseline, players=2, days=7, map_w=None, map_h=None,
+               win_wonders=None, win_culture=None, win_tiles=None, wonder_sites=False,
+               bots=0, bot_level=None, start=False, public=False):
+        return self._post("/create", {"uid": uid, "name": name, "baseline": baseline,
+                                      "players": players, "days": days,
+                                      "map_w": map_w, "map_h": map_h,
+                                      "win_wonders": win_wonders,
+                                      "win_culture": win_culture, "win_tiles": win_tiles,
+                                      "wonder_sites": bool(wonder_sites),
+                                      "bots": int(bots or 0), "bot_level": bot_level,
+                                      "start": bool(start), "public": bool(public)})
+
+    def public_games(self, uid):
+        return self._post("/public_games", {"uid": uid})
+
+    def add_bot(self, uid, code, level):
+        return self._post("/add_bot", {"uid": uid, "code": code, "level": level})
+
+    def remove_bot(self, uid, code, bot):
+        return self._post("/remove_bot", {"uid": uid, "code": code, "bot": bot})
+
+    def join(self, uid, name, baseline, code):
+        return self._post("/join", {"uid": uid, "name": name,
+                                    "baseline": baseline, "code": code})
+
+    def start(self, uid, code):
+        return self._post("/start", {"uid": uid, "code": code})
+
+    def sync(self, uid, code, empire=None, tile_requests=None, released_tiles=None,
+             village_claims=None, day_cutoff=None, spy_requests=None, captures=None,
+             pillage_requests=None, mended=None):
+        return self._post("/sync", {"uid": uid, "code": code, "empire": empire,
+                                    "tile_requests": tile_requests or [],
+                                    "released_tiles": released_tiles or [],
+                                    "village_claims": village_claims or [],
+                                    "spy_requests": spy_requests or [],
+                                    "captures": captures or [],
+                                    "pillage_requests": pillage_requests or [],
+                                    "mended": mended or [],
+                                    "day_cutoff": day_cutoff})
+
+    def leave(self, uid, code, empire=None):
+        # The whole empire, so a computer player can carry it on for everyone else.
+        return self._post("/leave", {"uid": uid, "code": code, "empire": empire})
+
+
+class SyncManager:
+    """Owns the sync cadence and survives the network being down.
+
+    `on_update(payload)` and `on_error(message)` are invoked on the main thread.
+    """
+
+    def __init__(self, client, get_state, on_update=None, on_error=None):
+        self.client = client
+        self.get_state = get_state
+        self.on_update = on_update or (lambda _p: None)
+        self.on_error = on_error or (lambda _m: None)
+        self.active = False      # the game window is open
+        self.mode = "active"     # with the window open: "active", "background" or "lobby"
+        self._in_flight = False
+        self._last_attempt = 0
+        self._pending = False
+        self._failures = 0
+
+    def interval(self):
+        if not self.active:
+            return SYNC_INTERVAL_IDLE
+        return {"lobby": SYNC_INTERVAL_LOBBY, "background": SYNC_INTERVAL_BACKGROUND}.get(
+            self.mode, SYNC_INTERVAL_ACTIVE)
+
+    def due(self):
+        backoff = min(self._failures, 5) * 30
+        return (time.time() - self._last_attempt) >= self.interval() + backoff
+
+    def request_sync(self, force=False):
+        """Ask for a sync. Coalesces if one is already running or not yet due."""
+        if self._in_flight:
+            self._pending = True
+            return False
+        if not force and not self.due():
+            return False
+        state = self.get_state()
+        if not state or not state.get("code") or not state.get("uid"):
+            return False
+        self._in_flight = True
+        self._last_attempt = time.time()
+        self._run(state)
+        return True
+
+    # -- overridden in tests; uses Anki's task manager in the add-on ---------
+    def _run(self, state):
+        from aqt import mw
+
+        def work():
+            try:
+                return ("ok", self.client.sync(state["uid"], state["code"],
+                                               state.get("empire"),
+                                               state.get("tile_requests"),
+                                               state.get("released_tiles"),
+                                               state.get("village_claims"),
+                                               state.get("day_cutoff"),
+                                               state.get("spy_requests"),
+                                               state.get("captures"),
+                                               state.get("pillage_requests"),
+                                               state.get("mended")))
+            except SyncError as exc:
+                return ("err", str(exc))
+            except Exception as exc:                      # never kill the thread
+                return ("err", f"unexpected sync failure: {exc}")
+
+        def done(future):
+            self._in_flight = False
+            try:
+                kind, payload = future.result()
+            except Exception as exc:
+                kind, payload = "err", str(exc)
+            if kind == "ok":
+                self._failures = 0
+                self.on_update(payload)
+            else:
+                self._failures += 1
+                self.on_error(payload)
+            if self._pending:
+                self._pending = False
+                self.request_sync(force=True)
+
+        mw.taskman.run_in_background(work, done)
+
+
+def public_empire(empire, world=None, rivals=()):
+    """Trim an empire down to what the server needs. Keeps sync payloads small."""
+    claimed = []
+    if world:
+        uid = empire.get("uid")
+        claimed = [k for k, t in world.get("tiles", {}).items() if t.get("owner") == uid]
+    science = state.science_status(empire)
+    frontier_target = empire.get("frontier_target")
+    provinces = (state.frontier_provinces(empire, world, rivals)
+                 if world and empire.get("province_frontier") else [])
+    return {
+        "uid": empire.get("uid"),
+        "name": empire.get("name"),
+        "score": empire.get("score", 0),
+        "day": empire.get("day", 1),
+        "baseline": empire.get("baseline"),
+        "reviews_today": empire.get("reviews_today", 0),
+        "last_day_pace": empire.get("last_day_pace"),
+        "cities": state.public_cities(empire),
+        "techs": empire.get("techs", {}).get("researched", []),
+        # Server-only: what a spy sent at this player would double. It is not
+        # copied into the rows other clients receive (see _public_rows).
+        "researching": empire.get("techs", {}).get("current"),
+        "wonders": empire.get("wonders", []),
+        "eurekas": empire.get("eurekas", []),
+        "claimed_tiles": claimed,
+        "culture": round(empire.get("resources", {}).get("culture", 0.0)),
+        "renown": round(empire.get("renown", 0.0)),
+        # 0.49+ (works): Works held, and the Art a rival's Spy could take.
+        **({"works_held": len(empire.get("great_works") or []),
+            "art": [{"id": w["id"], "name": w["name"], "housed": w.get("city") is not None}
+                    for w in empire.get("great_works") or [] if w.get("kind") == "art"][:40]}
+           if state.works_game(empire) else {}),
+        # 0.56+ (spy_missions), server-only: the Works a Spy could take, by city.
+        **({"works": state.public_works(empire)} if state.spy_missions(empire) else {}),
+        "outposts": [{"q": o["q"], "r": o["r"]} for o in empire.get("outposts") or []][:state.rules.OUTPOST_SYNC_CAP],
+        # Units are visible to everyone now: an Outpost walking to its site can
+        # be intercepted, which only works if the other side can see it coming.
+        "units": state.public_units(empire),
+        "fortified": list(empire.get("fortified") or [])[:60],
+        # What Builders did to tiles, so everyone's map shows it.
+        "improvements": dict(list((empire.get("improvements") or {}).items())[:300]),
+        "upgraded": list(empire.get("upgraded") or [])[:300],
+        # Land a volcano scorched that this player's Builders have repaired.
+        "repaired": dict(list((empire.get("repaired") or {}).items())[:200]),
+        "chopped": list(empire.get("chopped") or [])[:300],
+        "building_tiles": sorted((empire.get("building_tiles") or {}).keys())[:200],
+        # Which building is on each of those tiles, for other players' maps.
+        "building_kinds": dict(sorted((empire.get("building_tiles") or {}).items())[:200]),
+        **state.public_wonder_tiles(empire),
+        "land_tiles": state.land_count(empire.get("uid"), world) if world else 0,
+        "frontier_land": state.frontier_land(empire, world) if world else 0,
+        "debug_used": bool(empire.get("debug_used")),
+        "wonder_production": round(empire.get("wonder_production", 0.0)),
+        "victory_progress": state.wonder_status(empire)["progress"],
+        "working": (state.wonder_status(empire)["working"] or [None])[0],
+        "science_progress": science["progress"],
+        "science": science,
+        "frontier_provinces": sum(p["secured"] for p in provinces),
+        "frontier_ready": ((state.province_frontier_ready(empire, world, frontier_target, rivals)
+                            if empire.get("province_frontier") else
+                            state.frontier_ready(empire, world, frontier_target))
+                           if world and frontier_target else True),
+    }

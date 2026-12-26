@@ -15,8 +15,9 @@ to study anyway.
 - **Play on your own time.** Games last one to two weeks for 2 to 6 players, with friends or
   computer players.
 
-**[Download Realm Empires 0.56.24](downloads/RealmEmpires-0.56.24.ankiaddon)**, then in Anki
-choose **Tools → Add-ons → Install from file** and restart. Open **Tools → Realm Empires**
+**[Get it on AnkiWeb](https://ankiweb.net/shared/info/303879458)** (code `303879458`), or
+**[download Realm Empires 0.66.0](downloads/RealmEmpires-0.66.0.ankiaddon)** and in Anki choose
+**Tools → Add-ons → Install from file**. Then restart. Open **Tools → Realm Empires**
 (Ctrl+Shift+E, or Cmd+Shift+E on a Mac) and start with the guided Practice game.
 
 ## Screenshots
@@ -28,3 +29,8 @@ choose **Tools → Add-ons → Install from file** and restart. Open **Tools →
 | ![Review screen](images/hud.jpg) | ![Natural wonder](images/wonder.jpg) |
 
 ![Building and wonder art](images/art.jpg)
+
+## Code
+
+The add-on's source is in [`addon/`](addon/), currently version 0.66.0. The game server is
+[`addon/server/server.py`](addon/server/server.py).
