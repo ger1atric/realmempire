@@ -1378,10 +1378,11 @@ ROAD_LINK_COST = 0.25        # ...and each tile along it once you are on it (0.5
 # handouts would have raised their income too. Paid for by roads (ROAD_LINK_COST).
 STEP_AMOUNT_MULT = 1.25
 # Every game: moves go by your own average, so a usual day of reviews is the same
-# number of moves for everyone (50; Scouts and Spies 100), a little with every card,
-# and they never stop. (Before, a day stopped at 25 handouts, and 0.64 games gave
+# number of moves for everyone (25; Scouts and Spies 50), a little with every card,
+# and they never stop. 0.66 paid twice this, which left The Wheel, roads and
+# Railroads with nothing to do: the speed is worked up to instead. (Before, a day stopped at 25 handouts, and 0.64 games gave
 # big reviewers extra: at 1,000 cards a day the moves ran out after 375.)
-QUICK_STEP_MULT = 4.0
+QUICK_STEP_MULT = 2.0
 QUICK_SCOUT_STEPS = 24       # more steps in a Scout's life there: about as many days
 # Sailing takes any unit over shallow water and lakes there; this tech, over deep water.
 SEA_MOVE_COST = 1

@@ -1806,7 +1806,7 @@
 
   // A picture of the game's own 3D model (web/pictures.js), or null.
   function modelPic(id) {
-    var src = (window.MODEL_PICS || {})[id];
+    var pics = window.MODEL_PICS || {}, src = pics[id] || pics[STAND[id]];
     if (!src) return null;
     var im = el("img"); im.src = src; im.alt = ""; im.draggable = false;
     return im;
@@ -4038,101 +4038,133 @@
       var need = ci.growthNeed || 1;
       card.appendChild(meter(T("city.meter_food"), c.food_stored || 0, need, "food"));
 
-      // Production toward the item being built.
-      var head = (c.queue || [])[0];
-      var hspec = head ? specFor(head.kind, head.id) || {} : null;
-      if (head && !hspec.converts) {
-        var hcost = (ci.queueCosts || [])[0] != null ? ci.queueCosts[0] : hspec.cost;
-        card.appendChild(meter(hspec.name || head.id, head.progress || 0, hcost || 1, "prod",
-                               paidInScience(head.kind, head.id) ? " " + T("build.science_unit") : ""));
-      }
+      card.appendChild(buildBox(c, ci));
 
-      if (c.queue && c.queue.length) {
-        var ul = el("ul", "queue queue-chips");
-        c.queue.forEach(function (q, idx) {
-          var spec = specFor(q.kind, q.id) || {};
-          var li = el("li", idx === 0 ? "now" : "");
-          var queueCost = num((ci.queueCosts || [])[idx] != null ? ci.queueCosts[idx] : spec.cost);
-          li.appendChild(el("span", null, q.kind === "project" && spec.converts
-            ? T("city.convert_progress", { item: spec.name || q.id, amount: num(q.progress), unit: spec.converts })
-            : (spec.name || q.id)));                 // progress shows in the meter above
-          if (idx === 0 && !(q.kind === "project" && spec.converts)) li.setAttribute("data-tip", T("city.queue_now"));
-          else if (idx > 0) li.setAttribute("data-tip", num(q.progress) + "/" + queueCost +
-              (paidInScience(q.kind, q.id) ? " " + T("build.science_unit") : ""));
-          var rm = el("button", "chip-x", "\u00D7");
-          rm.setAttribute("aria-label", T("city.unqueue"));
-          rm.onclick = function () { send({ action: "unqueue", cityId: c.id, index: idx }); };
-          li.appendChild(rm);
-          ul.appendChild(li);
-        });
-        card.appendChild(ul);
-      } else {
-        card.appendChild(el("div", "idle-note", (c.prod_stored || 0) >= 1
-          ? T("city.idle_saved", { production: num(c.prod_stored) })
-          : T("city.idle")));
-      }
-
-      // The Helix Institute funds work in its own city, when you ask it to.
-      var fund = S.fund;
-      if (fund && fund.cityId === c.id) {
-        var fb = el("button", "small", fund.left == null ? T("fund.button", { culture: fund.culture })
-                                   : T("fund.button_left", { culture: fund.culture, left: fund.left }));
-        fb.style.marginTop = "8px";
-        fb.title = fund.ok ? T("fund.tip", { culture: fund.culture,
-                                             science: fund.science, city: fund.city })
-                           : fund.why;
-        fb.disabled = !fund.ok;
-        fb.onclick = function () { send({ action: "fund_research" }); };
-        card.appendChild(fb);
-      }
-
-      // Mints work for the whole empire; the button sits on the first city with one.
-      var lab = S.lab;
-      if (lab && lab.cityId === c.id) {
-        var lb = el("button", "small", lab.gold > 0
-          ? T("lab.button", { gold: lab.gold, science: lab.science }) : T("lab.button_idle"));
-        lb.setAttribute("data-tip", lab.gold > 0 ? T(lab.each > 1 ? "lab.tip_066" : "lab.tip", { left: lab.left, rate: lab.rate, each: lab.each })
-                                    : lab.left <= 0 ? T("lab.used_up") : T("lab.no_gold"));
-        lb.disabled = lab.gold <= 0;
-        lb.onclick = function () { send({ action: "run_experiments" }); };
-        card.appendChild(lb);
-      }
-      var mint = S.mint;
-      var mintCity = mint && S.empire.cities.filter(function (x) {
-        return (x.buildings || []).indexOf("mint") !== -1; })[0];
-      if (mintCity && mintCity.id === c.id) {
-        var mb = el("button", "small", mint.culture > 0
-          ? T("mint.button", { culture: mint.culture, gold: mint.gold }) : T("mint.button_idle"));
-        mb.style.marginTop = "8px";
-        mb.setAttribute("data-tip", mint.culture > 0
-          ? T("mint.tip", { per_day: mint.perDay, left: mint.left })
-          : mint.left <= 0 ? T("mint.used_up", { per_day: mint.perDay })
-          : mint.full ? T("mint.treasury_full") : T("mint.no_culture"));
-        mb.disabled = mint.culture <= 0;
-        mb.onclick = function () { send({ action: "mint_gold" }); };
-        card.appendChild(mb);
-      }
+      var trades = tradeList(c);
+      if (trades) card.appendChild(trades);
 
       // 0.49+ (works): the Works this city holds, and culture to buy more.
       if (S.works) { var wb = worksBox(c); if (wb) card.appendChild(wb); }
-
-      var toggle = el("button", "small ghost",
-        activeCity === c.id ? "Hide build options" : "Build...");
-      toggle.style.marginTop = "8px";
-      toggle.onclick = function () {
-        activeCity = activeCity === c.id ? null : c.id;
-        renderCities();
-        if (activeCity) centerOnTile(c.q + "," + c.r);
-      };
-      card.appendChild(toggle);
-
-      if (activeCity === c.id) card.appendChild(buildList(c, ci));
       box.appendChild(card);
     });
     fitYieldRows(box);
   }
 
   // A labelled bar on one line: "Food [=====   ] 34/100".
+  // The queue, and under it the row that opens the build list in the same box.
+  var ADD_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>',
+      DOWN_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+  function buildBox(c, ci) {
+    var box = el("div", "build-box"), busy = c.queue && c.queue.length;
+    function show(on) {
+      activeCity = on ? c.id : null;
+      renderCities();
+      if (on) centerOnTile(c.q + "," + c.r);
+    }
+    if (busy) box.appendChild(queueList(c, ci));
+    if (activeCity === c.id) { box.appendChild(buildList(c, ci, function () { show(false); })); return box; }
+    var row = button("add-row" + (busy ? "" : " idle"), null, function () { show(true); }), plus = el("i"), t = el("span", "bq-text");
+    plus.innerHTML = ADD_ICON;
+    row.appendChild(el("span", "bq-pic")).appendChild(plus);
+    t.appendChild(el("b", null, T(busy ? "queue.add" : "queue.choose")));
+    if (!busy && (c.prod_stored || 0) >= 1) t.appendChild(el("small", null, T("city.idle_saved", { production: num(c.prod_stored) })));
+    row.appendChild(t);
+    row.insertAdjacentHTML("beforeend", DOWN_ICON);
+    row.setAttribute("aria-expanded", "false");
+    box.appendChild(row);
+    return box;
+  }
+  // What the city is making, in order: the one being built with its progress, then the
+  // rest. Each says how many cards away it is (ci.queueLeft, hud.queue_left).
+  var FIRST_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10M8 14V6M4.5 9.2 8 5.7l3.5 3.5"/></svg>',
+      GONE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+  function queueList(c, ci) {
+    var ul = el("ul", "build-queue");
+    c.queue.forEach(function (q, i) {
+      var spec = specFor(q.kind, q.id) || {}, name = spec.name || q.id, turns = q.kind === "project" && spec.converts, left = (ci.queueLeft || [])[i];
+      var li = el("li", i ? null : "now"), art = el("span", "bq-pic"), pic = modelPic(q.id), t = el("div", "bq-text");
+      if (pic) art.appendChild(pic);
+      else { art.classList.add(projectColor(spec, q.kind)); art.appendChild(el("i", "ydot")); }
+      li.appendChild(art);
+      t.appendChild(el("b", null, name));
+      var when = left == null ? "" : left === 1 ? T(i ? "queue.next" : "queue.done_next") : T(i ? "queue.in" : "queue.done_in", { cards: num(left) });
+      if (turns) when = i ? T("queue.after") : T("queue.making", { amount: num(q.progress || 0), unit: spec.converts });
+      else {
+        var cost = (ci.queueCosts || [])[i] != null ? ci.queueCosts[i] : spec.cost || 0, sci = paidInScience(q.kind, q.id);
+        if (!i) {
+          var bar = el("div", "bar " + (sci ? "sci" : "prod"));
+          bar.appendChild(el("i")).style.width = Math.min(100, 100 * (q.progress || 0) / (cost || 1)) + "%";
+          t.appendChild(bar);
+        }
+        if (!i || q.progress > 0) when = T("queue.made", { made: num(q.progress || 0), cost: num(cost) }) + (sci ? " " + T("build.science_unit") : "") + (when ? " \u00b7 " + when : "");
+      }
+      if (when) t.appendChild(el("small", null, when));
+      li.appendChild(t);
+      function act(icon, tip, action) {
+        var b = button("bq-act", null, function () { send({ action: action, cityId: c.id, index: i }); });
+        b.innerHTML = icon;
+        b.setAttribute("aria-label", tip + ": " + name); b.setAttribute("data-tip", tip);
+        li.appendChild(b);
+      }
+      if (i && !turns) act(FIRST_ICON, T("queue.first"), "queue_first");
+      act(GONE_ICON, T("city.unqueue"), "unqueue");
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+  // What this city's buildings turn into something else when you ask: a row each, the trade
+  // itself on the button. With nothing to trade it shows a usual one, grayed, and the row says why.
+  function tradeList(c) {
+    var ul = el("ul", "build-queue trades");
+    function row(id, name, note, from, to, ok, tip, action) {
+      var li = el("li"), art = el("span", "bq-pic"), t = el("div", "bq-text"), b = button("swap to-" + to[0], null, function () { send({ action: action }); });
+      art.appendChild(modelPic(id) || el("i")); li.appendChild(art);
+      t.appendChild(el("b", null, name)); t.appendChild(el("small", null, note)); li.appendChild(t);
+      function amount(k) { var a = el("span", "bonus-amt " + k[0]); a.appendChild(el("i", "ydot")); a.appendChild(el("b", null, num(k[1]))); return a; }
+      b.appendChild(amount(from));
+      b.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg>');
+      b.appendChild(amount(to));
+      b.disabled = !ok; b.setAttribute("data-tip", tip); b.setAttribute("aria-label", name + ": " + tip);
+      li.appendChild(b); ul.appendChild(li);
+    }
+    var mint = S.mint, lab = S.lab, fund = S.fund;
+    // Mints and Research Labs work for the whole empire: the row sits in the first city with one.
+    var mintCity = mint && S.empire.cities.filter(function (x) { return (x.buildings || []).indexOf("mint") !== -1; })[0];
+    if (mintCity && mintCity.id === c.id) {
+      var give = mint.culture || mint.left || mint.perDay;
+      row("mint", S.rules.buildings.mint.name,
+          mint.left <= 0 ? T("trade.done") : mint.full ? T("trade.full") : mint.culture <= 0 ? T("trade.no_culture") : T("trade.left", { left: num(mint.left) }),
+          ["y-culture", give], ["y-gold", mint.gold || Math.floor(give * mint.rate)], mint.culture > 0,
+          mint.culture > 0 ? T("mint.tip", { per_day: mint.perDay, left: mint.left }) : mint.left <= 0 ? T("mint.used_up", { per_day: mint.perDay })
+            : mint.full ? T("mint.treasury_full") : T("mint.no_culture"), "mint_gold");
+    }
+    if (lab && lab.cityId === c.id) {
+      var pay = lab.gold || lab.left || lab.perDay;
+      row("research_lab", S.rules.buildings.research_lab.name,
+          lab.left <= 0 ? T("trade.done") : lab.gold <= 0 ? T("trade.no_gold") : T("trade.left", { left: num(lab.left) }),
+          ["y-gold", pay], ["y-sci", lab.gold > 0 ? lab.science : pay / lab.rate * lab.each], lab.gold > 0,
+          lab.gold > 0 ? T(lab.each > 1 ? "lab.tip_066" : "lab.tip", { left: lab.left, rate: lab.rate, each: lab.each })
+            : lab.left <= 0 ? T("lab.used_up") : T("lab.no_gold"), "run_experiments");
+    }
+    if (fund && fund.cityId === c.id) {
+      row("helix_institute", S.rules.wonders.helix_institute.name,
+          fund.left === 0 ? T("trade.done") : !fund.ok ? T("trade.needs_culture", { culture: num(fund.culture) })
+            : fund.left == null ? T("trade.no_limit") : T("trade.left", { left: num(fund.left) }),
+          ["y-culture", fund.culture], ["y-sci", fund.science], fund.ok,
+          fund.ok ? T("fund.tip", { culture: fund.culture, science: fund.science, city: fund.city }) : fund.why, "fund_research");
+    }
+    return ul.firstChild ? ul : null;
+  }
+
+  // The colour (and symbol) of something with no picture: what it makes.
+  function projectColor(spec, kind) {
+    return { gold: "y-gold", science: "y-sci", culture: "y-culture" }[spec.converts] || (kind === "project" ? "y-sci" : "y-prod");
+  }
+  // Whether something is being built already, so that what you add waits its turn.
+  function cityBusy(city) {
+    return (city.queue || []).some(function (q) { return !(specFor(q.kind, q.id) || {}).converts; });
+  }
+
   function meter(label, have, need, kind, unit) {
     var m = el("div", "city-meter " + kind);
     m.appendChild(el("span", "meter-label", label));
@@ -4417,8 +4449,16 @@
       '<rect x="5" y="3.2" width="5.2" height="1.4" fill="#e3c46f" opacity=".85"/>' + (EMBLEMS[b[1]] || ""));
   }
 
+  // Works fold to one row; which way they were left is remembered.
+  var worksOpen = false;
+  try { worksOpen = localStorage.getItem("re_works") === "1"; } catch (e) {}
+  function setWorksOpen(on) {
+    worksOpen = on;
+    try { localStorage.setItem("re_works", on ? "1" : "0"); } catch (e) {}
+    renderCities();
+  }
   function worksBox(c) {
-    var W = S.works, box = el("div", "works-box");
+    var W = S.works, box = el("ul", "build-queue works-box");
     var slots = (W.slots || {})[c.id] || { writing: 0, art: 0 };
     var here = (W.works || []).filter(function (w) { return w.city === c.id; });
     // Works with no slot anywhere: shown once, in the capital's box.
@@ -4428,8 +4468,21 @@
     // Works stay out of sight until you build somewhere to keep them.
     if (!slots.writing && !slots.art && !here.length && !waiting.length) return null;
     var culture = Math.floor((S.empire.resources || {}).culture || 0);
-    var head = el("div", "works-head");
-    head.appendChild(el("b", null, T("works.title")));
+    var free = Math.max(0, slots.writing - here.filter(function (w) { return w.kind === "writing"; }).length) +
+               Math.max(0, slots.art - here.filter(function (w) { return w.kind === "art"; }).length);
+    var li0 = el("li", "works-top"), head = button("works-head", null, function () { setWorksOpen(!worksOpen); }), label = el("span", "bq-text");
+    label.appendChild(el("b", null, T("works.title")));
+    if (!worksOpen) {
+      var first = here[0] || waiting[0], art = el("span", "bq-pic work-" + (first ? first.kind : slots.writing ? "writing" : "art")), mark0 = el("i", "work-mark");
+      if (first) mark0.innerHTML = workArtSvg(first.kind, first.name); else art.classList.add("empty");
+      art.appendChild(mark0); head.appendChild(art);
+      label.appendChild(el("small", null, [
+        here.length ? T(here.length === 1 ? "works.one" : "works.count", { count: here.length }) : "",
+        waiting.length ? T("works.count_waiting", { count: waiting.length }) : "",
+        free ? T(free === 1 ? "works.free_one" : "works.free", { count: free }) : ""].filter(Boolean).join(" \u00b7 ")));
+    }
+    head.appendChild(label);
+    head.setAttribute("aria-expanded", worksOpen ? "true" : "false");
     var pace = W.paceShare == null ? 1 : W.paceShare;
     var earn = here.reduce(function (n, w) { return n + (w.renown || 0); }, 0) * pace;
     if (earn) {
@@ -4438,66 +4491,48 @@
       amt.appendChild(el("b", pace > 0 && pace < 1 ? "halved" : null, "+" + (Math.round(earn * 10) / 10)));
       // Works earn on each tile payout, as the city's yields (every N cards).
       var ciW = (S.cityInfo || []).filter(function (i) { return i.id === c.id; })[0] || {};
-      amt.appendChild(document.createTextNode(" " + T("city.per_payout", { cards: ciW.payoutCards || 10 })));
+      if (worksOpen) amt.appendChild(document.createTextNode(" " + T("city.per_payout", { cards: ciW.payoutCards || 10 })));
       head.appendChild(amt);
     }
+    head.insertAdjacentHTML("beforeend", DOWN_ICON);
     head.setAttribute("data-tip", T("works.help"));
-    box.appendChild(head);
-    if (!slots.writing && !slots.art && !here.length && !waiting.length) {
-      box.appendChild(el("div", "work-slot none muted", T("works.no_slots")));
-      return box;
+    li0.appendChild(head); box.appendChild(li0);
+    if (!worksOpen) return box;
+    function add(kind, name, note, art) {
+      var li = el("li", "work-" + kind), pic = el("span", "bq-pic"), mark = el("i", "work-mark"), t = el("div", "bq-text");
+      if (art) mark.innerHTML = workArtSvg(kind, name);
+      pic.appendChild(mark); li.appendChild(pic);
+      t.appendChild(el("b", null, name)); t.appendChild(el("small", null, note)); li.appendChild(t);
+      box.appendChild(li);
+      return li;
     }
     ["writing", "art"].forEach(function (kind) {
-      var held = here.filter(function (w) { return w.kind === kind; });
-      var group = el("div", "works-group work-" + kind);
-      var gh = el("div", "works-group-head");
-      gh.appendChild(el("span", "works-kind", T("works.kind_" + kind)));
-      gh.appendChild(el("span", "muted", T("works.each", { renown: W.renown[kind] })));
-      gh.appendChild(el("span", "works-count muted", slots[kind] ? held.length + "/" + slots[kind] : ""));
-      group.appendChild(gh);
+      var each = "+" + Math.round(W.renown[kind] * pace * 10) / 10, held = here.filter(function (w) { return w.kind === kind; });
       held.forEach(function (w) {
-        var row = el("div", "work-slot");
-        var mark = el("i", "work-mark");
-        mark.innerHTML = workArtSvg(kind, w.name);
-        row.appendChild(mark);
-        var n = el("span", "work-name", w.name);
-        if (w.stolen_from) n.setAttribute("data-tip", T("works.stolen_from", { player: w.stolen_from }));
-        row.appendChild(n);
-        group.appendChild(row);
+        var li = add(kind, w.name, T("works.kind_" + kind), true), gives = el("span", "bonus-amt y-renown");
+        gives.appendChild(el("i", "ydot")); gives.appendChild(el("b", null, each)); li.appendChild(gives);
+        if (w.stolen_from) li.setAttribute("data-tip", T("works.stolen_from", { player: w.stolen_from }));
       });
       waiting.filter(function (w) { return w.kind === kind; }).forEach(function (w) {
-        var row = el("div", "work-slot waiting");
-        var mark = el("i", "work-mark");
-        mark.innerHTML = workArtSvg(kind, w.name);
-        row.appendChild(mark);
-        row.appendChild(el("span", "work-name", w.name));
-        row.appendChild(el("span", "work-wait", T("works.waiting")));
-        row.setAttribute("data-tip", T("works.unhoused"));
-        group.appendChild(row);
+        var li = add(kind, w.name, T("works.waiting"), true);
+        li.classList.add("waiting");
+        li.setAttribute("data-tip", T("works.unhoused"));
       });
       var free = slots[kind] - held.length;
       if (free > 0) {
-        var row = el("div", "work-slot empty");
-        row.appendChild(el("i", "work-mark"));
-        row.appendChild(el("span", "work-name muted",
-          free === 1 ? T("works.empty_slot") : T("works.empty_slots", { count: free })));
         var cost = ((W.costByCity || {})[c.id] || W.cost)[kind];     // 0.56.10: priced per city
-        var b = el("button", "small works-buy-btn" + (culture >= cost ? " primary" : ""));
-        b.appendChild(document.createTextNode(T("works.buy_short") + " "));
-        var price = el("span", "bonus-amt y-culture");
-        price.appendChild(el("i", "ydot"));
-        price.appendChild(el("b", null, String(cost)));
-        b.appendChild(price);
+        var li = add(kind, T((free === 1 ? "works.empty_" : "works.empties_") + kind, { count: free }), T(free === 1 ? "works.would_earn" : "works.would_earn_each", { renown: each })),
+            b = button("swap to-y-culture", T("works.buy_short"), function () { send({ action: "commission_work", cityId: c.id, kind: kind }); }),
+            price = el("span", "bonus-amt y-culture");
+        li.classList.add("empty");
+        price.appendChild(el("i", "ydot")); price.appendChild(el("b", null, String(cost))); b.appendChild(price);
         b.disabled = culture < cost;
         b.setAttribute("data-tip", culture < cost ? T("works.cant_afford", { cost: cost, have: culture })
                                                   : T("works.buy_tip", { renown: W.renown[kind] }));
-        b.onclick = function () { send({ action: "commission_work", cityId: c.id, kind: kind }); };
-        row.appendChild(b);
-        group.appendChild(row);
+        li.appendChild(b);
       } else if (!slots[kind]) {
-        group.appendChild(el("div", "work-slot none muted", T("works.no_slots_" + kind)));
+        box.appendChild(el("li", "works-none", T("works.no_slots_" + kind)));
       }
-      box.appendChild(group);
     });
     return box;
   }
@@ -4628,8 +4663,8 @@
     return c;
   }
 
-  function buildList(city, ci) {
-    var wrap = el("div", "build-grid");
+  function buildList(city, ci, close) {
+    var frag = document.createDocumentFragment(), wrap = el("div", "build-grid");
     var order = { unit: 0, building: 1, wonder: 2, project: 3 };
     // What you can build comes first, then what has no tile yet, then what needs a tech.
     var rank = function (it) { return it.ok ? 0 : it.noSite ? 1 : 2; };
@@ -4638,54 +4673,56 @@
     var all = (ci.buildable || []).slice().sort(function (a, b) {
       return (order[kindOf(a)] - order[kindOf(b)]) || (rank(a) - rank(b)) || (unlockAt(a) - unlockAt(b)) || (a.cost - b.cost);
     });
-    // One segmented bar of kinds (with what can be built now), and under it a
-    // quiet toggle for what can't be built yet.
-    var bar = el("div", "seg build-seg");
+    // The kinds as plain tabs, which are also the list's heading. What can't be
+    // built yet waits behind a quiet toggle at the end.
+    var bar = el("div", "build-tabs");
     // Projects (Trade goods, the science trial) are few and only listed under All.
     if (buildFilter === "project") buildFilter = "all";
     [["all", "All"], ["unit", "Units"], ["building", "Buildings"], ["wonder", "Wonders"]].forEach(function (f) {
       if (f[0] !== "all" && !all.some(function (it) { return kindOf(it) === f[0]; })) return;
       var n = all.filter(function (it) { return it.ok && (f[0] === "all" || kindOf(it) === f[0]); }).length;
       var seg = el("button", buildFilter === f[0] ? "on" : "", f[1]);
-      seg.title = T("build.filter_count", { count: n });
+      seg.setAttribute("data-tip", T("build.filter_count", { count: n }));
+      seg.setAttribute("aria-pressed", buildFilter === f[0] ? "true" : "false");
       seg.onclick = function () { buildFilter = f[0]; renderCities(); };
       bar.appendChild(seg);
     });
-    wrap.appendChild(bar);
-    var inKind = function (it) { return buildFilter === "all" || kindOf(it) === buildFilter; };
-    var availCount = all.filter(function (it) { return it.ok && inKind(it); }).length;
+    var shut = button("bq-act build-close", null, close);
+    shut.innerHTML = GONE_ICON;
+    shut.setAttribute("aria-label", T("build.close"));
+    bar.appendChild(shut);
+    frag.appendChild(bar);
     // Unlocked but with no tile to stand on: always listed, apart from what
-    // still needs a tech (those wait behind the toggle).
-    var lockedCount = all.filter(function (it) { return !it.ok && !it.noSite && inKind(it); }).length;
-    var sub = el("div", "build-sub");
-    sub.appendChild(el("span", null, T("build.available", { count: availCount })));
-    if (lockedCount) {
-      var lk = el("button", "lock-switch" + (showLocked ? " on" : ""));
-      lk.appendChild(el("span", null, T("build.show_locked", { count: lockedCount })));
-      lk.appendChild(el("i", "knob"));
-      lk.onclick = function () { showLocked = !showLocked; renderCities(); };
-      sub.appendChild(lk);
-    }
-    wrap.appendChild(sub);
+    // still needs a tech.
+    var lockedCount = all.filter(function (it) { return !it.ok && !it.noSite && (buildFilter === "all" || kindOf(it) === buildFilter); }).length;
     var items = all.filter(function (it) {
       return (buildFilter === "all" || kindOf(it) === buildFilter) && (it.ok || it.noSite || showLocked);
     });
     if (!items.length) wrap.appendChild(el("div", "muted", T("build.nothing_here")));
-    var lastKind = null;
+    var lastKind = null, seen = {};
     items.forEach(function (it) {
       if (kindOf(it) !== lastKind && buildFilter === "all") {
         lastKind = kindOf(it);
         wrap.appendChild(el("div", "section-title", SECTION[lastKind] || lastKind));
       }
-      wrap.appendChild(buildCard(city, ci, it, kindOf(it)));
+      wrap.appendChild(buildCard(city, ci, it, kindOf(it), seen));
     });
-    return wrap;
+    if (lockedCount) {
+      var lk = el("button", "lock-switch" + (showLocked ? " on" : ""));
+      lk.appendChild(el("span", null, T("build.show_locked", { count: lockedCount })));
+      lk.appendChild(el("i", "knob"));
+      lk.setAttribute("aria-pressed", showLocked ? "true" : "false");
+      lk.onclick = function () { showLocked = !showLocked; renderCities(); };
+      wrap.appendChild(lk);
+    }
+    frag.appendChild(wrap);
+    return frag;
   }
 
   // One thing to build: its picture, what it does, and its price on the button.
   // What can't be built yet is one short row. Clicking a card shows all of its text.
   var openCard = null;
-  function buildCard(city, ci, it, section) {
+  function buildCard(city, ci, it, section, seen) {
     var key = it.kind + ":" + it.id, spec = specFor(it.kind, it.id) || {};
     var picking = (it.kind === "wonder" && ci.wonderSites) || (it.kind === "building" && ci.buildingSites);
     var looking = !it.ok && isPlacing(city.id, it, true);
@@ -4693,7 +4730,7 @@
                         (it.kind === "project" && !(it.cost > 0) ? " project" : "") + (openCard === key || looking ? " full" : ""));
     row.setAttribute("data-item", key);
     row.onclick = function (e) {
-      if (e.target.closest("button")) return;
+      if (e.target.closest("button,.term")) return;
       var was = row.classList.contains("full");
       document.querySelectorAll(".build.full").forEach(function (d) { d.classList.remove("full"); });
       row.classList.toggle("full", !was);
@@ -4702,7 +4739,7 @@
 
     var art = el("div", "build-art"), pic = modelPic(it.id);
     if (pic) art.appendChild(pic);
-    else { art.classList.add(spec.converts === "gold" ? "y-gold" : it.kind === "project" ? "y-sci" : "y-prod"); art.appendChild(el("i", "ydot")); }
+    else { art.classList.add(projectColor(spec, it.kind)); art.appendChild(el("i", "ydot")); }
     row.appendChild(art);
 
     // The price as its resource's icon and the amount; the words are the tooltip.
@@ -4716,12 +4753,15 @@
 
     var info = el("div", "build-info");
     var title = el("div", "build-title-line");
-    title.appendChild(el("div", "build-name", it.name));
+    var called = el("div", "build-name", seen && wordsOn() ? null : it.name);
+    if (seen && wordsOn()) called.appendChild(nameTerm(it.name, "item", itemInfo(it.kind, it.id)));
+    title.appendChild(called);
     var tags = strategyIndicator(it.victories, false);
     if (tags) title.appendChild(tags);
     if (!it.ok && costEl) title.appendChild(costEl);
     info.appendChild(title);
     if (it.desc) info.appendChild(yieldText(el("div", "build-desc"), it.desc));
+    if (it.desc && seen && it.ok) explain(info.lastChild, false, seen);
     if (it.houses && it.houses.length && !it.built) {
       info.appendChild(el("div", "build-houses", T(it.houses.length === 1 ? "build.houses_waiting"
                                                     : "build.houses_waiting_many", { works: it.houses.join(", ") })));
@@ -4755,12 +4795,12 @@
       if (cb.disabled) cb.setAttribute("data-tip", T("works.cant_afford", { cost: it.culture, have: have }));
       cb.onclick = function () { send({ action: "buy_envoy", cityId: city.id }); };
     } else if (it.ok && it.kind === "project") {
-      main(section === "unit" ? T("build.build") : "Queue").onclick = function () {
+      main(cityBusy(city) ? T("build.queue") : section === "unit" ? T("build.build") : T("build.start")).onclick = function () {
         send({ action: "queue", cityId: city.id, kind: it.kind, id: it.id });
       };
     } else if (it.ok) {
       var placing = picking && isPlacing(city.id, it, false);
-      main(placing ? T("place.cancel") : picking ? T("build.place") : T("build.build")).onclick = function () {
+      main(placing ? T("place.cancel") : picking ? T("build.place") : T(cityBusy(city) ? "build.queue" : "build.build")).onclick = function () {
         if (placing) { stopPlacing(); return; }
         if (picking) {
           pickSite = { cityId: city.id, kind: it.kind, id: it.id, name: it.name };
@@ -4815,7 +4855,7 @@
     top.appendChild(el("span", null, T("units.moves")));
     top.appendChild(el("span", "muted", T(rate > 1 ? "units.moves_rate" : "units.moves_rate_one", { reviews: rate })));
     intro.appendChild(top);
-    intro.appendChild(el("div", "muted", T("units.intro", { moves: mv.perDay || 50 })));
+    intro.appendChild(el("div", "muted", T("units.intro", { moves: mv.perDay || 25 })));
     var costs = el("div", "move-costs");
     [["units.open", T("units.one_move")], ["units.slow", T("units.many_moves", { moves: 2 })], ["units.very_slow", T("units.many_moves", { moves: 3 })]]
       .concat((S.roads || []).length ? [["units.roads", T("units.tiles_a_move", { tiles: Math.round(1 / (mv.roadLink || 0.25)) })]] : [],
@@ -4923,11 +4963,11 @@
   var KIND = { building: "Building", wonder: "Wonder", unit: "Unit", project: "Project" };
   var STAND = { spy: "spy", covert_operation: "spy" };
   function unlockPic(u) {
-    if (u.id) return modelPic(u.id) || modelPic(STAND[u.id] || "") ;
+    if (u.id) return modelPic(u.id);
     var n = u.name, m = /Warrior/.test(n) ? "sentry" : /Envoy|mission/i.test(n) ? "warrior" : /Spies|Spy/.test(n) ? "spy" : /Scout|Units|unit/.test(n) ? "scout" : /Builder|chop|improve/i.test(n) ? "builder" : /Settler/.test(n) ? "settler" : null;
     return m && modelPic(m);
   }
-  function unlockRows(box, un, tech) {
+  function unlockRows(box, un, tech, seen) {
     if (un.some(function (u) { return u.id === "covert_operation"; })) un = un.filter(function (u) { return u.kind !== "bonus"; });
     un.forEach(function (u) {
       var row = el("div", "ul-row"), pic = unlockPic(u), art = el("span", "ul-art" + (pic ? "" : " none"));
@@ -4935,8 +4975,9 @@
       else { var m = /(food|production|gold|culture|science|renown)/.exec(u.name); if (m && YIELD_WORDS[m[1]]) { art.className += " " + YIELD_WORDS[m[1]]; art.appendChild(el("i", "ydot")); } else { art.className = "ul-art"; art.appendChild(techIcon(tech || "mysticism")); } }
       row.appendChild(art);
       var x = el("div", "ul-text");
-      if (u.desc) { var h = el("div", "ul-name", u.name); h.appendChild(el("span", null, u.id === "covert_operation" ? "Unit" : KIND[u.kind] || "")); x.appendChild(h); x.appendChild(yieldText(el("div", "ul-desc"), u.desc)); }
+      if (u.desc) { var h = el("div", "ul-name", seen && wordsOn() ? null : u.name); if (seen && wordsOn()) h.appendChild(nameTerm(u.name, "item", itemInfo(u.kind, u.id))); h.appendChild(el("span", null, u.id === "covert_operation" ? "Unit" : KIND[u.kind] || "")); x.appendChild(h); x.appendChild(yieldText(el("div", "ul-desc"), u.desc)); }
       else x.appendChild(yieldText(el("div", "ul-desc big"), u.name));
+      if (seen) explain(x, false, seen);
       row.appendChild(x); box.appendChild(row);
     });
   }
@@ -4993,6 +5034,47 @@
   }
 
   // -- research tab ----------------------------------------------------------
+  // What's being researched: its symbol, how far along it is and how many cards are left,
+  // then what it brings. An Insight already found shows as the lower price.
+  function currentTech(t, got) {
+    var id = t.current, spec = S.rules.techs[id], c = techCost(id, got), card = el("div", "now-tech"), left = S.techLeft;
+    var head = el("div", "nt-head"), art = el("span", "nt-pic"), text = el("div", "nt-text"), name = el("div", "nt-name");
+    art.appendChild(techIcon(id)); head.appendChild(art);
+    var called = el("b", null, wordsOn() ? null : spec.name);
+    if (wordsOn()) called.appendChild(nameTerm(spec.name, "tech", techInfo(id)));
+    name.appendChild(called);
+    var tags = strategyIndicator(techStrategies(id), false);
+    if (tags) name.appendChild(tags);
+    text.appendChild(name);
+    var bar = el("div", "bar sci");
+    bar.appendChild(el("i")).style.width = Math.min(100, 100 * (t.progress || 0) / (c.cost || 1)) + "%";
+    text.appendChild(bar);
+    var made = el("small", null, num(t.progress || 0) + " of ");
+    if (c.eureka && c.cost < c.full) { made.appendChild(el("s", null, num(c.full))); made.appendChild(document.createTextNode(" ")); }
+    made.appendChild(el(c.eureka && c.cost < c.full ? "b" : "span", null, num(c.cost)));
+    if (left != null) made.appendChild(document.createTextNode(" \u00b7 " + (left === 1 ? T("queue.done_next") : T("queue.done_in", { cards: num(left) }))));
+    text.appendChild(made); head.appendChild(text); card.appendChild(head);
+
+    var body = el("div", "nt-body"), un = unlocksOf(id);
+    if (un.length) body.appendChild(el("div", null, unlockText(un)));
+    if (spec.eureka && !c.eureka) {
+      var tip = el("div"); tip.appendChild(el("b", null, "Insight")); tip.appendChild(document.createTextNode(" " + spec.eureka.desc)); body.appendChild(tip);
+    }
+    if (c.surcharge) body.appendChild(el("div", "spied-note", T("research.surcharged", { science: c.surcharge })));
+    else if (c.spied) body.appendChild(el("div", "spied-note", T("research.spied")));
+    if (body.firstChild) card.appendChild(body);
+
+    if (t.target && t.target !== id) {
+      var path = techPath(t.target), goal = el("div", "nt-goal"), total = path.reduce(function (n, k) { return n + techCost(k, got).cost; }, 0) - (t.progress || 0);
+      var way = richEl("span", null, "research.on_way", { tech: S.rules.techs[t.target].name, count: path.length });
+      way.setAttribute("data-tip", T("research.on_way_tip", { techs: path.map(function (k) { return S.rules.techs[k].name; }).join(", "), science: num(Math.max(0, total)) }));
+      goal.appendChild(way);
+      goal.appendChild(button("small ghost", "Clear", function () { send({ action: "clear_goal" }); }));
+      card.appendChild(goal);
+    }
+    return card;
+  }
+
   function renderResearch() {
     var box = $("tab-research");
     box.innerHTML = "";
@@ -5028,30 +5110,10 @@
     }
 
     if (t.current) {
-      var spec = S.rules.techs[t.current];
-      var c = techCost(t.current, got);
-      var card = el("div", "card");
-      var currentHead = el("h3");
-      currentHead.appendChild(el("span", null, "Researching " + spec.name));
-      var currentStrategies = strategyIndicator(techStrategies(t.current), false);
-      if (currentStrategies) currentHead.appendChild(currentStrategies);
-      card.appendChild(currentHead);
-      var bar = el("div", "bar");
-      bar.appendChild(el("i")).style.width =
-        Math.min(100, 100 * (t.progress || 0) / c.cost) + "%";
-      card.appendChild(bar);
-      card.appendChild(el("div", "muted",
-        num(t.progress) + " of " + c.cost + " science" + (c.eureka ? " (Insight, so " + Math.round(100 * (S.eurekaDiscount != null ? S.eurekaDiscount : 0.4)) + "% off)" : "")));
-      if (c.surcharge) card.appendChild(el("div", "muted spied-note", T("research.surcharged", { science: c.surcharge })));
-      else if (c.spied) card.appendChild(el("div", "muted spied-note", T("research.spied")));
-      var un = unlocksOf(t.current);
-      if (un.length) {
-        card.appendChild(el("div", "muted", unlockText(un)));
-      }
-      box.appendChild(card);
+      box.appendChild(currentTech(t, got));
     }
 
-    if (t.target) {
+    if (t.target && !t.current) {       // with one, currentTech says where it leads
       var path = techPath(t.target);
       var gcard = el("div", "card goal-card");
       var gh = el("h3");
@@ -5088,7 +5150,7 @@
     }
 
     box.appendChild(el("div", "section-title", "You can start"));
-    var startList = el("div");
+    var startList = el("div"), seen = {};
     startList.id = "researchStart";
     box.appendChild(startList);
     (S.available || []).filter(function (id) { return S.rules.techs[id]; }).forEach(function (id) {
@@ -5098,31 +5160,31 @@
       var d = el("div", "tech" + (id === t.current ? " is-current" : ""));
       d.setAttribute("data-tech", id);
       d.className += " actionable";
-      d.setAttribute("role", "button");
-      d.setAttribute("tabindex", "0");
-      d.setAttribute("aria-label", "Research " + spec.name + ", " + c.cost + " science");
       var chooseTech = function () { send({ action: "research", id: id }); };
-      d.onclick = chooseTech;
-      d.onkeydown = function (e) {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          chooseTech();
-        }
-      };
+      // In the tutorial only its button starts it: the card is full of things to click and read.
+      if (!wordsOn()) {
+        d.setAttribute("role", "button");
+        d.setAttribute("tabindex", "0");
+        d.setAttribute("aria-label", "Research " + spec.name + ", " + c.cost + " science");
+        d.onclick = chooseTech;
+        d.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chooseTech(); } };
+      } else d.classList.add("read");
       d.className += " rich" + (c.eureka ? " lit" : "");
-      var head = el("div", "tech-head"), nm = el("b", null, spec.name);
+      var head = el("div", "tech-head"), nm = el("b", null, wordsOn() ? null : spec.name);
+      if (wordsOn()) nm.appendChild(nameTerm(spec.name, "tech", techInfo(id)));
       head.appendChild(nm);
       var dots = strategyIndicator(techStrategies(id), true);
       if (dots) nm.appendChild(dots);
       if (id !== t.current) {
         var pick = el("button", "small primary go sci", "Research");
+        pick.setAttribute("aria-label", "Research " + spec.name + ", " + c.cost + " science");
         var pr = el("span", "bonus-amt y-sci"); pr.appendChild(el("i", "ydot")); if (c.eureka) pr.appendChild(el("s", null, String(spec.cost))); pr.appendChild(el("b", null, String(c.cost))); pick.appendChild(pr);
         pick.onclick = function (e) { e.stopPropagation(); chooseTech(); };
         head.appendChild(pick);
       }
       d.appendChild(head);
-      unlockRows(d, unlocksOf(id), id);
-      if (spec.eureka) d.appendChild(eurekaRow(spec, c));
+      unlockRows(d, unlocksOf(id), id, seen);
+      if (spec.eureka) d.appendChild(eurekaRow(spec, c, seen));
       if (bankedSci > 0) d.appendChild(el("div", "saved", num(bankedSci) + " science already saved towards this"));
       startList.appendChild(d);
     });
@@ -5131,7 +5193,9 @@
     box.appendChild(el("div", "section-title", "Already researched (" + doneList.length + ")"));
     var dchips = el("div", "chips");
     doneList.forEach(function (id) {
-      dchips.appendChild(el("span", "chip done", S.rules.techs[id].name));
+      var chip = el("span", "chip done", wordsOn() ? null : S.rules.techs[id].name);
+      if (wordsOn()) chip.appendChild(nameTerm(S.rules.techs[id].name, "tech", techInfo(id)));
+      dchips.appendChild(chip);
     });
     box.appendChild(dchips);
 
@@ -5267,7 +5331,7 @@
   function techName(id) { return (S.rules.techs[id] || { name: id }).name; }
 
   // One line symbol per technology, drawn in a 24x24 box.
-  var TECH_ICONS = {"pottery": "M9 3.5h6M10 3.5c0 2.5-4.5 4-4.5 9 0 4 2.5 7.500 4 8h5c1.500-.5 4-4 4-8 0-5-4.500-6.500-4.500-9M6 11h12", "agriculture": "M12 21V8M12 12c-3 0-5-1.500-5-4.500 3 0 5 1.500 5 4.500zM12 12c3 0 5-1.500 5-4.500-3 0-5 1.500-5 4.500zM12 17c-3 0-5-1.500-5-4.500 3 0 5 1.500 5 4.500zM12 17c3 0 5-1.500 5-4.500-3 0-5 1.500-5 4.500zM12 8c-1.800-1.500-1.800-3.500 0-5 1.800 1.500 1.800 3.500 0 5z", "mining": "M4 9c4.500-5 11.500-5 16 0M12 5.500V21", "sailing": "M12 3v13M12 4c4 2 6 6 6 9.500h-6M10 7c-2.500 2-3.500 4.500-3.500 6.500H10M3.500 17h17c-1 2.500-2.500 4-4.500 4H8c-2 0-3.500-1.500-4.500-4z", "writing": "M20 4c-7 0-11.500 4-13 12l-2.500 4.500M7 16c6 .5 11-3 13-12M9.500 11.500H15", "masonry": "M3.500 5h17v14h-17zM3.500 9.700h17M3.500 14.300h17M9 5v4.700M15 5v4.700M12 9.700v4.600M9 14.300V19M15 14.300V19", "animal_husbandry": "M14 4l6 6-3 3-6-6zM12.500 8.500L4 17l3 3 8.500-8.500", "the_wheel": "M12 3.500a8.500 8.500 0 1 0 .01 0M12 10a2 2 0 1 0 .01 0M12 3.500V10M12 14v6.500M3.500 12H10M14 12h6.500", "road_building": "M9 3.500L4 20.500M15 3.500l5 17M12 4v3M12 10.500v3.500M12 17.500v3", "surveying": "M12 3.500a3 3 0 1 0 .01 0M11 9.200L6 20.500M13 9.200l5 11.300M8.300 15.500h7.400", "literacy": "M12 6.500C9.500 4.500 6.500 4.300 3.500 5v13.500c3-.7 6-.5 8.500 1.500 2.500-2 5.500-2.200 8.500-1.500V5c-3-.7-6-.5-8.500 1.500zM12 6.500V20", "mysticism": "M12 3.500l2 6 6.500 2.500-6.500 2.500-2 6-2-6L3.500 12 10 9.500z", "construction": "M4 20.500V9l8-5.500L20 9v11.500zM9.500 20.500V14h5v6.500", "currency": "M12 3.500a8.500 8.500 0 1 0 .01 0M12 7.500a4.500 4.500 0 1 0 .01 0", "bronze_working": "M12 3.500c2.500 1.500 5 2 7.500 2 0 7-2 12-7.500 15-5.500-3-7.500-8-7.500-15 2.500 0 5-.5 7.500-2zM12 8v8M8.500 11h7", "irrigation": "M3.500 7c2.800-2 5.700-2 8.500 0s5.700 2 8.500 0M3.500 12.500c2.800-2 5.700-2 8.500 0s5.700 2 8.500 0M3.500 18c2.800-2 5.700-2 8.500 0s5.700 2 8.500 0", "cartography": "M3.500 6l5.500-2 6 2 5.500-2v14L15 20l-6-2-5.500 2zM9 4v14M15 6v14", "tactics": "M5 20.500V3.500M5 4.500h13l-3.500 4 3.500 4H5", "drama": "M5 4.500c4.500 1.500 9.500 1.500 14 0 .8 8-1.500 13.500-7 16-5.500-2.500-7.800-8-7-16zM8.500 9.500h2M13.500 9.500h2M8.500 14c2 2 5 2 7 0", "apprenticeship": "M13 6l5 5M9.500 9.500l5 5M11.200 7.800L15 4l5 5-3.800 3.800zM12 12l-7.500 7.500", "trade": "M4 8.500h14M14.500 5L18 8.500 14.500 12M20 15.500H6M9.500 12L6 15.500 9.500 19", "mathematics": "M12 3.500L8 20.500M12 3.500l4 17M12 3.500V2M6 14.500c3.500 2.500 8.500 2.500 12 0", "architecture": "M4 20.500h16M5.500 17.500h13M4 8.500L12 3.500l8 5zM7 8.500v9M12 8.500v9M17 8.500v9", "hydraulics": "M12 3.500c3.500 4.500 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-11zM9 15a3 3 0 0 0 3 3", "rhetoric": "M4 5h16v11h-8.500L7 20v-4H4zM8 9h8M8 12h5", "astronomy": "M4.500 15l11-6.500 2 3.500-11 6.500zM15.500 8.500L19 6.500l2 3.500-3.500 2M11 14.500L8 21M12.500 14l3.500 7", "espionage": "M3 11h18M6.500 11L8 5h8l1.500 6M7.500 14.500a2.500 2.500 0 1 0 .01 0M16.500 14.500a2.500 2.500 0 1 0 .01 0M10 17h4", "economics": "M4 20.500h16.500M6.500 20.500V14M11.500 20.500V10M16.500 20.500V5", "engineering": "M3.500 6h17M3.500 6v14.500M20.500 6v14.500M12 6v14.500M3.500 20.500v-6a4.200 4.200 0 0 1 8.500 0M12 14.500a4.200 4.200 0 0 1 8.500 0v6", "philosophy": "M12 3.500a6 6 0 0 0-6 6c0 1.500-1.500 3-2 4.500h2v3.500h3v3h7V16c1.500-1.500 2.500-3.500 2.500-6.500a6 6 0 0 0-6.500-6z", "pageantry": "M4 5c5 3 11 3 16 0M7 6.500l1.500 5 2.500-4M13 7.500l2.500 4 1.500-5M6 20.500l3-5M12 20.500v-6M18 20.500l-3-5", "heritage": "M12 21v-5M12 16c-4.500 0-7.500-2-7.500-5a4 4 0 0 1 4-4 3.800 3.800 0 0 1 7 0 4 4 0 0 1 4 4c0 3-3 5-7.500 5zM7 21h10", "satellites": "M9.500 9.500l5 5M10 14l4-4M3.500 7L7 3.500l5 5L8.500 12zM12 15.500l3.500-3.500 5 5L17 20.500zM4 16a4.500 4.500 0 0 0 4.500 4.500", "diplomacy": "M12 3.500a8.500 8.500 0 1 0 .01 0M3.500 12h17M12 3.500c-5 5-5 12 0 17M12 3.500c5 5 5 12 0 17", "machinery": "M12 6.300a5.700 5.700 0 1 0 .01 0M12 9.800a2.200 2.200 0 1 0 .01 0M17.9 12.0L20.6 12.0M16.2 16.2L18.1 18.1M12.0 17.9L12.0 20.6M7.8 16.2L5.9 18.1M6.1 12.0L3.4 12.0M7.8 7.8L5.9 5.9M12.0 6.1L12.0 3.4M16.2 7.8L18.1 5.9", "medicine": "M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z", "banking": "M4 9.500L12 4l8 5.500zM6 9.500v7.500M10 9.500v7.500M14 9.500v7.500M18 9.500v7.500M4 17h16M3.500 20.500h17", "wind_power": "M12 11.500V21M12 11.500c-1-4-.5-6.500 1.500-8.500 1.500 3 1 6-1.500 8.500zM12 11.500c4-1 6.500 0 8 2.500-3.500.8-6 0-8-2.500zM12 11.500c-3 3-5.500 3.500-8 2.500 1.500-3 4.500-3.800 8-2.500z", "counter_intelligence": "M12 3.500l7.500 3v5c0 4.500-3 7.500-7.500 9-4.500-1.500-7.500-4.500-7.500-9v-5zM8 11.500c2.500-3 5.500-3 8 0-2.500 3-5.500 3-8 0zM12 11.500v.01", "music_theory": "M9 17.500V5l10-1.500V16M9 9l10-1.500M6.500 15a2.500 2.500 0 1 0 .01 0M16.500 13.500a2.500 2.500 0 1 0 .01 0", "printing_press": "M5.500 3.500h9l4 4v13h-13zM14.500 3.500v4h4M8.500 11.500h7M8.500 14.500h7M8.500 17.500h4", "railroads": "M7 3.500h10a1.500 1.500 0 0 1 1.500 1.500v10a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V5A1.500 1.500 0 0 1 7 3.500zM5.500 10.500h13M8.500 13.800v.01M15.500 13.800v.01M8.500 17L6 21M15.500 17l2.500 4", "finance": "M3.500 17l5.500-6 4 3.500 7.500-9M15.500 5.500h5v5", "sanitation": "M4 11.500h16v2a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM7 11.500V6a2.500 2.500 0 0 1 5 0M8 19.500l-1 2M16 19.500l1 2", "precision_oncology": "M9.500 3.500h5M10.500 3.500v6L5 18.500a1.500 1.500 0 0 0 1.500 2h11a1.500 1.500 0 0 0 1.500-2l-5.500-9v-6M7.500 15h9", "cryptography": "M6 10.500h12v10H6zM8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500M12 14.500v2.500", "acoustics": "M4 9.500v5M8 6v12M12 3.500v17M16 7v10M20 9.500v5", "trial": "M5.500 4.500h13v16h-13zM9 3h6v3H9zM8.500 12.500l2.500 2.500 4.500-5", "calendar": "M8 9.500h8L17.500 20.500h-11zM6.500 5h11v4.500h-11zM6.500 5V3M12 5V3M17.500 5V3M12 13.500v3"};
+  var TECH_ICONS = {"pottery": "M9 3.5h6M10 3.5c0 2.5-4.5 4-4.5 9 0 4 2.5 7.500 4 8h5c1.500-.5 4-4 4-8 0-5-4.500-6.500-4.500-9M6 11h12", "agriculture": "M12 21V8M12 12c-3 0-5-1.500-5-4.500 3 0 5 1.500 5 4.500zM12 12c3 0 5-1.500 5-4.500-3 0-5 1.500-5 4.500zM12 17c-3 0-5-1.500-5-4.500 3 0 5 1.500 5 4.500zM12 17c3 0 5-1.500 5-4.500-3 0-5 1.500-5 4.500zM12 8c-1.800-1.500-1.800-3.500 0-5 1.800 1.500 1.800 3.500 0 5z", "mining": "M4 9c4.500-5 11.500-5 16 0M12 5.500V21", "sailing": "M12 3v13M12 4c4 2 6 6 6 9.500h-6M10 7c-2.500 2-3.500 4.500-3.500 6.500H10M3.500 17h17c-1 2.500-2.500 4-4.500 4H8c-2 0-3.500-1.500-4.500-4z", "writing": "M20 4c-7 0-11.500 4-13 12l-2.500 4.500M7 16c6 .5 11-3 13-12M9.500 11.500H15", "masonry": "M3.500 5h17v14h-17zM3.500 9.700h17M3.500 14.300h17M9 5v4.700M15 5v4.700M12 9.700v4.600M9 14.300V19M15 14.300V19", "animal_husbandry": "M14.3 5.4L18.3 8.7L18.9 8L21.9 10.4L17.7 15.3L14.8 12.9L15.5 12.1L11.5 8.8C10.3 6.7 8.5 5.8 6.1 5.8C8.8 3.6 11.8 3.4 14.3 5.4zM12.3 9.5L5.1 18A1.4 1.4 0 0 0 7.3 19.8L14.5 11.3", "the_wheel": "M12 3.500a8.500 8.500 0 1 0 .01 0M12 10a2 2 0 1 0 .01 0M12 3.500V10M12 14v6.500M3.500 12H10M14 12h6.500", "road_building": "M9 3.500L4 20.500M15 3.500l5 17M12 4v3M12 10.500v3.500M12 17.500v3", "surveying": "M12 3.500a3 3 0 1 0 .01 0M11 9.200L6 20.500M13 9.200l5 11.300M8.300 15.500h7.400", "literacy": "M12 6.500C9.500 4.500 6.500 4.300 3.500 5v13.500c3-.7 6-.5 8.500 1.500 2.500-2 5.500-2.200 8.500-1.500V5c-3-.7-6-.5-8.500 1.500zM12 6.500V20", "mysticism": "M12 3.500l2 6 6.500 2.500-6.500 2.500-2 6-2-6L3.500 12 10 9.500z", "construction": "M4 20.500V9l8-5.500L20 9v11.500zM9.500 20.500V14h5v6.500", "currency": "M12 3.500a8.500 8.500 0 1 0 .01 0M12 7.500a4.500 4.500 0 1 0 .01 0", "bronze_working": "M12 3.500c2.500 1.500 5 2 7.500 2 0 7-2 12-7.500 15-5.500-3-7.500-8-7.500-15 2.500 0 5-.5 7.500-2zM12 8v8M8.500 11h7", "irrigation": "M3.500 7c2.800-2 5.700-2 8.500 0s5.700 2 8.500 0M3.500 12.500c2.800-2 5.700-2 8.500 0s5.700 2 8.500 0M3.500 18c2.800-2 5.700-2 8.500 0s5.700 2 8.500 0", "cartography": "M3.500 6l5.500-2 6 2 5.500-2v14L15 20l-6-2-5.500 2zM9 4v14M15 6v14", "tactics": "M5 20.500V3.500M5 4.500h13l-3.500 4 3.500 4H5", "drama": "M5 4.500c4.500 1.500 9.500 1.500 14 0 .8 8-1.500 13.500-7 16-5.500-2.500-7.800-8-7-16zM8.500 9.500h2M13.500 9.500h2M8.500 14c2 2 5 2 7 0", "apprenticeship": "M13 6l5 5M9.500 9.500l5 5M11.200 7.800L15 4l5 5-3.800 3.800zM12 12l-7.500 7.500", "trade": "M4 8.500h14M14.500 5L18 8.500 14.500 12M20 15.500H6M9.500 12L6 15.500 9.500 19", "mathematics": "M12 3.500L8 20.500M12 3.500l4 17M12 3.500V2M6 14.500c3.500 2.500 8.500 2.500 12 0", "architecture": "M4 20.500h16M5.500 17.500h13M4 8.500L12 3.500l8 5zM7 8.500v9M12 8.500v9M17 8.500v9", "hydraulics": "M12 3.500c3.500 4.500 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-11zM9 15a3 3 0 0 0 3 3", "rhetoric": "M4 5h16v11h-8.500L7 20v-4H4zM8 9h8M8 12h5", "astronomy": "M4.500 15l11-6.500 2 3.500-11 6.500zM15.500 8.500L19 6.500l2 3.500-3.500 2M11 14.500L8 21M12.500 14l3.500 7", "espionage": "M3 11h18M6.500 11L8 5h8l1.500 6M7.500 14.500a2.500 2.500 0 1 0 .01 0M16.500 14.500a2.500 2.500 0 1 0 .01 0M10 17h4", "economics": "M4 20.500h16.500M6.500 20.500V14M11.500 20.500V10M16.500 20.500V5", "engineering": "M3.500 6h17M3.500 6v14.500M20.500 6v14.500M12 6v14.500M3.500 20.500v-6a4.200 4.200 0 0 1 8.500 0M12 14.500a4.200 4.200 0 0 1 8.500 0v6", "philosophy": "M12 3.500a6 6 0 0 0-6 6c0 1.500-1.500 3-2 4.500h2v3.500h3v3h7V16c1.500-1.500 2.500-3.500 2.500-6.500a6 6 0 0 0-6.500-6z", "pageantry": "M4 5c5 3 11 3 16 0M7 6.500l1.500 5 2.500-4M13 7.500l2.500 4 1.500-5M6 20.500l3-5M12 20.500v-6M18 20.500l-3-5", "heritage": "M12 21v-5M12 16c-4.500 0-7.500-2-7.500-5a4 4 0 0 1 4-4 3.800 3.800 0 0 1 7 0 4 4 0 0 1 4 4c0 3-3 5-7.500 5zM7 21h10", "satellites": "M9.500 9.500l5 5M10 14l4-4M3.500 7L7 3.500l5 5L8.500 12zM12 15.500l3.500-3.500 5 5L17 20.500zM4 16a4.500 4.500 0 0 0 4.500 4.500", "diplomacy": "M12 3.500a8.500 8.500 0 1 0 .01 0M3.500 12h17M12 3.500c-5 5-5 12 0 17M12 3.500c5 5 5 12 0 17", "machinery": "M12 6.300a5.700 5.700 0 1 0 .01 0M12 9.800a2.200 2.200 0 1 0 .01 0M17.9 12.0L20.6 12.0M16.2 16.2L18.1 18.1M12.0 17.9L12.0 20.6M7.8 16.2L5.9 18.1M6.1 12.0L3.4 12.0M7.8 7.8L5.9 5.9M12.0 6.1L12.0 3.4M16.2 7.8L18.1 5.9", "medicine": "M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z", "banking": "M4 9.500L12 4l8 5.500zM6 9.500v7.500M10 9.500v7.500M14 9.500v7.500M18 9.500v7.500M4 17h16M3.500 20.500h17", "wind_power": "M12 11.500V21M12 11.500c-1-4-.5-6.500 1.500-8.500 1.500 3 1 6-1.500 8.500zM12 11.500c4-1 6.500 0 8 2.500-3.500.8-6 0-8-2.500zM12 11.500c-3 3-5.500 3.500-8 2.500 1.500-3 4.500-3.800 8-2.500z", "counter_intelligence": "M12 3.500l7.500 3v5c0 4.500-3 7.500-7.500 9-4.500-1.500-7.500-4.500-7.500-9v-5zM8 11.500c2.500-3 5.500-3 8 0-2.500 3-5.500 3-8 0zM12 11.500v.01", "music_theory": "M9 17.500V5l10-1.500V16M9 9l10-1.500M6.500 15a2.500 2.500 0 1 0 .01 0M16.500 13.500a2.500 2.500 0 1 0 .01 0", "printing_press": "M5.500 3.500h9l4 4v13h-13zM14.500 3.500v4h4M8.500 11.500h7M8.500 14.500h7M8.500 17.500h4", "railroads": "M7 3.500h10a1.500 1.500 0 0 1 1.500 1.500v10a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V5A1.500 1.500 0 0 1 7 3.500zM5.500 10.500h13M8.500 13.800v.01M15.500 13.800v.01M8.500 17L6 21M15.500 17l2.500 4", "finance": "M3.500 17l5.500-6 4 3.500 7.500-9M15.500 5.500h5v5", "sanitation": "M4 11.500h16v2a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM7 11.500V6a2.500 2.500 0 0 1 5 0M8 19.500l-1 2M16 19.500l1 2", "precision_oncology": "M9.500 3.500h5M10.500 3.500v6L5 18.500a1.500 1.500 0 0 0 1.500 2h11a1.500 1.500 0 0 0 1.500-2l-5.500-9v-6M7.500 15h9", "cryptography": "M6 10.500h12v10H6zM8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500M12 14.500v2.500", "acoustics": "M4 9.500v5M8 6v12M12 3.500v17M16 7v10M20 9.500v5", "trial": "M5.500 4.500h13v16h-13zM9 3h6v3H9zM8.500 12.500l2.500 2.500 4.500-5", "calendar": "M8 9.500h8L17.500 20.500h-11zM6.500 5h11v4.500h-11zM6.500 5V3M12 5V3M17.500 5V3M12 13.500v3"};
   function techIcon(id, share) {
     var w = el("span", "ti-well"), C = 2 * Math.PI * 21;
     w.innerHTML = (share != null ? '<svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21"/><circle class="p" cx="23" cy="23" r="21" transform="rotate(-90 23 23)" stroke-dasharray="' + (C * share).toFixed(1) + ' 999"/></svg>' : "") +
@@ -5285,10 +5349,11 @@
   }
   // The Insight bulb: lit once the Insight is found.
   function bulb(on) { var b = el("i", "bulb" + (on ? " on" : "")); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2.6a6.9 6.9 0 0 0-4 12.5c.7.5 1 1.1 1 1.9h6c0-.8.3-1.4 1-1.9a6.9 6.9 0 0 0-4-12.5z"/><path class="b" d="M9.4 19h5.2M10.4 21.4h3.2"/></svg>'; return b; }
-  function eurekaRow(spec, c) {
+  function eurekaRow(spec, c, seen) {
     var off = S.eurekaDiscount != null ? S.eurekaDiscount : 0.4, low = Math.round(spec.cost * (1 - off));
     var d = el("div", "eu-row" + (c.eureka ? " on" : "")); d.appendChild(bulb(c.eureka));
-    var x = el("div"); x.appendChild(el("b", null, c.eureka ? "Insight found" : "Insight"));
+    var x = el("div"); var said = x.appendChild(el("b", null, c.eureka ? "Insight found" : "Insight"));
+    if (seen && !seen.eureka && wordsOn()) { seen.eureka = 1; said.className = "term"; said.setAttribute("role", "button"); said.tabIndex = 0; wordTap(said, "eureka"); }
     x.appendChild(el("span", null, spec.eureka.desc)); d.appendChild(x);
     var p = el("div", "eu-cost y-sci"); p.appendChild(el("i", "ydot")); p.appendChild(el("s", null, String(spec.cost))); p.appendChild(el("b", null, String(low))); d.appendChild(p);
     return d;
@@ -7337,18 +7402,23 @@
   // The game's own words, dotted underneath: a click says what one means (word.* in
   // text.md). The first time each comes up on a card, and never inside **bold**.
   var WORDS = { production: "prod", food: "food", citizen: "", science: "sci", gold: "gold", upkeep: "land",
-                culture: "culture", renown: "renown", eureka: "", wonder: "", yield: "", frontier: "land" };
-  var WORD_RE = new RegExp("\\b(" + Object.keys(WORDS).join("|") + ")s?\\b", "i"), wordOpen = null;
+                culture: "culture", renown: "renown", eureka: "", wonder: "", yield: "", frontier: "land", work: "culture", envoy: "culture", day: "" };
+  // As they're written on screen. Works and Envoys only with their capital: a citizen "works" a tile too.
+  var SAID = { insight: "eureka", "usual day": "day" }, NAMED = { work: 1, envoy: 1 };
+  var WORD_RE = new RegExp("\\b(" + Object.keys(WORDS).filter(function (w) { return w !== "day" && w !== "eureka"; }).concat(Object.keys(SAID)).join("|") + ")s?\\b", "i"), wordOpen = null;
 
   // few: only until a word has been on screen on three game days (the Advisor's cards).
-  function explain(box, few) {
-    var done = {}, walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), n, texts = [];
+  // seen: words already marked elsewhere in the same list.
+  function explain(box, few, seen) {
+    if (seen && !wordsOn()) return box;
+    var done = seen || {}, walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), n, texts = [];
     while ((n = walk.nextNode())) if (!n.parentNode.closest("b,button,h2,h3,h4,.term")) texts.push(n);
     texts.forEach(function (t) {
       var from = 0, m;
       while ((m = WORD_RE.exec(t.data.slice(from)))) {
         var w = m[1].toLowerCase(), at = from + m.index;
-        if (done[w] || (few && !stillNew(w))) { from = at + m[0].length; continue; }
+        w = SAID[w] || w;
+        if (done[w] || (NAMED[w] && !/^[A-Z]/.test(m[0])) || (few && !stillNew(w))) { from = at + m[0].length; continue; }
         done[w] = 1;
         var rest = t.splitText(at), span = el("span", "term", m[0]);
         t = rest.splitText(m[0].length);
@@ -7372,18 +7442,108 @@
     } catch (e) { return true; }
   }
   function openWord(span, w) {
-    closeWord();
-    var box = el("div", "word-def"), head = el("b", null, T("word." + w));
-    if (WORDS[w]) head.insertBefore(dot(WORDS[w]), head.firstChild);
-    box.appendChild(head);
-    box.appendChild(el("span", null, T("word." + w + "_is")));
-    document.body.appendChild(box);
-    var r = span.getBoundingClientRect(), h = box.offsetHeight, below = r.bottom + 8 + h < window.innerHeight - 8;
-    box.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - box.offsetWidth - 8, r.left - 16))) + "px";
-    box.style.top = Math.round(below ? r.bottom + 8 : Math.max(8, r.top - 8 - h)) + "px";
-    wordOpen = { box: box, at: span };
+    openPop(span, "word", function (box) {
+      var head = el("b", null, T("word." + w));
+      if (WORDS[w]) head.insertBefore(dot(WORDS[w]), head.firstChild);
+      box.appendChild(head);
+      box.appendChild(el("span", null, T("word." + w + "_is")));
+    });
   }
-  function closeWord() { if (wordOpen) { wordOpen.box.remove(); wordOpen = null; } }
+  // A description beside what was clicked. In the side panel it opens next to the panel,
+  // so the list stays readable; one opened from inside another takes its place, with a way back.
+  function openPop(span, kind, fill, back) {
+    var from = wordOpen && wordOpen.box.contains(span) ? wordOpen : null;
+    if (from) back = function () { openPop(from.at, from.kind, from.fill, from.back); };
+    var spot = from ? { left: from.box.style.left, top: from.box.style.top } : null, at = from ? from.at : span;
+    if (!spot && wordOpen && wordOpen.at === span) spot = { left: wordOpen.box.style.left, top: wordOpen.box.style.top };
+    closeWord();
+    var panel = at.closest && at.closest("#panel"), box = el("div", "word-def" + (panel || from && from.side ? " side " + kind : ""));
+    if (back) box.appendChild(button("pop-back", "\u2039 " + T("info.back"), function (e) { e.stopPropagation(); back(); }));
+    fill(box);
+    document.body.appendChild(box);
+    var r = at.getBoundingClientRect(), h = box.offsetHeight, w = box.offsetWidth;
+    if (spot) { box.style.left = spot.left; box.style.top = Math.min(parseFloat(spot.top), Math.max(8, window.innerHeight - h - 10)) + "px"; }
+    else if (panel && panel.getBoundingClientRect().left >= w + 18) {
+      var x = panel.getBoundingClientRect().left - w - 10, y = Math.max(56, Math.min(window.innerHeight - h - 10, r.top - 20));
+      var card = coach && coach.card.getBoundingClientRect();      // the lesson's own card stays readable
+      if (card && card.right > x - 10 && card.top < y + h + 10 && card.bottom > y - 10) {
+        if (card.bottom + 10 + h < window.innerHeight - 8) y = card.bottom + 10;
+        else if (card.top - 10 - h > 50) y = card.top - 10 - h;
+        else if (card.left - 10 - w > 8) x = card.left - 10 - w;
+      }
+      box.style.left = Math.round(x) + "px"; box.style.top = Math.round(y) + "px";
+    } else {
+      var below = r.bottom + 8 + h < window.innerHeight - 8;
+      box.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.left - 16))) + "px";
+      box.style.top = Math.round(below ? r.bottom + 8 : Math.max(8, r.top - 8 - h)) + "px";
+    }
+    at.classList.add("open");
+    wordOpen = { box: box, at: at, kind: kind, fill: fill, back: back, side: !!(panel || from && from.side) };
+  }
+  function closeWord() { if (wordOpen) { wordOpen.at.classList.remove("open"); wordOpen.box.remove(); wordOpen = null; } }
+
+  // -- names that explain themselves ---------------------------------------------
+  // Names in the Research and Cities lists are clickable in the tutorial only: in a real
+  // game all that underlining gets in the way.
+  function wordsOn() { return !!(S && S.lesson); }
+  function nameTerm(text, kind, fill) {
+    var s = el("span", "term", text);
+    s.setAttribute("role", "button"); s.tabIndex = 0;
+    s.onclick = function (e) { e.stopPropagation(); if (wordOpen && wordOpen.at === s) closeWord(); else openPop(s, kind, fill); };
+    s.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); s.onclick(e); } };
+    return s;
+  }
+  function price(cls, amount) {
+    var p = el("span", "bonus-amt " + cls); p.appendChild(el("i", "ydot")); p.appendChild(el("b", null, num(amount)));
+    return p;
+  }
+  function infoRow(list, name, what) {
+    if (!what) return;
+    list.appendChild(el("dt", null, T("info." + name)));
+    var d = el("dd"); if (typeof what === "string") d.textContent = what; else d.appendChild(what);
+    list.appendChild(d);
+  }
+  // How the build list has it now (its price and rules can differ from the plain ones).
+  function offer(kind, id) {
+    var got = null;
+    (S.cityInfo || []).forEach(function (ci) { (ci.buildable || []).forEach(function (x) { if (!got && x.kind === kind && x.id === id) got = x; }); });
+    return got || {};
+  }
+  function itemInfo(kind, id) {
+    return function (box) {
+      var spec = specFor(kind, id) || {}, it = offer(kind, id), said = it.desc || spec.desc, head = el("div", "pop-head"), pic = modelPic(id), t = el("div");
+      if (pic) { var a = el("span", "pop-pic"); a.appendChild(pic); head.appendChild(a); }
+      t.appendChild(el("b", null, spec.name)); t.appendChild(el("span", "pop-kind", id === "covert_operation" ? KIND.unit : KIND[kind] || ""));
+      head.appendChild(t); box.appendChild(head);
+      if (said) box.appendChild(explain(yieldText(el("p"), said)));
+      var list = el("dl"), where = (kind === "building" || kind === "wonder") && placementText(it.placement || spec.placement_desc);
+      infoRow(list, "cost", it.built ? null : it.culture != null ? price("y-culture", it.culture) : it.cost > 0 ? price(paidInScience(kind, id) ? "y-sci" : "y-prod", it.cost) : null);
+      infoRow(list, "where", where ? where.replace(/\.$/, "") : "");
+      infoRow(list, "helps", (spec.victories || []).map(function (v) { return STRATEGY_LABEL[v]; }).filter(Boolean).join(", "));
+      if (list.firstChild) box.appendChild(list);
+    };
+  }
+  function techInfo(id) {
+    return function (box) {
+      var spec = S.rules.techs[id], st = techStatus(id), c = techCost(id, eurekaSet()), list = el("dl"), un = unlocksOf(id);
+      box.appendChild(el("b", null, spec.name)); box.appendChild(el("span", "pop-kind", T("info.tech")));
+      function names(all, make) {
+        if (!all.length) return null;
+        var d = el("span"); all.forEach(function (x, i) { if (i) d.appendChild(document.createTextNode(", ")); d.appendChild(make(x)); });
+        return d;
+      }
+      infoRow(list, "unlocks", names(un.filter(function (u) { return u.id; }), function (u) { return nameTerm(u.name, "item", itemInfo(u.kind, u.id)); }));
+      infoRow(list, "gives", un.filter(function (u) { return !u.id; }).map(function (u) { return u.name; }).join(". "));
+      infoRow(list, "leads", names(Object.keys(S.rules.techs).filter(function (k) { return S.rules.techs[k].reqs.indexOf(id) !== -1; }),
+                                   function (k) { return nameTerm(S.rules.techs[k].name, "tech", techInfo(k)); }));
+      if (st !== "done") {
+        infoRow(list, "needs", names(spec.reqs.filter(function (k) { return techStatus(k) !== "done"; }), function (k) { return nameTerm(S.rules.techs[k].name, "tech", techInfo(k)); }));
+        infoRow(list, "insight", spec.eureka && !c.eureka ? spec.eureka.desc.replace(/\.$/, "") : c.eureka ? T("info.found") : "");
+        infoRow(list, "cost", price("y-sci", c.cost));
+      }
+      box.appendChild(list);
+    };
+  }
   document.addEventListener("mousedown", function (e) {
     if (wordOpen && !wordOpen.box.contains(e.target) && e.target !== wordOpen.at) closeWord();
   }, true);
@@ -8019,6 +8179,7 @@
     } else if (w.works && w.city) {
       guideTab("cities"); setPanel(true);
       if (openCity !== w.city) setOpenCity(w.city);
+      if (!worksOpen) setWorksOpen(true);
       var sel = '#tab-cities .card[data-city="' + w.city + '"] .works-box', box = document.querySelector(sel);
       if (box) { box.scrollIntoView({ block: "center" }); pulse(box, sel); }
     } else if (w.city) {
@@ -8069,7 +8230,7 @@
   function bindGuides() {
     $("helpBtn").onclick = function () { showCard("help"); };
     $("feedbackBtn").onclick = $("feedbackBtn2").onclick = openFeedback;
-    $("adviceBtn").onclick = function () { showCard("ask"); };
+    $("adviceBtn").onclick = function () { closeWord(); showCard("ask"); };
     $("tutorialBtn2").onclick = function () { showCard("help"); };
     $("tutorial").onmousedown = function (e) { if (e.target === $("tutorial") && cardOpenNow === "help") closeCard(); };
     window.addEventListener("resize", function () { placeCoach(); placeMarks(); });

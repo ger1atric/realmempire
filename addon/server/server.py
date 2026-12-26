@@ -44,7 +44,7 @@ DB_PATH = os.environ.get("REALM_EMPIRES_DB", "empires.db")
 ADMIN_TOKEN = os.environ.get("REALM_EMPIRES_ADMIN", "change-me")
 
 MIN_CLIENT_VERSION = "0.1.0"
-LATEST_CLIENT_VERSION = "0.66.0"
+LATEST_CLIENT_VERSION = "0.67.0"
 MIN_GAME_DAYS = 7    # 5-day games were dropped: their victories couldn't be balanced
 SCALED_MAPS_VERSION = "0.4.0"   # first client that reads map_w / map_h
 VICTORIES_VERSION = "0.6.0"     # first client that knows Renown, Frontier and taking tiles

@@ -1118,6 +1118,74 @@ Frontier
 
 Winning by owning enough land.
 
+## word.work
+
+Works
+
+## word.work_is
+
+Books, art and music you buy with culture. A building with room keeps them, and they add renown.
+
+## word.envoy
+
+Envoys
+
+## word.envoy_is
+
+People you send abroad with culture. They add renown.
+
+## word.day
+
+Your usual day
+
+## word.day_is
+
+How many cards you normally review in a day.
+
+## info.back
+
+Back
+
+## info.cost
+
+Cost
+
+## info.where
+
+Where
+
+## info.helps
+
+Helps
+
+## info.tech
+
+Technology
+
+## info.unlocks
+
+Unlocks
+
+## info.gives
+
+Gives
+
+## info.leads
+
+Leads to
+
+## info.needs
+
+Needs
+
+## info.insight
+
+Insight
+
+## info.found
+
+Found
+
 # How to play
 
 Pages in the How to play window. Each has a title and a body; add help.12 and so on for more.
@@ -1240,7 +1308,8 @@ Cities and building
 
 Click a city, or open **Cities**, to choose what it builds.
 
-- **Build** adds it to the city's list. Things finish in order as you answer cards.
+- **Build** starts it. If the city is busy the button says **Queue**, and it waits its turn.
+- Things finish in order as you answer cards. The arrow beside one moves it to the front.
 - **Buy** finishes it now, with gold.
 - **Place** means you pick a tile for it on the map.
 
@@ -1814,6 +1883,14 @@ Upkeep tonight
 
 Build
 
+## build.queue
+
+Queue
+
+## build.start
+
+Start
+
 ## build.place
 
 Place
@@ -2113,17 +2190,9 @@ Building {item}: {have} of {need} production
 
 Building {item}: {have} of {need} science
 
-## city.convert_progress
-
-{item}  (making {unit}, {amount} so far)
-
-## city.idle
-
-Not building anything.
-
 ## city.idle_saved
 
-Not building anything. {production} production saved.
+{production} production saved
 
 # Build list
 
@@ -2841,13 +2910,13 @@ Bonuses
 
 Improvement
 
+## build.close
+
+Close the build list
+
 ## build.show_locked
 
 Show locked · {count}
-
-## build.available
-
-{count} available now
 
 ## build.filter_count
 
@@ -3001,13 +3070,33 @@ Practice
 
 # Mint
 
-## mint.button
+## trade.left
 
-Mint {gold} gold from {culture} culture
+{left} left today
 
-## mint.button_idle
+## trade.no_limit
 
-Mint gold
+No daily limit
+
+## trade.done
+
+Done for today
+
+## trade.full
+
+Treasury is full
+
+## trade.no_culture
+
+No culture
+
+## trade.no_gold
+
+No gold
+
+## trade.needs_culture
+
+Needs {culture} culture
 
 ## mint.tip
 
@@ -5543,6 +5632,10 @@ Treasury full: {gold} gold became {culture} culture.
 
 This building is only available in new Frontier games.
 
+## build.moved_first
+
+{item} is being built now.
+
 ## build.queued
 
 {item} added.
@@ -5633,7 +5726,7 @@ You need to research {tech} first.
 
 ## build.have_building
 
-This city already has a {item}.
+This city already has one.
 
 ## build.have_wonder
 
@@ -6031,6 +6124,14 @@ Already disrupted.
 
 Research Espionage to train Spies.
 
+## research.on_way
+
+On the way to **{tech}**, {count} to go
+
+## research.on_way_tip
+
+{techs}: about {science} science in total
+
 ## research.surcharged
 
 A rival's spy added {science} science to this.
@@ -6288,14 +6389,6 @@ You need Stanford University for that.
 
 You need {culture} culture to fund the Institute's work.
 
-## lab.button
-
-Run experiments ({gold} gold, +{science} science)
-
-## lab.button_idle
-
-Run experiments
-
 ## lab.tip
 
 Your Research Labs can turn {left} more gold into science today, {rate} gold for each point.
@@ -6319,14 +6412,6 @@ You need a Research Lab for that.
 ## lab.ran
 
 Your Research Labs turned {gold} gold into {science} science.
-
-## fund.button
-
-Fund research ({culture} culture)
-
-## fund.button_left
-
-Fund research ({culture} culture, {left} left today)
 
 ## fund.used_up
 
@@ -7089,10 +7174,6 @@ Writing
 
 Art
 
-## works.each
-
-+{renown} each
-
 ## works.buy
 
 Buy · {cost} culture
@@ -7167,11 +7248,47 @@ Your Spy is on its way to {player}'s capital. Watchtowers near its path may catc
 
 A rival's spy silenced your renown for {days} day.
 
-## works.empty_slot
+## works.empty_writing
 
-Empty slot
+Empty writing slot
 
-## works.empty_slots
+## works.empty_art
+
+Empty art slot
+
+## works.empties_writing
+
+{count} writing slots
+
+## works.empties_art
+
+{count} art slots
+
+## works.would_earn
+
+{renown} renown
+
+## works.would_earn_each
+
+{renown} renown each
+
+## works.one
+
+1 work
+
+## works.count
+
+{count} works
+
+## works.count_waiting
+
+{count} waiting
+
+## works.free_one
+
+1 empty slot
+
+## works.free
 
 {count} empty slots
 
@@ -7193,9 +7310,45 @@ Food
 
 Fold this city
 
-## city.queue_now
+## queue.made
 
-Being built now
+{made} of {cost}
+
+## queue.done_in
+
+done in about {cards} cards
+
+## queue.done_next
+
+done with the next card
+
+## queue.in
+
+in about {cards} cards
+
+## queue.add
+
+Add to the list
+
+## queue.choose
+
+Choose what to build
+
+## queue.next
+
+with the next card
+
+## queue.after
+
+when the rest is done
+
+## queue.making
+
+{amount} {unit} so far
+
+## queue.first
+
+Build this first
 
 ## city.unqueue
 

@@ -175,18 +175,9 @@ h2 { margin: 0 0 8px; font-size: 14px; color: var(--accent); }
 .bar i { display: block; height: 100%; background: var(--accent2); }
 .bar.food i { background: var(--good); }
 .bar.prod i { background: #e8955a; }      /* production's colour, as its dot */
-.queue { list-style: none; padding: 0; margin: 6px 0 0; }
-.queue li { display: flex; justify-content: space-between; align-items: center; gap: 6px;
-  padding: 5px 7px; background: #0d1219; border-radius: 5px; margin-bottom: 4px; font-size: 12px; }
 .build-grid { display: grid; gap: 5px; margin-top: 8px; }
 /* The build list's filter: one segmented bar that never wraps. */
 .build-grid { grid-template-columns: minmax(0, 1fr); }
-.build-seg { min-width: 0; padding: 2px; gap: 2px; }
-/* Segments sized to their labels, so a longer one ("Buildings") never clips,
-   even in bold when selected. */
-.build-seg button { flex: 1 1 auto; height: 26px; padding: 0 7px; font-size: 11px; white-space: nowrap; }
-.build-sub { display: flex; align-items: center; justify-content: space-between;
-  margin: 1px 2px 2px; color: var(--dim); font-size: 11px; }
 .lock-switch { display: inline-flex; align-items: center; gap: 7px; height: auto; padding: 0;
   background: none; border: 0; color: var(--dim); font-size: 11px; cursor: pointer; }
 /* Only the knob shows the state: no border, fill or shadow on the button itself,
@@ -722,36 +713,14 @@ button.primary[disabled], button.primary[disabled]:hover {
   width: 11px; height: 11px; border-radius: 0; background: transparent no-repeat center / contain
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg id='l'%3E%3Cpath d='M11 20.6C5.6 18.6 3 13 4.2 5.6' fill='none' stroke='%23e2cd90b0' stroke-width='1.5' stroke-linecap='round'/%3E%3Cg fill='%23e2cd90'%3E%3Cellipse cx='4.2' cy='5.6' rx='1.7' ry='3' transform='rotate(-6 4.2 5.6)'/%3E%3Cellipse cx='3.3' cy='11.3' rx='1.7' ry='3' transform='rotate(-42 3.3 11.3)'/%3E%3Cellipse cx='5.4' cy='16.6' rx='1.7' ry='3' transform='rotate(-68 5.4 16.6)'/%3E%3C/g%3E%3Cg fill='%23e2cd90'%3E%3Cellipse cx='7.3' cy='9' rx='1.5' ry='2.7' transform='rotate(28 7.3 9)'/%3E%3Cellipse cx='8.8' cy='14.2' rx='1.5' ry='2.7' transform='rotate(6 8.8 14.2)'/%3E%3C/g%3E%3C/g%3E%3Cuse href='%23l' transform='translate(24 0) scale(-1 1)'/%3E%3C/svg%3E");
 }
-.works-box { margin-top: 8px; padding: 6px 8px; border-radius: 6px; background: rgba(192,140,240,.07);
-  border: 1px solid rgba(192,140,240,.18); }
 .works-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.works-list { list-style: none; margin: 4px 0 0; padding: 0; }
-.works-list .work { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
-.works-list .work-name { flex: 1 1 auto; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Each Work's miniature (workArtSvg): a framed painting or statue for Art, a book or scroll for Writing. */
 .work-mark { width: 32px; height: 24px; flex: 0 0 auto; border-radius: 2px; box-sizing: border-box;
   display: inline-flex; align-items: center; justify-content: center; }
 .work-writing .work-mark { width: 19px; }
 .work-mark svg { display: block; width: 100%; height: 100%; }
-.works-buy { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .works-head .bonus-amt { font-size: 11px; color: var(--dim); }
-.works-group { margin-top: 8px; }
-.works-group-head { display: flex; align-items: baseline; gap: 8px; font-size: 11px;
-  text-transform: uppercase; letter-spacing: .04em; padding-bottom: 3px;
-  border-bottom: 1px solid rgba(255,255,255,.08); }
-.works-group-head .works-kind { font-weight: 600; color: var(--text, #e6ebf2); }
-.works-group-head .works-count { margin-left: auto; }
-.work-slot { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 0; }
-.work-slot .work-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.work-slot:not(.empty) .work-name { font-style: italic; }
-.work-slot.empty .work-mark { background: transparent; box-shadow: none; border: 1px dashed rgba(255,255,255,.3); }
-.work-slot.none { font-size: 11px; }
-.work-slot.waiting .work-mark { opacity: .45; }
-.work-slot.waiting .work-name { opacity: .6; }
-.work-wait { flex: 0 0 auto; font-size: 11px; color: #f0c08a; }
 .build-houses { margin-top: 3px; font-size: 11px; color: #f0c08a; line-height: 1.4; }
-.works-buy-btn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; }
-.works-buy-btn .bonus-amt { display: inline-flex; align-items: center; gap: 3px; }
 
 /* Gold (coin), production (gear) and culture (lyre) icons, drawn like the laurel (0.49) */
 .y-gold .ydot {
@@ -843,12 +812,6 @@ button.primary[disabled], button.primary[disabled]:hover {
 .city-meter .bar { margin: 0; }
 .city-meter .meter-label { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
 .city-meter .meter-num { color: var(--dim); font-variant-numeric: tabular-nums; }
-.queue-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
-.queue-chips li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border-radius: 10px;
-  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); font-size: 11.5px; }
-.queue-chips li.now { border-color: rgba(232,149,90,.5); background: rgba(232,149,90,.1); }
-.chip-x { border: 0; background: transparent; color: var(--dim); cursor: pointer; padding: 0 3px; font-size: 13px; line-height: 1; }
-.chip-x:hover { color: var(--text, #fff); }
 
 
 /* Race tab: standings as two lines per player (0.50.4), folding sections, a line per wonder */
@@ -1022,12 +985,9 @@ h2{color:var(--text);font-weight:600}
 .card h3{font-weight:600;font-size:13.5px}.card.selected,.race-card.you,.race-intro,.goal-card{border-color:var(--line)}
 .city-card.closed{padding:9px 13px}.city-card.closed:hover{background:var(--sunk);border-color:var(--line2)}
 .bar{background:var(--track);height:5px}.bar i{border-radius:3px}.bar i{background:var(--sci)}.bar.food i{background:var(--good)}.bar.prod i{background:#e8955a}
-.queue-chips li,.queue-chips li.now{background:var(--sunk);border-color:var(--line);border-radius:7px}
-.works-box{background:none;border:0;border-top:1px solid var(--line);border-radius:0;margin:11px -13px 0;padding:10px 13px 2px}
-.works-head b{font-weight:600}.works-group-head{border-bottom:0;text-transform:none;letter-spacing:0;font-size:12px}.works-group-head .works-kind{color:var(--dim);font-weight:500}
-.work-slot:not(.empty) .work-name{font-style:normal;color:var(--text)}.work-slot.empty .work-mark{border-color:var(--line2)}
+.works-head b{font-weight:600}
 .city-badge.warn,.idle-chip{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
-.build-seg,.seg{background:var(--sunk);border-color:var(--line);border-radius:9px}
+.seg{background:var(--sunk);border-color:var(--line);border-radius:9px}
 .seg button{font-weight:500;border-radius:7px}
 .seg button.on,.seg button.on:hover{background:var(--raise);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.14)}
 .seg button:hover:not(:disabled):not(.on){background:var(--sunk)}
@@ -1100,8 +1060,6 @@ h2{color:var(--text);font-weight:600}
 .debug-panel{background:none}
 .over-banner{position:absolute;z-index:8;left:12px;top:64px;max-width:calc(100% - var(--pw) - 36px);background:var(--glass);border:1px solid var(--line);border-radius:12px;
  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--shadow)}
-/* the build filter's four words always fit their buttons */
-.seg.build-seg button{flex:1 1 auto;min-width:0;padding:0 5px}
 #modeBrand{margin-right:10px}
 /* bottom left, one piece: the overview map with the map's buttons under it */
 .map-dock{position:absolute;left:12px;bottom:12px;z-index:5;width:220px;box-sizing:border-box;padding:4px;border-radius:12px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
@@ -1149,15 +1107,14 @@ h2{color:var(--text);font-weight:600}
 
 /* things to build */
 .build-grid{gap:5px;margin-top:7px}
-.build-grid .section-title{margin:7px 2px 0}.build-sub{margin:0 2px -3px}
+.build-grid .section-title{margin:7px 2px 0}
 .build{display:grid;grid-template-columns:54px minmax(0,1fr);gap:0 9px;align-items:center;background:var(--solid);border:1px solid var(--edge);border-radius:10px;padding:7px 8px 7px 6px;font-size:11.5px;cursor:pointer}
 .build:hover{border-color:var(--line2)}
 .build-art{width:54px;height:54px;display:flex;align-items:center;justify-content:center}
 .build-art img{width:54px;height:54px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));pointer-events:none}
 .build-art .ydot{height:25px}
 .build-title-line{flex-wrap:nowrap}.build-name{font-size:13px;line-height:1.3;min-width:0}
-.build-desc{margin-top:1px;line-height:1.34;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.build.full .build-desc{display:block}
+.build-desc{margin-top:1px;line-height:1.34}
 .build .gain-row,.build .placement-rule,.build .build-lock,.build .meta,.build .build-houses{margin-top:2px}
 .build .acts{justify-content:flex-start;gap:5px;margin-top:5px}
 .build .acts button{height:24px;padding:0 9px;font-size:12px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -1174,7 +1131,7 @@ h2{color:var(--text);font-weight:600}
 .build.shut .build-name{color:var(--dim)}.build.shut .build-cost{margin:0 0 0 auto}
 .build.shut:not(.full) :is(.build-desc,.gain-row,.build-houses,.strategy-tags,.meta,.acts){display:none}
 .build.shut.locked:not(.full) .placement-rule{display:none}
-.city-card.open{padding-left:10px;padding-right:10px}.city-card.open .works-box{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}
+.city-card.open{padding-left:10px;padding-right:10px}
 
 /* the Research tab's choices, on the same cards */
 .tech{background:var(--solid);border:1px solid var(--edge);border-radius:10px;padding:8px 10px;margin:0 0 5px}
@@ -1381,6 +1338,15 @@ h2{color:var(--text);font-weight:600}
 .c-plan .when{display:block;color:var(--text);font-size:14px;font-weight:620;margin-bottom:5px}.c-plan ul{margin:0;padding:0;list-style:none}.c-plan li{margin:0 0 7px}.c-plan li:last-child{margin:0}
 .help-card .watch-out{margin-top:13px;font-size:13px;color:#dcb65c}.watch-out b{color:#f5cf74}:root[data-t=light] .help-card .watch-out,:root[data-t=light] .watch-out b{color:#7d5a00}
 .help-card.c-ask{width:min(420px,calc(100vw - 32px));padding:22px 22px 18px}.c-ask h2{font-size:19px;margin-bottom:14px}.c-ask .help-foot{margin-top:18px}
+/* Descriptions opened from the side panel: they sit beside it, in its own colours. */
+.word-def.side,:root[data-t=light] .word-def.side{width:276px;padding:14px;border-radius:14px;background:var(--sf);color:var(--text);line-height:1.5;box-shadow:0 0 0 1px var(--line2),0 14px 44px rgba(0,0,0,.5);max-height:calc(100vh - 70px);overflow:auto}.word-def.side.word{width:240px}
+.word-def.side b,:root[data-t=light] .word-def.side b{color:var(--text)!important;font-size:15px;line-height:1.25}.word-def.side dl b{font-size:13px;margin:0;display:inline}
+.pop-head{display:flex;align-items:center;gap:11px;margin-bottom:9px}.pop-head b{margin:0!important}.pop-pic{width:54px;height:54px;border-radius:10px;overflow:hidden;flex:none;background:var(--raise)}.pop-pic>*{width:100%;height:100%;object-fit:cover;display:block}.pop-kind{display:block;font-size:12px;color:var(--fg3)}
+.word-def p{margin:0}.word-def dl{margin:11px 0 0;padding-top:10px;border-top:1px solid var(--hair);display:grid;grid-template-columns:auto 1fr;gap:5px 14px;align-items:baseline}.word-def dt{color:var(--fg3)}.word-def dd{margin:0;color:var(--text)}.word-def dd .bonus-amt{color:var(--text)}
+.word-def .pop-back,.word-def .pop-back:hover{display:block;margin:-2px 0 8px;padding:0;border:0;background:none;box-shadow:none;color:var(--dim);font-size:12.5px;font-weight:600;min-height:0}.word-def .pop-back:hover{color:var(--text)}
+#panel .term,.word-def.side .term{cursor:pointer;color:inherit;border:0;text-decoration:underline dotted var(--fg3) 1px;text-underline-offset:3px}#panel .term:hover,#panel .term.open,.word-def.side .term:hover{text-decoration-color:var(--text)}
+.tech-head b .term,.ul-name>.term.term,.build-name .term,.chip .term{margin:0;font:inherit;color:inherit}#panel .ul-name>.term{font-weight:620;color:var(--text)}
+.tech.actionable.read{cursor:default}.tech.actionable.read:hover{background:var(--card);border-color:var(--edge)}
 /* The report form. */
 .help-card.c-feedback{width:min(460px,calc(100vw - 32px));padding:22px 22px 18px}.help-card.c-feedback h2{font-size:19px;margin-bottom:14px}.c-feedback .help-foot{margin-top:18px}
 .c-feedback textarea{display:block;width:100%;height:118px;margin:10px 0 0;border:1px solid var(--hair);border-radius:11px;background:var(--raise2,rgba(255,255,255,.05));color:var(--text);font:inherit;padding:10px 12px;outline:none;resize:none}:root[data-t=light] .c-feedback textarea,:root[data-t=light] .fb-list{background:var(--card)}
@@ -1449,7 +1415,7 @@ h2{color:var(--text);font-weight:600}
 .tree-canvas.hovering .tnode{opacity:.45}.tree-canvas.hovering .tnode.hl{opacity:1}
 .tree-foot{font-size:12.5px;color:#c3c7cd}
 .tree-foot:not(.pop) .ul-row{max-width:46%}.tree-foot:not(.pop){height:128px}
-.ul-desc{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+
 
 .tree-card{width:calc(100vw - 24px);height:calc(100vh - 24px);position:relative}
 .tnode{padding:0 9px 0 6px!important;gap:9px!important;overflow:hidden}
@@ -1676,3 +1642,39 @@ h2{color:var(--text);font-weight:600}
 .hm-error{position:sticky;bottom:14px;width:max-content;max-width:calc(100% - 32px);margin:-54px auto 14px;padding:9px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line2);color:var(--text);font-size:13px}
 @media(max-width:820px){.hm-plays,.hm-more,.hm-setup,.hm-two{grid-template-columns:minmax(0,1fr)}.hm-page{padding:16px 16px 20px}.hm-two>.hm-panel{height:auto;min-height:220px;gap:10px}.hm-hero h1{font-size:40px}.hm-map::after{background:linear-gradient(0deg,rgba(var(--fade),.98) 45%,rgba(var(--fade),.35) 100%)}}
 @media(max-width:560px){.hm-ways{grid-template-columns:1fr;gap:10px}.hm-r{flex:none;padding:12px 0;flex-wrap:wrap;gap:10px}.hm-r .seg{width:100%}.hm-learn{flex-direction:column;align-items:flex-start}.hm-pg{grid-template-columns:minmax(0,1fr) auto}.hm-pips{display:none}.hm-who span{display:none}}
+/* A city's build queue: one box, the thing being built on top. */
+.build-queue{list-style:none;margin:10px 0;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--sunk);overflow:hidden}
+.build-queue li{display:flex;align-items:center;gap:10px;padding:7px 7px 7px 9px}.build-queue li+li{border-top:1px solid var(--line)}
+.bq-pic{width:42px;height:32px;flex:none;display:flex;align-items:center;justify-content:center}.bq-pic img{width:100%;height:100%;object-fit:contain;display:block}.build-queue .now .bq-pic{height:42px}.bq-pic .ydot{width:18px;height:18px;margin:0}
+.bq-text{flex:1;min-width:0;line-height:1.3}.bq-text b{display:block;font-size:13px;font-weight:600;color:var(--text)}.bq-text small{display:block;font-size:11.5px;color:var(--dim)}.bq-text .bar{margin:5px 0 4px}
+#re-root .bq-act{width:26px;height:26px;min-height:0;margin:0;padding:0;border:0;border-radius:7px;background:none;box-shadow:none;color:var(--fg3);display:flex;align-items:center;justify-content:center;flex:none}#re-root .bq-act:hover{background:var(--raise);color:var(--text)}.bq-act+.bq-act{margin-left:-8px!important}
+.bq-act svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* What its buildings can trade, in the same box: the button is the trade itself. */
+.trades li{padding-right:9px}.build-queue.trades .bq-pic{height:36px}
+#re-root .swap{--k:var(--c-gold);display:flex;align-items:center;gap:7px;height:32px;min-height:0;margin:0;padding:0 11px;border-radius:9px;flex:none;font-size:13px;color:var(--text);background:color-mix(in srgb,var(--k) 20%,transparent);border:1px solid color-mix(in srgb,var(--k) 62%,transparent)}#re-root .swap.to-y-sci{--k:var(--c-sci)}
+#re-root .swap:hover:not(:disabled){background:color-mix(in srgb,var(--k) 32%,transparent)}#re-root .swap:disabled{background:var(--sunk);border-color:transparent;opacity:.45}
+.swap .bonus-amt{margin:0;display:inline-flex;align-items:center;gap:4px}.swap svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+/* The tech being researched, as the build queue shows what a city is building. */
+.now-tech{margin-bottom:12px;border:1px solid var(--line);border-radius:12px;background:var(--sunk);overflow:hidden}
+.nt-head{display:flex;align-items:center;gap:11px;padding:10px 11px}.nt-pic{flex:none;width:44px;height:44px;border-radius:9px;background:var(--sunk);display:flex;align-items:center;justify-content:center}.nt-pic .ti-well,:root[data-t=light] .nt-pic .ti-well{background:none}.nt-pic .ti-well .ic{width:26px;height:26px;stroke:var(--text)}
+.nt-text{flex:1;min-width:0}.nt-name{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--text)}.nt-name>b{font-weight:600;min-width:0}.now-tech .bar{margin:6px 0 5px}.nt-text small{display:block;font-size:11.5px;color:var(--dim)}.nt-text small s{color:var(--fg3)}.nt-text small b{color:var(--text);font-weight:600}
+.nt-body{border-top:1px solid var(--line);padding:9px 11px;font-size:12px;line-height:1.45;color:var(--dim);display:flex;flex-direction:column;gap:3px}.nt-body b{color:var(--text);font-weight:600;margin-right:4px}.nt-body .spied-note{color:var(--warn)}
+.nt-goal{border-top:1px solid var(--line);padding:7px 9px 7px 11px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--dim)}.nt-goal b{color:var(--text);font-weight:600}#re-root .nt-goal button{margin:0;flex:none}
+
+/* The build list opens inside the queue's box; Works use the same rows. */
+.build-box{border:1px solid var(--line);border-radius:12px;background:var(--sunk);overflow:hidden;margin:10px 0}.build-box>.build-queue{margin:0;border:0;border-radius:0;background:none}
+#re-root .add-row{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;height:auto;margin:0;padding:6px 11px 6px 9px;border:0;border-radius:0;background:none;box-shadow:none;text-align:left}
+#re-root .add-row:hover{background:var(--raise)}.build-queue+.add-row,.build-queue+.build-tabs{border-top:1px solid var(--line)!important}
+.add-row i{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:var(--raise);color:var(--text)}.add-row.idle i{background:color-mix(in srgb,var(--c-prod) 22%,transparent);color:var(--c-prod)}
+.add-row svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.add-row>svg{color:var(--fg3)}.add-row small{font-weight:400}
+.build-tabs{display:flex;align-items:stretch;gap:18px;height:40px;padding:0 7px 0 11px;border-bottom:1px solid var(--line)}
+#re-root .build-tabs button:not(.bq-act){position:relative;height:auto;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font-size:13px;font-weight:500;color:var(--dim)}
+#re-root .build-tabs button:not(.bq-act):hover,#re-root .build-tabs button.on{color:var(--text)}#re-root .build-tabs button.on{font-weight:600}.build-tabs .on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--text)}
+#re-root .build-close{margin:auto 0 auto auto}
+.build-box .build-grid{margin:0;padding:9px 9px 10px}.build-box .build-grid>.section-title:first-child{margin-top:0}.build-box .lock-switch{justify-self:end;margin:5px 2px 0}
+.build-queue.works-box{margin:10px 0;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--sunk)}.city-card.open .build-queue.works-box{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.works-box li{padding-right:9px}.build-queue .works-top{padding:0}#re-root .works-head{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;height:auto;margin:0;padding:6px 11px;border:0;border-radius:0;background:none;box-shadow:none;text-align:left;font-weight:400}#re-root .works-head:hover{background:var(--raise)}
+.works-head:has(.bq-pic){padding-left:9px!important;min-height:48px!important}.works-head>svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--fg3);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.works-head[aria-expanded="true"]>svg{transform:rotate(180deg)}.works-head .bonus-amt{flex:none}
+.works-box .bq-pic{height:32px}.works-box .work-mark{width:36px;height:27px;border-radius:3px}.works-box .work-writing .work-mark{width:22px;height:28px}
+.works-box .empty .work-mark{background:transparent;box-shadow:none;border:1px dashed var(--line2)}.works-box .waiting{opacity:.55}.works-box .works-none{padding:8px 11px;font-size:11.5px;color:var(--dim)}
+#re-root .swap.to-y-culture{--k:var(--c-cul)}

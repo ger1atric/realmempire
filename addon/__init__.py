@@ -2589,7 +2589,8 @@ class EmpireWindow(QDialog):
             payload["spiedTechs"] = sorted(empire.get("spied") or {}) if empire.get("espionage") else []
             payload["spyTechMult"] = rules.SPY_TECH_MULT
             payload["effects"] = state.empire_effects(empire)
-            payload["cityInfo"] = [self._city_info(empire, world, c)
+            left = hud.queue_left(empire, world) if world else {}
+            payload["cityInfo"] = [self._city_info(empire, world, c, left.get(c["id"]))
                                    for c in empire["cities"]]
             # What each culture building makes now, for its tile's hover.
             payload["districtYields"] = hud.district_yields(empire, world) if world else {}
@@ -2598,6 +2599,10 @@ class EmpireWindow(QDialog):
                                    "renown": state.mission_renown(empire)}
             payload["unitInfo"] = self._unit_info(data, empire, world)
             payload["nextDone"] = next_done(empire, world)
+            # Cards until the tech being studied is learned (None while science goes to the Trial).
+            tech = hud.research(empire, world) or {}
+            current = empire["techs"].get("current")
+            payload["techLeft"] = tech.get("left") if current and tech.get("name") == rules.TECHS[current]["name"] else None
             payload["race"] = {
                 "target": rules.WONDER_VICTORY_COUNT,
                 "scienceVictory": bool(data.get("science_victory")),
@@ -2782,7 +2787,7 @@ class EmpireWindow(QDialog):
             out["half"].append("science")
         return out
 
-    def _city_info(self, empire, world, city):
+    def _city_info(self, empire, world, city, left=None):
         local = state.city_local_production(city, empire)
         mult = state.city_production_multiplier(city)
         reach = sorted(state.work_candidates(empire, world, city, include_taken=True)) if world else []
@@ -2814,6 +2819,7 @@ class EmpireWindow(QDialog):
             "locked": state.locked_tiles(city),
             "tileFocus": city.get("tile_focus"),
             "queueCosts": [state.queued_item_cost(empire, q) for q in city["queue"]],
+            "queueLeft": left or [],         # cards until each is done
             # Site rules differ by wonder. Keep them per city as well: every
             # owned city may build a wonder if it has a matching nearby tile.
             "wonderSites": ({iid: state.wonder_site_options(empire, world, city, iid)
@@ -3196,6 +3202,12 @@ class EmpireWindow(QDialog):
                 self._toast(state.unqueue_item(empire, city,
                                                int(cmd.get("index", -1)))[1])
                 state.reassign_worked(empire, world, city)
+        elif action == "queue_first":
+            city = self._city(empire, cmd.get("cityId"))
+            if city:
+                msg = state.queue_first(city, int(cmd.get("index", -1)))[1]
+                if msg:
+                    self._toast(msg)
         elif action == "purchase":
             city = self._city(empire, cmd.get("cityId"))
             if city:

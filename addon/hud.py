@@ -131,8 +131,9 @@ def _science_to_next(empire):
 FORECAST_HORIZON = 4000   # reviews the build forecast steps through before estimating the rest
 
 
-def _build_forecast(empire, world, effects):
-    """{city id: reviews until its current item is done (or None)}.
+def _build_forecast(empire, world, effects, whole=False):
+    """{city id: reviews until its current item is done (or None)}. `whole`
+    follows each city's list down instead: {(city id, place): reviews}.
 
     Plays the coming reviews the way the game pays them, on copies of the
     cities: each city's share of every review (Workshops, Machinery and
@@ -146,14 +147,20 @@ def _build_forecast(empire, world, effects):
     by_card = state.tiles_by_card(empire)
     need = {}
     for c in cities:
-        head = (c.get("queue") or [None])[0]
-        if head is not None and head["kind"] != "project":
-            cost = state.queued_item_cost(empire, head) or 0
-            need[c["id"]] = cost - head.get("progress", 0.0) - c.get("prod_stored", 0.0)
-            if by_card:
-                # Tiles pay whole points (state._whole): the fraction the city
-                # holds counts, and a point is paid once half of it is in.
-                need[c["id"]] -= (c.get("tile_carry") or {}).get("prod", 0.0) + 0.5
+        owed = -c.get("prod_stored", 0.0)
+        if by_card:
+            # Tiles pay whole points (state._whole): the fraction the city
+            # holds counts, and a point is paid once half of it is in.
+            owed -= (c.get("tile_carry") or {}).get("prod", 0.0) + 0.5
+        for place, item in enumerate(c.get("queue") or []):
+            if whole:
+                spec = state._table(item["kind"]).get(item["id"]) or {}
+                if spec.get("converts") or (spec.get("victory") and state.science_trial(empire)):
+                    break           # never finishes on production, so nothing behind it moves
+            elif place or item["kind"] == "project":
+                break
+            owed += (state.queued_item_cost(empire, item) or 0) - item.get("progress", 0.0)
+            need[(c["id"], place) if whole else c["id"]] = owed
     left = {cid: 0 for cid, n in need.items() if n <= 0}
     if not cities or len(left) == len(need):
         return left
@@ -236,20 +243,30 @@ def _build_forecast(empire, world, effects):
                 grew = True
         if grew:
             shares, tiles, local = refresh()
-        for cid, needed in need.items():
-            if cid not in left and got[cid] >= needed - 1e-9:
-                left[cid] = n
+        for k, needed in need.items():
+            if k not in left and got[k[0] if whole else k] >= needed - 1e-9:
+                left[k] = n
     if len(left) < len(need) and i >= plateau:
         # Far off: past QUARTER_PACE every review and every tile payout pays a
         # quarter, so finish with arithmetic (ignoring any further growth).
         mult = yields.review_multiplier(i, empire["baseline"], effects) * unit
         for k, c in enumerate(cities):
-            cid = c["id"]
             step = (prod_scale * mult * shares[0][k] * local[k]
                     + tiles[k]["prod"] * rules.QUARTER_SHARE / size)
-            if cid in need and cid not in left and step > 0:
-                left[cid] = n + int(math.ceil((need[cid] - got[cid]) / step - 1e-9))
+            for at, needed in need.items():
+                if at not in left and step > 0 and (at[0] if whole else at) == c["id"]:
+                    left[at] = n + int(math.ceil((needed - got[c["id"]]) / step - 1e-9))
     return left
+
+
+def queue_left(empire, world):
+    """{city id: [reviews until each thing on its list is done, None if it never is]}"""
+    if not any(c.get("queue") for c in empire.get("cities") or []):
+        return {}
+    forecast = _build_forecast(empire, world, state.review_effects(empire, world), whole=True)
+    return {c["id"]: [None if left is None else max(1, left) for left in
+                      (forecast.get((c["id"], i)) for i in range(len(c.get("queue") or [])))]
+            for c in empire["cities"]}
 
 
 def builds(empire, world):

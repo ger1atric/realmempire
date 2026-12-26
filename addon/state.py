@@ -3946,6 +3946,18 @@ def unqueue_item(empire, city, index):
     return True, texts.t("build.removed", item=name)
 
 
+def queue_first(city, index):
+    """Move something on the list to the front. What it was ahead of keeps its progress."""
+    queue = city.get("queue") or []
+    if not 0 <= index < len(queue):
+        return False, texts.t("build.not_queued")
+    entry = queue[index]
+    if is_conversion(entry["kind"], entry["id"]):
+        return False, ""            # turning production into something is always last
+    queue.insert(0, queue.pop(index))
+    return True, texts.t("build.moved_first", item=_display_name(entry["kind"], entry["id"]))
+
+
 def _table(kind):
     return {"building": rules.BUILDINGS, "unit": rules.UNITS,
             "wonder": rules.WONDERS, "project": rules.PROJECTS}[kind]
@@ -5486,7 +5498,7 @@ def mint_status(empire, effects=None):
     culture = min(left, empire["resources"].get("culture", 0.0), room / rate)
     culture = math.floor(culture)
     return {"perDay": round(per_day), "left": round(left), "culture": int(culture),
-            "gold": int(culture * rate), "full": room < rate}
+            "gold": int(culture * rate), "full": room < rate, "rate": rate}
 
 
 def mint_gold(empire):
