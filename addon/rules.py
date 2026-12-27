@@ -217,6 +217,7 @@ RENOWN_TARGET_MULT_0564 = 1.06     # 0.56.15: Art +6 renown (was +4); was 1.00 (
 # multiplier for every length gave Frontier 54-62% of the 7- and 14-day games.
 RENOWN_TARGET_MULT_064 = ((7, 1.3), (10, 1.22), (14, 1.065))
 FRONTIER_TARGET_MULT_064 = ((7, 1.12), (10, 0.895), (14, 1.115))
+FRONTIER_TARGET_MULT_068 = 1.06      # 0.68: Country doctors (was MC 39/31/30 without it)
 MISSION_SCIENCE_BASE_064 = 720
 # What a conversion project makes per point of production in prod_par games.
 # Doubling the old rates with the unit made Trade goods 3 gold a point: an
@@ -289,7 +290,20 @@ RESOURCES = {
     "pearls": {"terrain": ("coast",),              "gold": 2, "added": True},
     # A pool in open desert: a few to a map, never two close together.
     "oasis":  {"terrain": ("desert",),             "food": 3, "added": True, "placed": True},
+    # 0.68+ maps (trial_unlocks): two in reach of every start, a few more elsewhere
+    # (mapgen._place_foxglove). Science in single points (state.science_unit doubles it).
+    "foxglove": {"terrain": ("grassland", "plains", "forest", "hills", "highland"),
+                 "science": 0.5, "added": True, "placed": True},
 }
+FOXGLOVE_SPREAD_BASE = 10        # Foxglove tiles on any map, so small ones have plenty...
+FOXGLOVE_SPREAD_PER = 130        # ...and one more for this many land tiles, anywhere
+FOXGLOVE_SPREAD_GAP = 4          # ...at least this far apart
+# The practice game's map, and the one online game switched over early, place them by these:
+FOXGLOVE_NEAR = 2                # this many within FOXGLOVE_REACH tiles of every start
+FOXGLOVE_REACH = 3
+FOXGLOVE_LAND_PER = 70           # and one more for this many land tiles, away from the starts
+FOXGLOVE_FEW_PER = 150           # ...or this many, in a game whose map was thinned (server FOXGLOVE_FEW)
+FOXGLOVE_GAP = 5
 # How 0.59+ maps mix them in: a resource tile that could hold a new one becomes
 # one with MIX_SWAP; land that never had resources (desert, tundra, highland)
 # gets them with MIX_NEW; and MIX_DROP of the others go, so a map has about as
@@ -406,6 +420,13 @@ BUILDINGS = {
         "victories": ("renown",),
         "placement": {"adjacent_all": ({"city": True},)},
         "effect": {"writing_slots": 1, "art_slots": 1},
+    },
+    # 0.68+ games (trial_unlocks): Phase I's Renown pick. One per empire, two after Phase II.
+    "healing_temple": {
+        "name": "Healing temple", "cost": 60, "tech": None,
+        "victories": ("renown",),
+        "placement": {"adjacent_all": ({"city": True},)},
+        "effect": {},
     },
     "museum": {
         "name": "Museum", "cost": 120, "tech": "philosophy", "repeatable": True,
@@ -1473,7 +1494,12 @@ IMPROVEMENTS = {
     # 0.56.4: Wind Power's improvement, for the highlands nothing else improved.
     # 0.64+ games (new_lands): the one thing a Builder can make at sea.
     "fishing": {"name": "Fishing Boats", "tech": "sailing", "terrain": ("coast",), "food": 2},
-    "wind_farm": {"name": "Wind Farm", "tech": "wind_power", "terrain": ("highland",), "prod": 7},
+    # At sea (new_lands) it pays less: there is far more shallow water than highland.
+    # 0.68+ games, once Phase I of the trial unlocks it: over anything on a Foxglove tile.
+    "apothecary": {"name": "Apothecary", "resource": "foxglove", "science": 1.0,
+                   "terrain": ("grassland", "plains", "forest", "hills", "highland")},
+    "wind_farm": {"name": "Wind Farm", "tech": "wind_power", "terrain": ("highland", "coast"), "prod": 7,
+                  "sea": {"prod": 4}},
 }
 # Hydraulics (improvement_upgrades games): a Builder can spend a charge to
 # upgrade one of these on your land. The tile keeps its improvement (so it
@@ -1496,9 +1522,11 @@ GATED_TECHS = {"hydraulics": "improvement_upgrades", "pageantry": "city_projects
 GATED_WONDERS = {"hanging_gardens": "prod_par", "sydney_opera_house": "works", "pentagon": "spy_missions"}
 # Buildings that exist only in games with this flag, and ones those games drop.
 GATED_BUILDINGS = {"archive": "works", "museum": "works", "opera_house": "works",
-                   "intel_bureau": "spy_missions"}
+                   "intel_bureau": "spy_missions", "healing_temple": "trial_unlocks"}
 RETIRED_BUILDINGS = {"hall_of_records": "works"}
-GATED_IMPROVEMENTS = {"national_park": "works", "fishing": "new_lands"}
+GATED_IMPROVEMENTS = {"national_park": "works", "fishing": "new_lands", "apothecary": "trial_unlocks"}
+# What Phase I of the trial unlocks (0.68+): {item: the pick it comes with}.
+TRIAL_UNLOCKS = {"apothecary": "science", "healing_temple": "renown"}
 # Two chops returned 40 against a Builder costing 50, so chopping was a loss
 # unless you had Mining. At 35 it is a real alternative to improving the tile.
 # 0.53.1: 80 (40 in prod_par games, 45 with Mining). 22 was less than a city
@@ -1682,6 +1710,9 @@ NATURAL_WONDERS = {
     "eye_of_sahara":   {"name": "Eye of the Sahara", "terrain": ("desert", "savanna", "plains"), "ground": "desert",
                         "size": 4, "added": True, "large": True, "tile": {"gold": 2}},
 }
+# 0.64+ games: sheer rock, ice and deep water no unit can cross (mapgen.barriers).
+WONDER_WALLS = frozenset(("mount_remembrance", "lodestone_crag", "crystal_caverns", "uluru", "mount_fuji", "aurora_fields",
+                          "perito_moreno", "crater_lake", "grand_canyon", "thundering_rapids"))
 # 0.64+ games: wonders that show better with more room, and what each of their
 # tiles pays there. More tiles, so each pays less: about the same in all.
 WONDER_ROOM = {
@@ -1922,6 +1953,20 @@ SPY_TRAIL_CAP = 80            # tiles of a Spy's route kept for the check
 # sets the Trial back).
 TRIAL_PHASES = 3
 TRIAL_PHASE_REWARDS = {2: ("citizen", 1), 3: ("gold", 75)}
+# 0.68+ games (trial_unlocks): Phase I opens early, and finishing it unlocks one
+# thing you pick. Phase II needs that put to use and makes it stronger. Phase III
+# needs the last tech and a Foxglove tile, and wins the game.
+TRIAL_OPEN_TECH = "writing"
+TRIAL_PHASE_COST = (60, 125, 550)      # science for each phase, in single points
+TRIAL_PICKS = ("science", "renown", "frontier")
+TRIAL_NEEDS = {"science": 2, "renown": 5, "frontier": 2}   # Apothecaries, citizens in the temple's city, new cities
+TRIAL_RESOURCE = "foxglove"
+STATION_SCIENCE = 0.5            # single points, on tiles beside an Apothecary after Phase II
+TEMPLE_PEOPLE = 2                # a Healing temple earns 1 renown a payout for this many citizens
+TEMPLE_WINGS = 2                 # and this much more after Phase II
+DOCTOR_TILES = 4                 # empty tiles a new city claims with Country doctors (2 without)
+DOCTOR_POP = 3                   # citizens it starts with after Phase II
+SIM_TRIAL_UNLOCKS = 1            # tools/race_sim plays 0.68 games (0 for the trial before)
 SPY_OBSERVATORY_DISCOUNT = 0.30   # off a Covert Operation run from a city with an Observatory
 # Against a Renown leader the operation silences their culture buildings instead:
 # renown earned during the day it lands is cancelled. A Renown player finishes
@@ -2252,11 +2297,11 @@ def frontier_target(land_tiles, players, target_days=TARGET_GAME_DAYS):
 
 
 def game_targets(land_tiles, players, target_days=TARGET_GAME_DAYS, works=True, wheel=True, paced=True,
-                 level_pace=1.0, lands=False):
+                 level_pace=1.0, lands=False, trial=False):
     """Renown and Frontier targets for a new game. The add-on sends these to the
     server when it creates a game; the sandbox and the simulators use the same.
     `paced`: 0.55.4+ games, where longer games are won later (length_pace), and
-    games against Easy computer players later still (level_pace). `lands`: 0.64+ games."""
+    games against Easy computer players later still (level_pace). `lands`: 0.64+ games. `trial`: 0.68+ games."""
     pace = length_pace(target_days) * level_pace if paced else 1.0
     # Renown is a round number (to the nearest 100): 800, 1200, 1800 for 7, 10, 14 days
     # before 0.48; RENOWN_TARGET_MULT_048 and RENOWN_TARGET_TILT_048 raise it, more
@@ -2270,6 +2315,8 @@ def game_targets(land_tiles, players, target_days=TARGET_GAME_DAYS, works=True, 
         renown *= by_length(RENOWN_TARGET_MULT_064, target_days) if lands else RENOWN_TARGET_MULT_0564
     land_mult = ((FRONTIER_TARGET_MULT_051 if wheel else 1.0) * pace ** LENGTH_PACE_FRONTIER_EXP
                  * ((by_length(FRONTIER_TARGET_MULT_064, target_days) if lands else FRONTIER_TARGET_MULT_0564) if paced else 1.0))
+    if trial:
+        land_mult *= FRONTIER_TARGET_MULT_068
     return {"renown": int(max(100, 100 * round(renown / 100.0))),
             # And land to the nearest 5: 95, 110, 125 before 0.48; FRONTIER_TARGET_TILT_048
             # (below 0) eases the longer games and leaves 7 days alone.
@@ -2361,12 +2408,18 @@ YIELD_VARIANTS = {
 }
 
 
+def improvement_at(improvement, terrain):
+    """An improvement's rules on this terrain: a Wind Farm pays less at sea."""
+    spec = IMPROVEMENTS.get(improvement or "")
+    return dict(spec, **spec["sea"]) if spec and spec.get("sea") and terrain == "coast" else spec
+
+
 def tile_yields(terrain, resource=None, improvement=None, variant=None):
     """Yields for a map tile, including any bonus resource and improvement,
     and the tile's own twist on its terrain (`yield_var`) where it has one."""
     base = TERRAIN[terrain]
     out = {"food": base["food"], "prod": base["prod"], "gold": base["gold"]}
-    for extra in (RESOURCES.get(resource or ""), IMPROVEMENTS.get(improvement or ""), variant):
+    for extra in (RESOURCES.get(resource or ""), improvement_at(improvement, terrain), variant):
         for k in ("food", "prod", "gold"):
             out[k] += (extra or {}).get(k, 0)
     for k in out:

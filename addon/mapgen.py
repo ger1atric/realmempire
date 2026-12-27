@@ -15,6 +15,7 @@ except ImportError:
 
 import heapq
 import math
+import functools
 import random
 
 
@@ -51,10 +52,14 @@ P_GRASSLAND = 0.34   # of remaining land, next wettest
 NEIGHBORS = ((1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1))
 
 
+# Asked for millions of times a simulated game, always about the same few
+# thousand tiles.
+@functools.lru_cache(maxsize=65536)
 def key(q, r):
     return f"{q},{r}"
 
 
+@functools.lru_cache(maxsize=65536)
 def unkey(k):
     q, r = k.split(",")
     return int(q), int(r)
@@ -62,6 +67,12 @@ def unkey(k):
 
 def neighbors(q, r):
     return [(q + dq, r + dr) for dq, dr in NEIGHBORS]
+
+
+@functools.lru_cache(maxsize=65536)
+def neighbor_keys(k):
+    """The keys of the six tiles around tile k."""
+    return tuple(key(*n) for n in neighbors(*unkey(k)))
 
 
 def distance(a, b):
@@ -112,7 +123,7 @@ class _Noise:
 def generate(seed, width=DEFAULT_W, height=DEFAULT_H, players=2, expanded_biomes=False,
              varied_terrain=False, resource_rarity=False, volcanoes=False, border_rivers=False,
              more_wonders=False, more_resources=False, wonder_land=False, new_lands=False,
-             wonder_ground=False):
+             wonder_ground=False, foxglove=False):
     """Build a map from its seed. Every flag must match how the game was made:
     changing what a seed produces would reshape matches already in progress.
 
@@ -131,6 +142,7 @@ def generate(seed, width=DEFAULT_W, height=DEFAULT_H, players=2, expanded_biomes
     by rules.WONDER_LAND (state.wonder_land_bonus).
     wonder_ground (0.66+ games): natural wonders stand in land like the real
     place's (rules.WONDER_GROUND), and a river runs through the Grand Canyon.
+    foxglove (0.68+ games): Foxglove tiles, spread anywhere; "near" puts two of them by every start (_place_foxglove).
     new_lands (0.64+ games): seas, gulfs and islands anywhere on the map, bending
     ranges with passes, forest on their windy side and desert behind (see NEW LANDS).
     """
@@ -242,7 +254,60 @@ def generate(seed, width=DEFAULT_W, height=DEFAULT_H, players=2, expanded_biomes
         place_volcanoes(world, players, int(volcanoes))
     if new_lands:
         _set_floods(world)
+    if foxglove:
+        _place_foxglove(world, random.Random(seed + 2971215073), foxglove in ("near", "few"),
+                        rules.FOXGLOVE_FEW_PER if foxglove == "few" else rules.FOXGLOVE_LAND_PER)
     return world
+
+
+def _place_foxglove(world, rng, near_starts=False, land_per=rules.FOXGLOVE_LAND_PER):
+    """0.68+ maps: Foxglove tiles well apart, wherever they fall, so some players
+    have to go and find theirs. `near_starts`: FOXGLOVE_NEAR in reach of every
+    start first, the same for everyone, then one more for every `land_per` land tiles
+    (a bigger number leaves out the last of them and moves none). Placed last, from its own
+    stream, so the rest of the map is as it would be without them."""
+    tiles, starts = world["tiles"], [tuple(s) for s in world["starts"]]
+    spec = rules.RESOURCES["foxglove"]
+    order = sorted(tiles)
+    rng.shuffle(order)
+    taken = set()
+
+    def fits(k, plain=True):
+        t = tiles[k]
+        return (k not in taken and t["terrain"] in spec["terrain"] and not t["natural_wonder"]
+                and not t.get("volcano") and not t.get("village") and not t.get("pass")
+                and tuple(unkey(k)) not in starts and not (plain and t["resource"]))
+
+    def put(k):
+        tiles[k]["resource"] = "foxglove"
+        taken.add(k)
+
+    for s in starts if near_starts else ():
+        have = 0
+        for reach, plain in ((rules.FOXGLOVE_REACH, True), (rules.FOXGLOVE_REACH, False),
+                             (rules.FOXGLOVE_REACH + 1, True), (rules.FOXGLOVE_REACH + 2, False)):
+            near = [k for k in order if have < rules.FOXGLOVE_NEAR
+                    and 1 < distance(unkey(k), s) <= reach and fits(k, plain)]
+            for k in near:
+                if have >= rules.FOXGLOVE_NEAR:
+                    break
+                # Two tiles apart where there is room, so each can have its own Apothecary land.
+                if plain and any(distance(unkey(k), unkey(o)) < 2 for o in taken):
+                    continue
+                put(k)
+                have += 1
+    land = sum(1 for t in tiles.values() if rules.is_land(t["terrain"]))
+    more = (round(land / float(land_per)) if near_starts
+            else rules.FOXGLOVE_SPREAD_BASE + round(land / float(rules.FOXGLOVE_SPREAD_PER)))
+    clear, gap = (rules.FOXGLOVE_REACH + 1, rules.FOXGLOVE_GAP) if near_starts else (0, rules.FOXGLOVE_SPREAD_GAP)
+    for k in order:
+        if more <= 0:
+            break
+        if (fits(k) and all(distance(unkey(k), s) > clear for s in starts)
+                and all(distance(unkey(k), unkey(o)) >= gap for o in taken)):
+            put(k)
+            more -= 1
+    world["foxglove"] = sorted(taken)
 
 
 def _pct(sorted_vals, fraction):
@@ -486,8 +551,13 @@ def _dig_lakes(tiles, rng, land_per_lake=LAKE_LAND_PER_LAKE):
     def far_from(points, q, r, d):
         return all(distance((q, r), p) >= d for p in points)
 
+    def near_sea(d):
+        """Every place closer than d to the sea."""
+        steps = [(q, r) for q in range(1 - d, d) for r in range(1 - d, d) if distance((0, 0), (q, r)) < d]
+        return {(q + a, r + b) for q, r in sea for a, b in steps}
+    shore, beside = near_sea(LAKE_FROM_SEA), near_sea(2)
     options = [t for t in land if t["elev"] <= lowland and t["terrain"] not in ("mountain", "hills")
-               and far_from(sea, t["q"], t["r"], LAKE_FROM_SEA)]
+               and (t["q"], t["r"]) not in shore]
     rng.shuffle(options)
     want = max(2, len(land) // land_per_lake)
     centres, dug = [], set()
@@ -513,7 +583,7 @@ def _dig_lakes(tiles, rng, land_per_lake=LAKE_LAND_PER_LAKE):
                         continue
                     t = tiles.get(key(nq, nr))
                     if (t is None or not rules.is_land(t["terrain"]) or t["terrain"] == "mountain"
-                            or not far_from(sea, nq, nr, 2) or touches_other(nq, nr)):
+                            or (nq, nr) in beside or touches_other(nq, nr)):
                         continue
                     touching = sum((nq + a, nr + b) in inside for a, b in NEIGHBORS)
                     edge[(nq, nr)] = touching + rng.random() * LAKE_ROUGHNESS
@@ -1555,6 +1625,69 @@ def _join_starts(tiles, starts):
             if tiles[k]["terrain"] == "ocean":
                 tiles[k]["terrain"] = "coast"
             k = back[k]
+
+
+CLIFFS = ("hills", "highland")     # ground that meets the sea as a cliff
+WATER = ("coast", "ocean")
+_barriers = []
+
+
+def barriers(world):
+    """(cliffs, walls) on 0.64+ maps: high tiles by the water, where no unit can board or
+    land, and the natural wonders none can cross. Never cuts anything off: a cliff opens
+    where a land has no low shore on that water, and a wonder where it would split its land."""
+    if not world.get("new_lands"):
+        return _NO_BARRIERS
+    tiles = world["tiles"]
+    for held, out in _barriers:
+        if held is tiles:
+            return out
+    out = _find_barriers(tiles)
+    _barriers.insert(0, (tiles, out))
+    del _barriers[4:]
+    return out
+
+
+_NO_BARRIERS = (frozenset(), frozenset())
+
+
+def _find_barriers(tiles):
+    near = {k: [n for n in (key(*p) for p in neighbors(t["q"], t["r"])) if n in tiles] for k, t in tiles.items()}
+
+    def spread(start, inside):
+        seen, todo = {start}, [start]
+        while todo:
+            for n in near[todo.pop()]:
+                if n in inside and n not in seen:
+                    seen.add(n)
+                    todo.append(n)
+        return seen
+    land = {k for k, t in tiles.items() if t["terrain"] not in WATER}
+    sites = {}
+    for k in sorted(land):
+        if tiles[k].get("natural_wonder") in rules.WONDER_WALLS:
+            sites.setdefault(tiles[k]["natural_wonder"], set()).add(k)
+    walls = set()
+    for wid in sorted(sites):
+        rest = spread(min(sites[wid]), land) - sites[wid]
+        if rest and len(spread(min(rest), rest)) == len(rest):
+            land -= sites[wid]
+            walls |= sites[wid]
+    lands, shallows = {}, {}
+    for group, ids in ((land, lands), ({k for k, t in tiles.items() if t["terrain"] == "coast"}, shallows)):
+        for k in sorted(group):
+            if k not in ids:
+                for m in spread(k, group):
+                    ids[m] = k
+    low, high = set(), {}
+    for k in land:
+        for n in near[k]:
+            if n in shallows:
+                if tiles[k]["terrain"] in CLIFFS:
+                    high.setdefault(k, set()).add((lands[k], shallows[n]))
+                else:
+                    low.add((lands[k], shallows[n]))
+    return frozenset(k for k, pairs in high.items() if pairs <= low), frozenset(walls)
 
 
 def _set_floods(world):

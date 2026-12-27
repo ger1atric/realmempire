@@ -6,26 +6,29 @@ queue. Yields are normalized to your own review baseline, so the size of your
 collection doesn't decide the winner.
 """
 
+import datetime
 import json
 import os
+import pickle
 import time
 import uuid
 
 from aqt import gui_hooks, mw
 from aqt.qt import *
-from aqt.utils import showInfo, showWarning, tooltip
+from aqt.utils import showInfo, showWarning, tooltip, openLink
 from aqt.webview import AnkiWebView
 
 # The debug tools live in devtools.py, not debug.py: `from aqt.qt import *`
 # above also defines a debug() function, and `from . import debug` resolves
 # to that existing name instead of importing the module.
-from . import advisor, collection_stats, devtools, feedback, hud, lesson, look, mapgen, net, readout, rules, state, texts, yields
+from . import advisor, collection_stats, devtools, feedback, hud, lesson, look, mapgen, net, readout, rules, state, texts, updates, yields
 
 ADDON_DIR = os.path.dirname(__file__)
 SAVE_NAME = "realm_empires_save.json"
 
 _sync_manager = None
 _open_window = None
+WINDOW_KEY = "realmEmpiresGeometry"     # in Anki's profile; Anki's "Reset Window Sizes" clears it
 
 
 # ---------------------------------------------------------------------------
@@ -86,7 +89,7 @@ def debug_env():
         reset_worlds()
 
     return {
-        "get_world": get_world, "begin_empire": begin_empire, "log": log,
+        "get_world": get_world, "begin_empire": begin_empire, "log": log, "texts": texts,
         "track_session": _track_session, "check_eurekas": _check_eurekas,
         "blank_save": blank_save, "reset_world_cache": reset_world_cache,
         "baseline": baseline, "streak": streak,
@@ -96,6 +99,33 @@ def debug_env():
         "fresh_claims": fresh_claims,
         "record_released": record_released,
     }
+
+
+def chosen_language():
+    """The language picked in the game, or "auto" for Anki's own."""
+    code = get_config().get("language") or "auto"
+    return code if code in texts.LANGS else "auto"
+
+
+def apply_language():
+    """Speak the chosen language everywhere. True if that changed anything."""
+    code = chosen_language()
+    if code == "auto":
+        try:
+            import anki.lang
+            code = texts.match(anki.lang.current_lang)
+        except Exception:
+            code = "en"
+    return texts.use(code)
+
+
+def set_language(code):
+    """Save a language picked in the game and show it straight away."""
+    config = dict(get_config())
+    config["language"] = code if code in texts.LANGS else "auto"
+    mw.addonManager.writeConfig(__name__, config)
+    apply_language()
+    push_hud()
 
 
 def server_url():
@@ -132,6 +162,7 @@ def blank_save():
         # number of 24-hour periods since the server started the match.
         "server_day_key": None,
         "tutorial_seen": False,
+        "news_seen": None,      # the newest version whose What's new page was shown (updates.py)
         # Reviews are scored from the revlog, not from the answer hook, so that
         # studying on a phone or on AnkiWeb counts once it syncs.
         "game_start_ms": 0,
@@ -189,6 +220,9 @@ def blank_save():
         "rules_052": False,             # 0.52+ Counterintelligence and Music Theory techs; wonders cost a round 5
         "half_past_day": False,         # food, gold and science halve past your usual day too (every game from 0.54.2)
         "paced_lengths": False,         # 0.55.4+ medium and long games are won later (rules.length_pace)
+        "foxglove_few": False,           # a running game whose Foxglove was thinned out (server FOXGLOVE_FEW)
+        "foxglove_spread": False,        # 0.68+: Foxglove falls anywhere; without it, two by every start (mapgen._place_foxglove)
+        "trial_unlocks": False,          # 0.68+: the Trial opens early and its phases unlock things (state.trial_unlocks)
         "double_science": False,         # 0.66+: every science amount and price is doubled (state.science_unit)
         "cheap_works": False,            # 0.63+: Angkor Wat makes Works cheaper (it paid for your streak)
         "science_rework": False,         # 0.56.24+: science buildings make 25% more, the Trial costs 25% more
@@ -285,9 +319,14 @@ def reset_worlds():
     _world_cache.clear()
 
 
+_held = None        # (save, map) while one state is put together: nothing changes in between
+
+
 def get_world(data=None):
     """Rebuild the map from its seed, then re-apply persisted tile changes."""
     data = data or save_data()
+    if _held is not None and _held[0] is data:
+        return _held[1]
     seed = data.get("seed")
     if seed is None:
         return None
@@ -302,7 +341,9 @@ def get_world(data=None):
     nature = bool(data.get("wonder_land"))
     lands = bool(data.get("new_lands"))
     ground = bool(data.get("wonder_ground"))
-    key = (seed, size, expanded, varied, rarity, volcanoes, borders, more, stock, nature, lands, ground, bool(data.get("sandbox")))
+    glove = data.get("trial_unlocks") and (
+        True if data.get("foxglove_spread") else "few" if data.get("foxglove_few") else "near") or False
+    key = (seed, size, expanded, varied, rarity, volcanoes, borders, more, stock, nature, lands, ground, glove, bool(data.get("sandbox")))
     world = _world_cache.get(key)
     if world is None:
         if len(_world_cache) >= 3:
@@ -313,7 +354,8 @@ def get_world(data=None):
                                                     resource_rarity=rarity, volcanoes=volcanoes,
                                                     border_rivers=borders, more_wonders=more,
                                                     more_resources=stock, wonder_land=nature,
-                                                    new_lands=lands, wonder_ground=ground)
+                                                    new_lands=lands, wonder_ground=ground,
+                                                    foxglove=glove)
     for qr, delta in (data.get("world_deltas") or {}).items():
         tile = world["tiles"].get(qr)
         if tile:
@@ -488,6 +530,35 @@ def victory_targets(data):
     frontier = rules.PROVINCES_TO_WIN if data.get("province_frontier") else data.get("win_tiles")
     return {first: 1 if first == "science" else rules.WONDER_VICTORY_COUNT,
             "renown": data.get("win_culture"), "frontier": frontier}
+
+
+def trial_view(empire):
+    """0.68+ games: the trial's three phases for the strip on the tech tree."""
+    if not state.trial_unlocks(empire):
+        return {}
+    done, entry = state.trial_done(empire), state.trial_entry(empire)
+    phases = []
+    for n in range(1, rules.TRIAL_PHASES + 1):
+        now = n == done + 1
+        phases.append({
+            "cost": round(state.trial_phase_cost(empire, n)),
+            "progress": round(float((empire.get("trial") or {}).get("progress") or 0.0)) if now else 0,
+            "day": (empire.get("trial_days") or {}).get(str(n)),
+            "need": state.trial_need(empire) if now else state.trial_need(empire, n) if n == rules.TRIAL_PHASES else [],
+        })
+    return {"unlocks": True, "done": rules.TRIAL_PHASES if empire.get("mission_complete") else done,
+            "pick": state.trial_pick(empire) or "", "open": entry is not None, "phases": phases}
+
+
+def trial_display(empire, given):
+    """0.68+ games: Foxglove and the Apothecary at the science they pay here."""
+    unit = state.science_unit(empire)
+    res, imps = dict(given["resources"]), dict(given["improvements"])
+    glove, shop = res[rules.TRIAL_RESOURCE], imps["apothecary"]
+    res[rules.TRIAL_RESOURCE] = dict(glove, science=_whole_num(glove["science"] * unit))
+    imps["apothecary"] = dict(shop, science=_whole_num(shop["science"] * unit))
+    return {"resources": res, "improvements": imps, "stationScience": _whole_num(rules.STATION_SCIENCE * unit),
+            "trialOpenTech": rules.TRIAL_OPEN_TECH}
 
 
 def _whole_num(x):
@@ -838,12 +909,12 @@ def finish_game(data, winner_uid, reason):
     data["win_reason"] = reason
     data.pop("results_seen", None)       # the review readout announces it until you look
     rows = standings(data)
-    name = next((r["name"] for r in rows if r["uid"] == winner_uid), "Someone")
+    name = next((r["name"] for r in rows if r["uid"] == winner_uid), texts.x("Someone"))
     if reason in WIN_LINES:
         n = rules.WONDER_VICTORY_COUNT if reason == "wonders" else data.get("win_tiles")
         key = ("game.won_frontier_provinces"
                if reason == "frontier" and data.get("province_frontier") else "game.won_" + reason)
-        log(data, texts.t(key, player=name, count=n))
+        log(data, texts.t(key, player=name, count=n, trial=state.trial_name(data.get("empire"))))
     else:
         log(data, texts.t("game.won_time", player=name))
     remember_game(data)
@@ -879,6 +950,8 @@ def check_victory(data):
     rows = standings(data)
     rows.sort(key=lambda r: not r["you"])
     for r in rows:
+        if data.get("practice") and not r["you"]:
+            continue                    # a practice game is yours to finish
         for kind in victory_targets(data):
             if (r.get("victories") or {}).get(kind, 0) >= 1.0 - 1e-9:
                 finish_game(data, r["uid"], kind)
@@ -1190,7 +1263,14 @@ def advisor_view(data, empire, world):
             and data.get("advisor_day1", True)):
         rows = advisor.first_day(empire)
         out["day1"] = rows if not all(r["done"] for r in rows) else None
-    if out.get("day1"):
+    if data.get("practice") and out["mode"] == "full":
+        # A whole game, walked through: the goal you're on, and always one next move.
+        # A warning is one of the moves, so it never hides the rest.
+        out["goal"] = advisor.goal(data, empire, world, standings(data), victory_targets(data))
+        first = [m for m in out["warn"] if m["kind"] == "upkeep"]
+        out["moves"] = advisor.practice_pick(data, empire, first + out["moves"] + [m for m in out["warn"] if m not in first])
+        out["warn"] = []
+    elif out.get("day1"):
         out["hints"], out["moves"] = out["moves"], []       # the list is enough for a first day
     elif out["warn"]:
         out["moves"] = []                                   # one thing at a time
@@ -1264,6 +1344,13 @@ def settle_discoveries(data, world):
     empire = data.get("empire")
     if not empire or world is None:
         return []
+    if data.get("sandbox"):
+        _spy_arrivals(data)
+        if data.get("pending_spies"):
+            results = devtools.spy_results(data, world)
+            _settle_spies(data, empire, results)
+            if data.get("practice") and any(r.get("ok") or r.get("reason") in ("caught", "empty") for r in results):
+                data.setdefault("practice_goals", {"past": []})["spied"] = True
     msgs = state.discover_natural_wonders(empire, world)
     arrivals = empire.pop("village_arrivals", None) or []
     if not arrivals:
@@ -1483,7 +1570,7 @@ def leave_game(data):
 def clear_game(data):
     """Back to a save with no game in it, keeping who you are."""
     remember_game(data)                  # one that ended before the home page listed them
-    keep = {k: data.get(k) for k in ("uid", "name", "tutorial_seen", "advisor_mode", "practice_game", "history")}
+    keep = {k: data.get(k) for k in ("uid", "name", "tutorial_seen", "news_seen", "advisor_mode", "practice_game", "history")}
     data.clear()
     data.update(blank_save())
     data.update({k: v for k, v in keep.items() if v is not None})
@@ -1503,7 +1590,7 @@ def standings(data):
             continue
         cities = p.get("cities") or []
         rows[p["uid"]] = {
-            "uid": p["uid"], "name": p.get("name") or "Player",
+            "uid": p["uid"], "name": p.get("name") or texts.x("Player"),
             "country": state.countries.country_from_cities(cities),
             "score": int(p.get("score") or 0), "cities": len(cities),
             "pop": sum(int(c.get("pop") or 0) for c in cities), "techs": p.get("techs"),
@@ -1542,7 +1629,7 @@ def standings(data):
         provinces = (state.frontier_provinces(empire, world, rival_info(data))
                      if world and data.get("province_frontier") else [])
         rows[me] = {
-            "uid": me, "name": data.get("name") or empire.get("name") or "You",
+            "uid": me, "name": data.get("name") or empire.get("name") or texts.x("You"),
             "country": empire.get("country") or state.countries.country_from_cities(empire.get("cities")),
             "score": empire["score"], "cities": len(empire.get("cities", [])),
             "pop": sum(c["pop"] for c in empire.get("cities", [])),
@@ -1608,8 +1695,8 @@ def new_game_targets(players, days, map_w, map_h):
     size. Terrain is split by percentile, so every seed has the same amount of land.
     """
     land = state.total_land(mapgen.generate(1, map_w, map_h, players=players))
-    lands = tuple(int(n) for n in net.VERSION.split(".")[:3]) >= (0, 64, 0)     # as server.new_lands_game
-    return rules.game_targets(land, players, days, lands=lands)
+    version = tuple(int(n) for n in net.VERSION.split(".")[:3])
+    return rules.game_targets(land, players, days, lands=version >= (0, 64, 0), trial=version >= (0, 68, 0))     # as server.new_lands_game
 
 
 def begin_empire(data, baseline, name):
@@ -1656,6 +1743,7 @@ def begin_empire(data, baseline, name):
     empire["science_rework"] = bool(data.get("science_rework"))
     empire["cheap_works"] = bool(data.get("cheap_works"))
     empire["double_science"] = bool(data.get("double_science"))
+    empire["trial_unlocks"] = bool(data.get("trial_unlocks"))
     empire["new_lands"] = bool(data.get("new_lands"))
     empire["level_pace"] = float(data.get("level_pace") or 1.0)
     empire["spy_missions"] = bool(data.get("spy_missions"))
@@ -1759,7 +1847,7 @@ def on_sync_update(payload):
         data["released_tiles"] = [k for k in data.get("released_tiles") or [] if k not in done]
     for field in ("win_culture", "win_tiles", "wonder_sites", "host", "science_victory",
                   "unique_wonders", "spatial_buildings", "expanded_biomes",
-                  "varied_terrain", "resource_rarity", "border_rivers", "more_wonders", "more_resources", "wonder_land", "new_lands", "wonder_ground",
+                  "varied_terrain", "resource_rarity", "border_rivers", "more_wonders", "more_resources", "wonder_land", "new_lands", "wonder_ground", "foxglove_spread",
                   "sustainable_frontier"):
         if payload.get(field):
             data[field] = payload[field]
@@ -1823,6 +1911,10 @@ def on_sync_update(payload):
         data["cheap_works"] = bool(payload["cheap_works"])
     if "double_science" in payload:
         data["double_science"] = bool(payload["double_science"])
+    if "trial_unlocks" in payload:
+        data["trial_unlocks"] = bool(payload["trial_unlocks"])
+    if "foxglove_few" in payload:
+        data["foxglove_few"] = bool(payload["foxglove_few"])
     if payload.get("level_pace"):
         data["level_pace"] = float(payload["level_pace"])
     if "spy_missions" in payload:
@@ -1886,6 +1978,8 @@ def on_sync_update(payload):
         empire["dear_techs"] = True
     if empire and data.get("trial_phases"):
         empire["trial_phases"] = True
+    if empire and data.get("trial_unlocks"):
+        empire["trial_unlocks"] = True
     if empire and data.get("pillage"):
         empire["pillage"] = True
     if empire and data.get("works"):
@@ -1945,7 +2039,7 @@ def on_sync_update(payload):
         if status == "active":
             game_went_live(data)
         data["status"] = status
-        log(data, texts.t("game.status", status=status))
+        log(data, texts.t("game.status", status=texts.x(status)))
     rolled = bool(maybe_rollover(data))
     data["target_days"] = payload.get("target_days", data.get("target_days"))
     # Adopt the game's map size if this save doesn't have it yet.
@@ -1980,7 +2074,7 @@ def _rival_trial_notes(data, was_phase):
     """0.46+: rivals who started the Trial or entered a new phase since the
     last sync. Logged here; returned for the review screen or a toast."""
     out = []
-    item = rules.PROJECTS[rules.SCIENCE_PROJECT]["name"]
+    item = state.trial_name(data.get("empire"))
     for p in data.get("rivals") or []:
         if p["uid"] == data.get("uid") or p["uid"] not in was_phase:
             continue                     # someone new to us: nothing to compare with
@@ -1990,6 +2084,8 @@ def _rival_trial_notes(data, was_phase):
             continue
         name = p.get("name") or "A rival"
         msg = (texts.t("rival.trial_started", player=name, item=item) if phase == 1 else
+               texts.t("rival.trial_done", player=name, item=item,
+                       phase=state.PHASE_NUMERALS.get(phase - 1, phase - 1)) if data.get("trial_unlocks") else
                texts.t("rival.trial_phase", player=name, item=item,
                        phase=state.PHASE_NUMERALS.get(phase, phase)))
         log(data, msg)
@@ -2007,7 +2103,7 @@ def _settle_tile_requests(data, empire, results):
         state.refund_claim(empire, info)
         (data.get("world_deltas") or {}).pop(k, None)
         log(data, texts.t("game.claim_refused", reason=verdict, cost=round(info.get("cost", 0)),
-                          currency="gold" if not info.get("culture") and info.get("gold") else "culture"))
+                          currency=texts.x("gold" if not info.get("culture") and info.get("gold") else "culture")))
 
 
 def _drop_refused_land(data, empire):
@@ -2048,12 +2144,12 @@ def _note_lost_tiles(data, empire, mine_before):
     lost = [k for k in mine_before if world["tiles"][k].get("owner") not in (None, me)]
     if not lost:
         return
-    names = {p["uid"]: p.get("name") or "Another player" for p in data.get("rivals") or []}
+    names = {p["uid"]: p.get("name") or texts.x("Another player") for p in data.get("rivals") or []}
     by = {}
     for k in lost:
         by.setdefault(world["tiles"][k]["owner"], []).append(k)
     for uid, keys in by.items():
-        msg = texts.t("game.tiles_taken", player=names.get(uid, "Another player"), count=len(keys),
+        msg = texts.t("game.tiles_taken", player=names.get(uid, texts.x("Another player")), count=len(keys),
                       s="s" if len(keys) != 1 else "")
         log(data, msg)
         _hud_events.append(msg)
@@ -2201,6 +2297,7 @@ def dev_reload(changed):
                 reloaded.append(name)
             except Exception as exc:          # a half-saved file: keep going, try again on the next save
                 errors.append(f"{name}.py: {exc}")
+        apply_language()
         reset_worlds()
     return reloaded, errors, restart
 
@@ -2213,12 +2310,14 @@ class EmpireWindow(QDialog):
     _creating = False       # a Create request is on its way (a second click waits for it)
 
     def __init__(self, parent=None):
-        super().__init__(parent or mw)
+        # A plain window, not a dialog: only those get full screen and maximize buttons.
+        super().__init__(parent or mw, Qt.WindowType.Window)
         self.setWindowTitle("Realm Empires")
-        self.resize(1180, 780)
         self.setMinimumSize(820, 560)
+        self._restore_place()
 
         self.web = AnkiWebView(self)
+        self.web.onEsc = self._on_escape
         self.web.set_bridge_command(self.on_bridge, self)
         self._public_games = None
         layout = QVBoxLayout(self)
@@ -2242,6 +2341,47 @@ class EmpireWindow(QDialog):
             self._dev_timer = QTimer(self)
             self._dev_timer.timeout.connect(self._dev_poll)
             self._dev_timer.start(1000)
+
+    # -- size, position and full screen -------------------------------------
+    def _restore_place(self):
+        """Open the way the window was last left, full screen included."""
+        self.resize(1180, 780)
+        try:
+            place = mw.pm.profile.get(WINDOW_KEY)
+            if place:
+                self.restoreGeometry(place)      # Qt brings it back if its screen is gone
+        except Exception:
+            pass
+
+    def save_place(self):
+        try:
+            mw.pm.profile[WINDOW_KEY] = self.saveGeometry()
+        except Exception:
+            pass
+
+    def _on_escape(self):
+        """Anki closes a window on Escape. Here it shuts what is open in the game
+        first, then leaves full screen, and only then closes."""
+        def after(used):
+            if used or _open_window is not self:
+                return
+            if self.isFullScreen():
+                self.setWindowState(self.windowState() & ~Qt.WindowState.WindowFullScreen)
+                self._free_main_window()
+            else:
+                self.close()
+
+        self.web.evalWithCallback("!!(window.RE && RE.escUsed)", after)
+
+    def _free_main_window(self):
+        """On Windows and Linux, Anki's full screen shortcut also hides the main
+        window's menu bar, whichever window it was used in: bring it back."""
+        try:
+            if getattr(mw, "fullscreen", False) and not mw.isFullScreen():
+                mw.fullscreen = False
+                mw.show_menubar()
+        except Exception:
+            pass
 
     # -- page ---------------------------------------------------------------
     def _load_page(self):
@@ -2326,13 +2466,38 @@ class EmpireWindow(QDialog):
         else:
             mgr.mode = "background"
         mgr.request_sync()
-        self.push_state()
+        # Working out the page's state holds the window up for a moment, so only when
+        # something is new. Once a minute in any case, but not in the middle of a drag.
+        seen, now = self._pushed, self._mark()
+        if seen is None or now != seen[0]:
+            self.push_state()
+        elif time.time() - seen[1] > 60 and QApplication.mouseButtons() == Qt.MouseButton.NoButton:
+            self.push_state()
+
+    _pushed = None      # what the page last heard: (mark, when)
+
+    def _mark(self):
+        """Changes when anything the page shows may have."""
+        real = real_data()
+        try:
+            return (pickle.dumps(save_data(), 5), real.get("status"), EmpireWindow._net_jobs > 0,
+                    repr(self._public_games), server_url())
+        except Exception:
+            return time.time()
 
     # -- state --------------------------------------------------------------
     def build_state(self, include_static=True):
+        global _held
         data = save_data()
-        empire = data.get("empire")
         world = get_world(data)
+        _held = (data, world)
+        try:
+            return EmpireWindow._build_state(self, data, world, include_static)
+        finally:
+            _held = None
+
+    def _build_state(self, data, world, include_static):
+        empire = data.get("empire")
         payload = {
             "status": data.get("status", "none"),
             "code": data.get("code"),
@@ -2349,6 +2514,7 @@ class EmpireWindow(QDialog):
             "serverUrl": server_url(),
             "tutorialSeen": bool(data.get("tutorial_seen")),
             "resultsSeen": bool(data.get("results_seen")),
+            "news": updates.unseen(real_data(), net.VERSION),
             "debug": debug_enabled(),
             "sandbox": bool(data.get("sandbox")),
             "practice": bool(data.get("practice")),
@@ -2493,6 +2659,9 @@ class EmpireWindow(QDialog):
                                 "wonderMax": rules.WONDER_TILE_CULTURE_MAX},
                 "workRadius": rules.CITY_WORK_RADIUS,
                 "text": texts.data(),
+                "thumbed": thumb_done(),
+                "language": {"now": texts.language(), "chosen": chosen_language(), "all": texts.LANGS},
+                "updates": updates.RELEASES,
             }
             if empire:
                 payload["rules"].update(tile_display(empire, payload["rules"]["techs"]))
@@ -2530,6 +2699,8 @@ class EmpireWindow(QDialog):
                     payload["rules"]["units"] = {k: dict(v, desc=unit_desc(empire, k))
                                                  for k, v in payload["rules"]["units"].items()}
                     payload["rules"]["pillageGold"] = rules.PILLAGE_GOLD
+                if state.trial_unlocks(empire):
+                    payload["rules"].update(trial_display(empire, payload["rules"]))
                 if int(empire.get("volcanoes") or 0) >= rules.VOLCANO_LEVEL_ASH:
                     # 0.48+: eruptions drop ash two tiles out.
                     payload["rules"]["ashSoil"] = rules.ASH_SOIL
@@ -2560,6 +2731,7 @@ class EmpireWindow(QDialog):
             payload["roads"] = list(empire.get("roads") or [])
             payload["lesson"] = lesson.view(data, empire, world, rival_info(data)) if data.get("practice") else None
             payload["advisor"] = advisor_view(data, empire, world)
+            payload["practiceDay"] = lesson.day_view(data) if data.get("practice") and not payload["lesson"] else None
             if payload["lesson"]:
                 empire["popups"] = []             # nothing pops up over a lesson
             undo = data.get("undo_move")
@@ -2583,6 +2755,7 @@ class EmpireWindow(QDialog):
             payload["pace"] = yields.pace(empire.get("reviews_today", 0),
                                           empire["baseline"])
             payload["available"] = state.available_techs(empire)
+            payload["researchOrder"] = state.research_plan(empire)
             payload["techSurcharge"] = round(state.tech_surcharge(empire))
             payload["eurekaDiscount"] = rules.eureka_discount(state.empire_effects(empire),
                                                               state.dear_techs(empire))
@@ -2646,16 +2819,18 @@ class EmpireWindow(QDialog):
                 "focused": empire.get("science_focus") == "trial",
                 # Open to research (science-trial games keep it with the empire).
                 "queued": trial_entry is not None,
-                "name": (rules.PROJECTS[trial_entry["id"]]["name"] if trial_entry else
-                         rules.PROJECTS[rules.SCIENCE_PROJECT]["name"]),
+                "name": state.trial_name(empire),
                 "progress": (round(trial_entry.get("progress", 0.0)) if trial_entry else
                              round(state.item_cost(empire, "project", rules.SCIENCE_PROJECT))
                              if empire.get("mission_complete") else 0),
                 "cost": round(state.queued_item_cost(empire, trial_entry) if trial_entry else
                               state.item_cost(empire, "project", rules.SCIENCE_PROJECT)),
+                "left": tech.get("left") if empire.get("science_focus") == "trial" and trial_entry else None,
                 "complete": bool(empire.get("mission_complete")),
                 "phase": state.PHASE_NUMERALS.get(state.trial_phase(empire)) or "",
+                **trial_view(empire),
             }
+            payload["stations"] = sorted(state.station_tiles(empire))
             payload["mint"] = state.mint_status(empire)
             payload["lab"] = state.lab_status(empire)
             payload["works"] = state.works_status(empire)
@@ -2692,6 +2867,11 @@ class EmpireWindow(QDialog):
                 "sail": state.travel_level(empire) if data.get("new_lands") else 0,
                 "scoutMoves": state.unit_lifetime(empire, "scout"),
             }
+        if world and world.get("new_lands"):
+            # Where no unit can go: over these wonders, or between the sea and these cliffs.
+            cliffs, walls = mapgen.barriers(world)
+            ports = {mapgen.key(c["q"], c["r"]) for c in (empire or {}).get("cities") or ()}
+            payload["cliffs"], payload["walls"] = sorted(cliffs - ports), sorted(walls)
         if world and world.get("floods"):
             payload["flooded"] = [k for k, t in world["tiles"].items() if t.get("flooded")]
             payload["silt"] = [k for k, t in world["tiles"].items() if t.get("silt")]
@@ -2986,6 +3166,7 @@ class EmpireWindow(QDialog):
             feedback.print_error()
             return
         self._static_seed = seed
+        self._pushed = (self._mark(), time.time())
         self.web.eval(f"window.RE && RE.setState({payload});")
 
     # -- bridge -------------------------------------------------------------
@@ -3007,7 +3188,7 @@ class EmpireWindow(QDialog):
             self._dispatch(cmd)
         except Exception as exc:
             feedback.print_error()
-            self._toast(f"Something went wrong: {exc}")
+            self._toast(texts.x("Something went wrong: {error}", error=exc))
         self.push_state()
         return None
 
@@ -3066,8 +3247,12 @@ class EmpireWindow(QDialog):
             data["tutorial_seen"] = True
             flush()
             return
+        if action == "news_seen":
+            real_data()["news_seen"] = net.VERSION
+            flush()
+            return
         if action == "practice_start":
-            return self._practice_start(cmd.get("name") or data.get("name") or "Player",
+            return self._practice_start(cmd.get("name") or data.get("name") or texts.x("Player"),
                                         2 if cmd.get("lesson") == 2 else 1, bool(cmd.get("fresh")))
         if action == "practice":
             if cmd.get("what") == "end" and practicing():
@@ -3095,7 +3280,7 @@ class EmpireWindow(QDialog):
         if action == "create_game":
             return self._create_game(int(cmd.get("players", 2)),
                                      int(cmd.get("days", rules.TARGET_GAME_DAYS)),
-                                     cmd.get("name") or "Player",
+                                     cmd.get("name") or texts.x("Player"),
                                      int(cmd.get("bots") or 0), cmd.get("level"),
                                      bool(cmd.get("public")))
         if action == "set_name":
@@ -3103,6 +3288,14 @@ class EmpireWindow(QDialog):
             if name:
                 data["name"] = name
                 flush()
+            self.push_state()
+            return
+        if action == "language":
+            set_language(cmd.get("code"))
+            self._static_seed = None        # the rules carry the text: send them again
+            return
+        if action == "thumbs_up":
+            thumbs_up()
             self.push_state()
             return
         if action == "copy_code":
@@ -3173,7 +3366,13 @@ class EmpireWindow(QDialog):
         elif action == "pillage":
             self._toast(pillage(data, world, cmd.get("unitId"))[1])
         elif action == "science_focus":
-            self._toast(state.set_science_focus(empire, bool(cmd.get("on")))[1])
+            if cmd.get("on") and state.trial_unlocks(empire) and state.trial_entry(empire) is not None:
+                msg = state.list_research(empire, state.phase_item(state.trial_done(empire) + 1), now=True)[1]
+                self._toast(" ".join([msg] + [m for m in state.spend_saved_science(empire) if m]))
+            else:
+                self._toast(state.set_science_focus(empire, bool(cmd.get("on")))[1])
+        elif action == "trial_pick":
+            self._toast(state.choose_trial_pick(empire, str(cmd.get("pick") or ""))[1])
         elif action == "fund_research":
             self._toast(state.fund_research(empire, world)[1])
         elif action == "mint_gold":
@@ -3214,15 +3413,23 @@ class EmpireWindow(QDialog):
                 self._toast(state.purchase(empire, world, city, cmd["kind"], cmd["id"],
                                            cmd.get("currency", "gold"))[1])
         elif action == "research":
-            ok, msg = state.research_towards(empire, cmd["id"])
-            if ok and empire.get("science_focus") == "trial":
+            old = empire.get("science_focus") == "trial" and not state.trial_unlocks(empire)     # the trial isn't on the list there
+            add = cmd.get("how") == "add" and not old
+            ok, msg = state.list_research(empire, cmd["id"], now=not add)
+            if ok and old:
                 empire["science_focus"] = None      # picking a tech moves research back to the tree
             if ok:
                 msg = " ".join([msg] + [m for m in state.spend_saved_science(empire) if m])
-            self._toast(msg)
+            if msg:
+                self._toast(msg)
+        elif action in ("research_up", "research_drop"):
+            ok, msg = (state.raise_research if action == "research_up" else state.drop_research)(empire, cmd.get("id"))
+            if ok and (state.trial_unlocks(empire) or empire.get("science_focus") != "trial"):
+                msg = " ".join([msg] + [m for m in state.spend_saved_science(empire) if m]).strip()
+            if msg:
+                self._toast(msg)
         elif action == "clear_goal":
-            empire["techs"]["target"] = None
-            self._toast(texts.t("research.goal_cleared"))
+            state.clear_research(empire)
         elif action == "move_unit":
             before = move_snapshot(empire, cmd.get("unitId"))
             # Lesson 1: the Settler arrives at once, so the lesson isn't spent waiting.
@@ -3237,6 +3444,11 @@ class EmpireWindow(QDialog):
             if ok and before and move_undoable(empire, before):
                 data["undo_move"] = before
         elif action == "auto_explore":
+            u = state.find_unit(empire, cmd.get("unitId"))
+            if u and u["type"] == "spy" and data.get("practice"):
+                # Practice: it goes looking for a rival's city, and stops once it sees one.
+                caps = [c for c in map(state.rival_capital, rival_info(data)) if c]
+                u["seek"] = list(min(caps, key=lambda c: mapgen.distance((u["q"], u["r"]), c))) if caps else None
             self._toast(state.set_auto_explore(empire, world, cmd.get("unitId"),
                                                bool(cmd.get("on")))[1])
         elif action == "cultural_mission":
@@ -3319,6 +3531,7 @@ class EmpireWindow(QDialog):
             bot["baseline"] = lesson.BASELINE
         data["empire"]["resources"]["gold"] = 12.0      # the first tile, and a little for its upkeep
         lesson.start(data, n)
+        data["log"] = []        # the test game's own first line
         log(data, texts.t("practice.started"))
         flush()
         self.push_state()
@@ -3379,9 +3592,9 @@ class EmpireWindow(QDialog):
             try:
                 return ("ok", fn())
             except net.SyncError as exc:
-                return ("err", str(exc))
+                return ("err", texts.x(str(exc)))
             except Exception as exc:
-                return ("err", f"{label} failed: {exc}")
+                return ("err", texts.x(label + " failed: {error}", error=exc))
 
         def done(future):
             try:
@@ -3427,6 +3640,8 @@ class EmpireWindow(QDialog):
             "wonder_land": bool(resp.get("wonder_land", False)),
             "new_lands": bool(resp.get("new_lands", False)),
             "wonder_ground": bool(resp.get("wonder_ground", False)),
+            "foxglove_spread": bool(resp.get("foxglove_spread", False)),
+            "foxglove_few": bool(resp.get("foxglove_few", False)),
             "sustainable_frontier": bool(resp.get("sustainable_frontier", False)),
             "province_frontier": bool(resp.get("province_frontier", False)),
             "paired_provinces": bool(resp.get("paired_provinces", False)),
@@ -3457,6 +3672,7 @@ class EmpireWindow(QDialog):
             "science_rework": bool(resp.get("science_rework", False)),
             "cheap_works": bool(resp.get("cheap_works", False)),
             "double_science": bool(resp.get("double_science", False)),
+            "trial_unlocks": bool(resp.get("trial_unlocks", False)),
             "level_pace": float(resp.get("level_pace") or 1.0),
             "spy_missions": bool(resp.get("spy_missions", False)),
             "pillage": bool(resp.get("pillage", False)),
@@ -3584,6 +3800,9 @@ class EmpireWindow(QDialog):
     # -- lifecycle ----------------------------------------------------------
     def reject(self):
         global _open_window
+        self.save_place()
+        if self.isFullScreen():
+            self._free_main_window()
         self._timer.stop()
         if self._dev_timer is not None:
             self._dev_timer.stop()
@@ -3758,7 +3977,7 @@ def push_hud():
         # Each message with what it's about, so clicking it opens the game there.
         events = [{"text": m, "focus": state.focus_of(m)} if state.focus_of(m) else m for m in _hud_events]
         del _hud_events[:]
-        text = {k: v for k, v in texts.data().items() if k.startswith("review.")}
+        text = {k: v for k, v in texts.data().items() if k.startswith("review.") or k in ("= Science|victory", "= Wonders", "= Renown", "= Frontier", "= top left", "= top right", "= bottom left", "= bottom right")}
         mw.reviewer.web.eval("window.REHud && REHud.update(%s, %s, %s, %s, %s);"
                              % (json.dumps(summary), json.dumps(events), json.dumps(corner), json.dumps(text),
                                 json.dumps(look.current()["accent"])))
@@ -3857,6 +4076,44 @@ def _cards_due():
         return None         # the card just doesn't say what today brings
 
 
+# A thumbs up on AnkiWeb: a link in the game, and a line under the home card for a
+# day at a time (after a week, then every three) until it's clicked or closed.
+THUMB_URL = "https://ankiweb.net/shared/review/303879458"
+THUMB_KEY = "realmEmpiresThumb"
+THUMB_WAIT, THUMB_EVERY = 7, 21
+
+
+def thumb_done():
+    try:
+        return bool((mw.pm.profile.get(THUMB_KEY) or {}).get("done"))
+    except Exception:
+        return False
+
+
+def thumb_day(today=None):
+    """Whether the home screen asks today. The first call starts the count."""
+    try:
+        today = today or datetime.date.today()
+        kept = mw.pm.profile.get(THUMB_KEY)
+        if not isinstance(kept, dict) or not kept.get("from"):
+            mw.pm.profile[THUMB_KEY] = dict(kept or {}, **{"from": today.isoformat()})
+            return False
+        days = (today - datetime.date.fromisoformat(kept["from"])).days - THUMB_WAIT
+        return not kept.get("done") and days >= 0 and days % THUMB_EVERY == 0
+    except Exception:
+        return False
+
+
+def thumbs_up(open_page=True):
+    """Clicked (opens the rating page) or closed: don't ask again."""
+    try:
+        mw.pm.profile[THUMB_KEY] = dict(mw.pm.profile.get(THUMB_KEY) or {}, done=True)
+    except Exception:
+        pass
+    if open_page:
+        openLink(THUMB_URL)
+
+
 def home_card():
     """What the card on the home screen shows, or None: switched off."""
     if get_config().get("home_card", True) is False:
@@ -3871,7 +4128,8 @@ def home_card():
     if out.get("play"):
         web = "/_addons/%s/web/" % mw.addonManager.addonFromModule(__name__)
         return dict(out, accent=now["accent"], dark=dark, map=web + "start_map.jpg", logo=web + "logo.png")
-    return dict(out, accent=now["accent"], dark=dark, map=_map_picture(data))
+    ask = {"text": texts.t("thumb.ask"), "button": texts.t("thumb.button"), "close": texts.x("Close")} if thumb_day() else None
+    return dict(out, accent=now["accent"], dark=dark, map=_map_picture(data), ask=ask)
 
 
 def _home_card_js():
@@ -3914,6 +4172,9 @@ def on_js_message(handled, message, context):
         except ValueError:
             focus = None
         open_window(focus if isinstance(focus, dict) else None)
+    elif cmd.startswith("thumb:"):
+        thumbs_up(cmd == "thumb:up")
+        refresh_home_card()
     elif cmd == "results":
         open_window()        # a finished game opens on its results screen
     elif cmd.startswith("corner:"):
@@ -3937,13 +4198,15 @@ def open_window(focus=None):
     global _open_window, _pending_focus
     _pending_focus = focus
     if _open_window is not None:
+        if _open_window.isMinimized():
+            _open_window.setWindowState(_open_window.windowState() & ~Qt.WindowState.WindowMinimized)
         _open_window.raise_()
         _open_window.activateWindow()
         if focus:
             _open_window.push_state()
         return
     if mw.col is None:
-        showWarning("Open a collection first.")
+        showWarning(texts.x("Open a collection first."))
         return
     _open_window = EmpireWindow(mw)
     _open_window.show()
@@ -3955,6 +4218,7 @@ def open_window(focus=None):
 
 def on_profile_open():
     global _save_cache, _sync_manager
+    apply_language()
     _migrate_debug_setting()
     _save_cache = None
     _sync_manager = None
@@ -3993,5 +4257,6 @@ gui_hooks.sync_did_finish.append(on_sync_finished)
 gui_hooks.state_did_undo.append(lambda *_a: on_undo())
 gui_hooks.profile_did_open.append(on_profile_open)
 gui_hooks.profile_will_close.append(flush)
+gui_hooks.profile_will_close.append(lambda: _open_window is not None and _open_window.save_place())
 gui_hooks.main_window_did_init.append(_install_menu)
 gui_hooks.theme_did_change.append(lambda: _open_window is not None and _open_window.refresh_look())

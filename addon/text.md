@@ -53,6 +53,238 @@ End the day: upkeep is paid and a new day starts
 
 Pretend cards, for practice only
 
+## goal.step
+
+Goal {at} of {total}
+
+## goal.count
+
+{have} of {need}
+
+## goal.done
+
+Done: {goal}
+
+## goal.cards
+
+Answer some cards
+
+## goal.cards_why
+
+Everything is busy.
+
+## goal.next_day
+
+Start the next day
+
+## goal.next_day_why
+
+Everything is busy, and a new day pays in full again.
+
+## goal.city2
+
+Found a second city
+
+## goal.city2_why
+
+Build a Settler and send it to open land.
+
+## goal.aim
+
+Pick a way to win
+
+## goal.aim_why
+
+There are three. The rest of the game builds toward yours.
+
+## goal.city3
+
+Grow to three cities
+
+## goal.city3_why
+
+Every city earns from every card.
+
+## goal.wonder
+
+Build a wonder
+
+## goal.wonder_why
+
+Only one player can build each wonder. Pick one that helps the way you want to win.
+
+## goal.spy
+
+Optional: send a Spy on a mission
+
+## goal.library
+
+Build a Library
+
+## goal.library_why
+
+It adds science to every correct answer.
+
+## goal.libraries
+
+Build Libraries in {need} cities
+
+## goal.libraries_why
+
+Each one adds science to every correct answer.
+
+## goal.libraries_used_why
+
+The Great Library makes every Library earn 30% more, so build one in each city.
+
+## goal.oncology
+
+Research Chemistry
+
+## goal.oncology_why
+
+You need it to win the game.
+
+## goal.oncology_used_why
+
+You need it to win. The Oracle of Delphi makes every insight save more science, so find as many as you can.
+
+## goal.trial
+
+Finish Phase III
+
+## goal.trial_why
+
+Your science goes into it now. Finish it to win.
+
+## goal.monument
+
+Build Monuments in {need} cities
+
+## goal.monument_why
+
+They make culture, which buys Works and Envoys.
+
+## goal.gallery
+
+Build a Royal Gallery
+
+## goal.gallery_why
+
+It holds your first Works, which earn renown.
+
+## goal.gallery_used_why
+
+It holds your first Works, and Angkor Wat makes every Work cost a third less.
+
+## goal.envoy
+
+Send an Envoy to a city
+
+## goal.envoy_why
+
+Each visit earns renown at once.
+
+## goal.renown
+
+Reach {need} renown
+
+## goal.renown_why
+
+Keep buying Works. They earn renown for the rest of the game.
+
+## goal.survey
+
+Build a Survey Office
+
+## goal.survey_why
+
+It makes the land around it cheaper.
+
+## goal.market
+
+Build a Market
+
+## goal.market_why
+
+Land costs gold, and a Market earns more of it.
+
+## goal.half
+
+Own {need} tiles
+
+## goal.half_why
+
+That's halfway. Keep enough gold for upkeep each night.
+
+## goal.half_used_why
+
+The Colossus makes every tile 15% cheaper, so buy more land now. Keep enough gold for upkeep each night.
+
+## goal.frontier
+
+Own {need} tiles
+
+## goal.frontier_why
+
+Reach this and you win.
+
+## practice.won
+
+That was a whole game. A real one works the same way, with your own cards.
+
+## lesson.play_on
+
+Play the whole game
+
+## practice.day
+
+Day {day}
+
+## practice.cards
+
+{done} of {usual} cards
+
+## practice.cards1
+
+Cards pay half now
+
+## practice.cards2
+
+Cards pay a quarter now
+
+## practice.full
+
+That's a full day of cards
+
+## practice.full_body
+
+You've answered your usual {usual}. More cards still count today, but they pay half. Units keep moving at full speed.
+
+## practice.quarter
+
+Cards pay a quarter now
+
+## practice.quarter_body
+
+You've answered {done} today, well past your usual {usual}. Start the next day to earn in full again.
+
+## practice.before
+
+Before the day ends
+
+## practice.short
+
+{gold} gold short for tonight
+
+## practice.short_why
+
+Without it, you lose some land
+
+## practice.go_on
+
+Keep going today
+
 ## lesson.city.title
 
 This is {city}, your first city
@@ -203,7 +435,7 @@ Be the first to win
 
 ## lesson.win.body
 
-Finish the science trial, lead in renown, or own enough land. Pick one to aim for whenever you like.
+Make three medical breakthroughs, lead in renown, or own enough land. Pick one to aim for whenever you like.
 
 ## lesson.leave.title
 
@@ -267,7 +499,7 @@ Back to my game
 
 ## lesson.keep
 
-Keep practicing
+Play the whole game
 
 ## lesson.grow.title
 
@@ -319,7 +551,7 @@ Learn frontier
 
 ## lesson.choose.science.goal
 
-Learn Chemistry, then finish the Global Clinical Trial.
+Finish all three phases of Medical Breakthroughs.
 
 ## lesson.choose.science.build
 
@@ -331,7 +563,7 @@ Research, all the way to Chemistry
 
 ## lesson.choose.science.watch
 
-Rival Spies slow your trial
+Rival Spies slow your breakthroughs
 
 ## lesson.choose.renown.goal
 
@@ -396,21 +628,21 @@ Best if you like planning ahead. Your correct answers do most of the work.
 ## lesson.plan.science.early
 
 - Build a Library in each city. It needs a mountain or two forests beside it.
-- Set Chemistry as your research goal.
+- Research Writing, then Phase I of Medical Breakthroughs. It unlocks the Apothecary.
 
 ## lesson.plan.science.middle
 
-- Add an Observatory next to each Library.
-- Chase Insights: small goals that make a technology cheaper.
+- Put two Apothecaries on Foxglove tiles, then finish Phase II.
+- Add an Observatory next to each Library, and chase Insights.
 
 ## lesson.plan.science.finish
 
-- When Chemistry is done, put research into the trial.
-- It has three phases. Everyone is told when you enter one.
+- Phase III needs Chemistry and a Foxglove tile.
+- Finish it and you win.
 
 ## lesson.plan.science.watch
 
-a Spy can take {spy} science off your trial. An Intelligence Bureau catches some of them.
+a Spy can take {spy} science off your current phase. An Intelligence Bureau catches some of them.
 
 ## lesson.plan.renown.title
 
@@ -429,6 +661,7 @@ Best if you like building up slowly. What you buy early keeps earning all game.
 
 - Archives hold more Writing. Museums hold more Art.
 - Send Envoys to rival cities. They give more than your own.
+- Phase I of Medical Breakthroughs can unlock a Healing temple, which earns renown.
 
 ## lesson.plan.renown.finish
 
@@ -455,6 +688,7 @@ Best if you visit often. Gold goes into land as soon as you have it.
 ## lesson.plan.frontier.middle
 
 - Keep founding cities. Each one brings its own land.
+- Phase I of Medical Breakthroughs can unlock Country doctors, so new cities bring even more.
 - Markets and Banks earn and hold more gold.
 
 ## lesson.plan.frontier.finish
@@ -480,15 +714,15 @@ This is your goal
 
 ## lesson.science2.body
 
-Click a technology in the tree to aim for it. Your research works its way there, one at a time. **Chemistry** unlocks the trial.
+Click technologies in the tree in the order you want them. Whatever one still needs is added first. Phase III of Medical Breakthroughs needs **Chemistry**.
 
 ## lesson.science3.title
 
-The trial starts here
+These are the Medical Breakthroughs
 
 ## lesson.science3.body
 
-Once Chemistry is done, a button here puts your science into the trial. Finish all three phases to win.
+There are three phases. **Writing** opens Phase I, which unlocks an option of your choice. Phase II makes that stronger. Phase III wins the game.
 
 ## lesson.renown1.title
 
@@ -552,7 +786,7 @@ You have a plan
 
 ## lesson.plan_done.body
 
-The Advisor at the top left offers an idea now and then. Try it here, or in a real game.
+The Advisor at the top left can take you through the rest of this game, goal by goal, until you win.
 
 # Welcome
 
@@ -625,6 +859,10 @@ Suggestions
 ## advice.mode.full_body
 
 Up to three ideas a day, fewer as you learn.
+
+## advice.mode.full_practice
+
+A goal at a time, with your next move.
 
 ## advice.mode.warn
 
@@ -750,6 +988,14 @@ It leads to {tech}, which unlocks {item}.
 
 {tech} is a good next technology
 
+## advice.research_goal
+
+Research {tech} next
+
+## advice.starts_with
+
+It starts with {tech}.
+
 ## advice.on_the_way
 
 It leads to {goal}.
@@ -764,7 +1010,7 @@ It unlocks {item}.
 
 ## advice.goal_why
 
-It unlocks the trial. Your research will work its way there.
+You need it to win the game. Your research will work its way there.
 
 ## advice.land
 
@@ -785,6 +1031,38 @@ Each tile counts toward the win, and you keep enough gold for tonight's upkeep.
 ## advice.land_label
 
 Buy
+
+## advice.site
+
+Buy this tile for {item}
+
+## advice.site_why
+
+It has to stand next to {building}, and this tile fits.
+
+## advice.spy_train
+
+{city} could train a Spy
+
+## advice.spy_train_why
+
+A Spy can bring back a technology from a rival.
+
+## advice.spy_look
+
+Your Spy can look for a rival city
+
+## advice.spy_look_why
+
+It can explore on its own, and heads for {name}'s land.
+
+## advice.spy_send
+
+Your Spy is ready for a mission
+
+## advice.spy_send_why
+
+Sabotage their research: it slows them down and brings a technology back.
 
 ## advice.found
 
@@ -910,6 +1188,30 @@ Research Espionage to unlock Spies.
 
 You want three or four cities early. Each one earns from every card.
 
+## advice.why.unit.settler_1
+
+A second city earns from every card too, so it's the best early buy.
+
+## advice.why.unit.settler_2
+
+You have two cities. Three or four is a good start.
+
+## advice.why.unit.settler_3
+
+One more city before you turn to bigger buildings.
+
+## advice.why.improve.farm
+
+A Farm adds food, so the city grows sooner.
+
+## advice.why.improve.mine
+
+A Mine adds production, so everything builds sooner.
+
+## advice.why.improve.camp
+
+A Camp adds gold, which buys land.
+
 ## advice.why.unit.scout
 
 It explores the map, so you can see where to settle.
@@ -966,6 +1268,34 @@ It feeds the city, so it grows sooner.
 
 It makes nearby land cheaper to keep, and shows how much land rivals hold.
 
+## advice.why.wonder.great_library
+
+It makes every Library earn 30% more science. This spot is next to your Library.
+
+## advice.why.wonder.oracle_of_recall
+
+It makes every insight worth more. This spot is next to your Library.
+
+## advice.why.wonder.helix_institute
+
+It adds science to every correct answer. This spot is next to your Library.
+
+## advice.why.wonder.the_metronome
+
+It makes every Work cost a third less culture. This spot is next to your Monument.
+
+## advice.why.wonder.hanging_gardens
+
+Your cities grow with a quarter less food. This spot is next to a Farm.
+
+## advice.why.wonder.colossus
+
+It makes every tile you buy 15% cheaper. This spot is by the water, next to your Granary.
+
+## advice.why.wonder.pyramid_of_retention
+
+It makes Settlers cheaper. This spot is next to your Granary.
+
 ## advice.why.project.trade
 
 There's nothing better to build right now, and this turns production into gold.
@@ -994,6 +1324,10 @@ It brings damaged land back.
 
 It improves what's already on the tile.
 
+## advice.why.tech.espionage
+
+It unlocks Spies.
+
 ## advice.why.tech.rhetoric
 
 It unlocks Envoys, which earn renown.
@@ -1016,7 +1350,17 @@ It lets Builders upgrade farms and mines.
 
 ## advice.why.tech.precision_oncology
 
-It unlocks the trial, which wins the game.
+You need it to win the game.
+
+# Language
+
+## language.title
+
+Language
+
+## language.auto
+
+Same as Anki
 
 # Game words
 
@@ -1189,6 +1533,38 @@ Found
 # How to play
 
 Pages in the How to play window. Each has a title and a body; add help.12 and so on for more.
+
+## updates.title
+
+What’s new
+
+## updates.version
+
+Realm Empires {version}
+
+## updates.new
+
+New
+
+## updates.balance
+
+Balance
+
+## updates.better
+
+Improvements
+
+## updates.earlier
+
+Earlier updates
+
+## updates.back
+
+Back
+
+## updates.continue
+
+Continue
 
 ## feedback.title
 
@@ -1363,7 +1739,7 @@ A normal click never moves a unit. It shows you the tile and lets go of the unit
 - **Warrior** pillages a rival's tile for gold
 - **Spy** goes on missions against a rival
 
-On newer maps, **Sailing** lets any unit cross shallow water and lakes by boat, and **Cartography** opens deep water. With Sailing, a Builder can make Fishing Boats on shallow water you own.
+On newer maps, **Sailing** lets any unit cross shallow water and lakes by boat, and **Cartography** opens deep water. With Sailing, a Builder can make Fishing Boats on shallow water you own. Boats leave from low shores or your own cities, not from cliffs.
 
 ## help.7.title
 
@@ -1373,7 +1749,7 @@ Research
 
 Open **Research** and pick a technology. Science from your reviews pays for it.
 
-- In the tech tree, click any technology to aim for it. Research works its way there.
+- In the tech tree, click technologies in the order you want them. Click one again to take it off.
 - An **Insight** is a small goal that makes a technology cheaper, even one you've started.
 
 ## help.8.title
@@ -1386,7 +1762,7 @@ Research **Chemistry**, then finish the **Global Clinical Trial**.
 
 - Build a Library in each city, beside a mountain or two forests. Add Observatories next to them.
 - Aim for Chemistry in the tech tree. Chase Insights on the way.
-- Then press **Put research into the trial**. Phase II gives you a citizen, and phase III gives you 75 gold.
+- Then press **Research** beside it. Phase II gives you a citizen, and phase III gives you 75 gold.
 
 > A Spy can take science off your trial. An Intelligence Bureau catches half of those sent to its city.
 
@@ -1427,7 +1803,7 @@ Rivals and spies
 
 **Race** shows how close everyone is to winning. To see a rival's progress you need an Observatory for science, a Consulate for renown or a Watchtower for frontier.
 
-- Against science: a Spy slows their research or their trial.
+- Against science: a Spy slows their research.
 - Against renown: a Spy steals a Work of Art.
 - Against frontier: plant an Outpost beside their border and claim their land, or pillage it with Warriors.
 
@@ -1532,6 +1908,14 @@ Frontier
 ## home.frontier_goal
 
 Settle new cities and build the largest nation.
+
+## thumb.ask
+
+Enjoying Realm Empires?
+
+## thumb.button
+
+Give it a thumbs up
 
 ## home.games
 
@@ -2428,11 +2812,11 @@ finish {count} different wonders
 
 ## race.way_science
 
-complete the Global Clinical Trial
+complete the {trial}
 
 ## race.science_desc
 
-Research Chemistry, then complete the Global Clinical Trial.
+Research Chemistry, then complete the {trial}.
 
 ## race.science_count
 
@@ -2444,11 +2828,11 @@ Required research: {percent}% complete.
 
 ## race.science_trial
 
-Global Clinical Trial: {progress}/{cost} {unit}.
+{trial}: {progress}/{cost} {unit}.
 
 ## race.science_complete
 
-Global Clinical Trial complete.
+{trial} complete.
 
 ## race.block_science
 
@@ -3038,7 +3422,7 @@ Learn to play
 
 ## practice.hint
 
-A short lesson with pretend cards.
+A short lesson, then a whole game with the Advisor. Pretend cards.
 
 ## practice.button
 
@@ -3188,7 +3572,7 @@ You were
 
 ## results.won_science
 
-{who} first to complete the Global Clinical Trial, after {days}.
+{who} first to complete the {trial}, after {days}.
 
 ## results.won_renown
 
@@ -4114,11 +4498,11 @@ Research it to win the Science Victory. Unlocked by Chemistry.
 
 ## project.covert_operation_walking
 
-Trains a Spy that sabotages a rival's research, Trial or renown. Each one costs more.
+Trains a Spy that sabotages a rival's research or renown. Each one costs more.
 
 ## project.covert_operation
 
-Makes a spy that triples the cost of a rival's key Science tech, or takes 50 science off their Trial. Each one costs more.
+Makes a spy that triples the cost of a rival's key Science tech, or takes 50 science off their current phase. Each one costs more.
 
 ## eureka.techs_researched_18
 
@@ -5506,7 +5890,7 @@ OK
 
 ## game.won_science
 
-{player} completed the Global Clinical Trial and won the Science Victory!
+{player} completed the {trial} and won the Science Victory!
 
 ## game.won_renown
 
@@ -5802,7 +6186,7 @@ Another player reported the wonder first. {production} production returned to {c
 
 ## build.mission_complete
 
-The Global Clinical Trial is already complete.
+You have already finished the {trial}.
 
 ## build.done_unit
 
@@ -5873,10 +6257,6 @@ You reached your research goal.
 ## research.eureka
 
 Insight found! {eureka} {tech} now costs {percent}% less.
-
-## research.goal_cleared
-
-Research goal cleared.
 
 # Messages: cities and land
 
@@ -6078,11 +6458,11 @@ Espionage
 
 ## race.spy_desc
 
-A Spy triples the cost of a rival's key Science tech, or takes 50 off their Trial.
+A Spy triples the cost of a rival's key Science tech, or takes 50 off their current phase.
 
 ## race.spy_desc_walking
 
-A Spy slows a rival's research, sets back their Trial, or silences a Renown leader.
+A Spy slows a rival's research, sets back their current phase, or silences a Renown leader.
 
 ## race.spy_on_way
 
@@ -6124,13 +6504,45 @@ Already disrupted.
 
 Research Espionage to train Spies.
 
-## research.on_way
+## research.list_total
 
-On the way to **{tech}**, {count} to go
+{science} science in all
 
-## research.on_way_tip
+## research.up
 
-{techs}: about {science} science in total
+Move up
+
+## research.now
+
+Research this now
+
+## research.show_all
+
+Show all
+
+## research.show_less
+
+Show fewer
+
+## research.listed
+
+Number {place} on your list. Click to remove it.
+
+## research.click_add
+
+Click to add to your list
+
+## research.click_add_needs
+
+Click to add this and the {count} it needs first
+
+## research.click_needs
+
+Click to research this, after the {count} it needs first
+
+## research.needs_first
+
+It needs {tech} first.
 
 ## research.surcharged
 
@@ -6447,7 +6859,7 @@ Research Chemistry first.
 
 ## science.trial_auto
 
-The {item} is open. Research now goes into it; pick a technology to switch back.
+Research now goes into the {item}; pick a technology to switch back.
 
 ## science.trial_done
 
@@ -6459,7 +6871,7 @@ Science Victory
 
 ## research.trial_tip_open
 
-Click to put research into the trial. Picking a technology moves it back.
+Click to put science into it. Picking a technology moves it back.
 
 ## research.trial_tip_locked
 
@@ -6476,14 +6888,6 @@ Research now goes into the {item}.
 ## science.focus_off
 
 Research goes back to the technology tree.
-
-## science.focus_button
-
-Put research into the trial
-
-## science.focus_button_off
-
-Back to the tech tree
 
 ## build.done_settler
 
@@ -6714,13 +7118,21 @@ Daily target reached. Production from your tiles is half from here; everything e
 
 Phase {phase} of III · {progress}/{cost} science.
 
+## research.trial_win
+
+Finish it to win
+
 ## research.trial_phase
 
 Phase {phase} of III
 
+## trial.name
+
+Medical Breakthroughs
+
 ## trial.popup_title
 
-Global Clinical Trial
+{trial}
 
 ## trial.popup_name
 
@@ -6776,7 +7188,7 @@ Guards your borders. Captures rival units that move next to it, up to twice.
 
 ## race.spy_desc_046
 
-A Spy slows a rival's research, sets back their Trial, or silences a Renown leader.
+A Spy slows a rival's research, sets back their current phase, or silences a Renown leader.
 
 # 0.47: Warriors pillage, fortifying replaces Walls
 
@@ -6919,6 +7331,14 @@ Flooded: gives nothing today, then +1 food from tomorrow.
 ## tile.flood_soon
 
 The river floods tomorrow. This tile gives nothing for that day, then +1 food after.
+
+## tile.cliff
+
+Cliffs. Units can't board or land here.
+
+## tile.wall
+
+Units can't cross here.
 
 ## tile.floodplain
 
@@ -7214,7 +7634,7 @@ Would silence their renown for a day.
 
 ## race.spy_will_trial
 
-Would take {science} science off their Clinical Trial.
+Would take {science} science off their current phase.
 
 ## race.spy_will_surcharge
 
@@ -7644,6 +8064,10 @@ Open Espionage
 
 {count} cit{ies}
 
+## esp.unfound
+
+No rival city found yet.
+
 ## esp.idle
 
 Ready for a mission.
@@ -7814,11 +8238,11 @@ Save up 400 gold.
 
 ## techbonus.wind_power
 
-Builders can build Wind Farms on highlands, each +7 production
+Builders can build Wind Farms: +7 production on highlands, +4 on shallow water
 
 ## techshort.wind_power
 
-Wind Farms on highlands
+Wind Farms on highlands and at sea
 
 ## builder.needs_tech
 
@@ -8268,3 +8692,345 @@ Units start with full moves
 
 Claim land farther out
 
+## builder.needs_resource
+
+The {improvement} goes on a {resource} tile.
+
+## trial.picked
+
+Unlocked: {item}.
+
+## trial.picked_already
+
+You have already chosen what Phase I unlocks.
+
+## trial.science_name
+
+Apothecary
+
+## trial.renown_name
+
+Healing temple
+
+## trial.frontier_name
+
+Country doctors
+
+## trial.temple_max_1
+
+You can have one Healing temple until Phase II.
+
+## trial.temple_max_2
+
+You can have two Healing temples.
+
+## trial.phase_done
+
+{item}: Phase {phase} complete.
+
+## improvement.apothecary
+
++{science} science when worked
+
+## building.healing_temple
+
+Earns 1 renown for every 2 citizens in this city, as often as Works do. One per empire until Phase II of Medical Breakthroughs.
+
+## buildingplace.healing_temple
+
+Site: Beside the city.
+
+## short.healing_temple
+
+Renown from citizens
+
+## trial.phase
+
+Phase {phase}
+
+## trial.phase_complete
+
+Phase {phase} complete
+
+## trial.choose
+
+Choose
+
+## trial.later
+
+Decide later
+
+## trial.choose_text
+
+Choose one. Phase II makes it stronger.
+
+## trial.line_1
+
+Choose one of three
+
+## trial.line_1_done
+
+Unlocked {item}
+
+## trial.line_2
+
+Makes your unlock stronger
+
+## trial.line_2_science
+
+Apothecaries get field stations
+
+## trial.line_2_renown
+
+A second Healing temple, and wings
+
+## trial.line_2_frontier
+
+New cities start with 3 citizens
+
+## trial.line_3
+
+Win the science victory
+
+## trial.done_on
+
+Done on day {day}
+
+## trial.running
+
+Researching
+
+## trial.queued
+
+In your queue
+
+## trial.after
+
+After Phase {phase}
+
+## trial.need_pick
+
+After you choose
+
+## trial.need_science
+
+{have} of {want} Apothecaries
+
+## trial.need_renown
+
+{have} of {want} citizens
+
+## trial.need_frontier
+
+{have} of {want} new cities
+
+## trial.need_foxglove
+
+Needs a Foxglove tile
+
+## trial.choose_yours
+
+Choose your unlock
+
+## trial.unlock_this
+
+Unlock {item}
+
+## trial.one_of
+
+Unlocks an option of your choice
+
+## trial.one_of_short
+
+Unlocks an option of your choice
+
+## trial.two_of
+
+Makes the one you choose stronger
+
+## trial.compare
+
+Compare
+
+## trial.look
+
+What Phase I unlocks
+
+## trial.look_text
+
+When Phase I is done, you choose one. Phase II makes it stronger.
+
+## trial.science_short
+
+A new Builder improvement for Foxglove tiles that gives the tile a +2 science bonus.
+
+## trial.renown_short
+
+A building that earns 1 renown for every 2 citizens in its city.
+
+## trial.frontier_short
+
+Each new city claims four empty tiles, not two.
+
+## trial.science_what
+
+A new Builder improvement for Foxglove tiles that gives the tile a +2 science bonus.
+
+## trial.science_need
+
+Build two Apothecaries
+
+## trial.science_then
+
+Field stations open around them: +1 science on tiles next to an Apothecary.
+
+## trial.renown_what
+
+A building, one per empire. It earns 1 renown for every 2 citizens in its city.
+
+## trial.renown_need
+
+5 citizens in its city
+
+## trial.renown_then
+
+Build a second temple. Both gain wings that earn 2 more renown.
+
+## trial.frontier_what
+
+Doctors travel with your Settlers. Each new city claims four empty tiles around it, not just two.
+
+## trial.frontier_need
+
+Found two new cities
+
+## trial.frontier_then
+
+New cities start with 3 citizens.
+
+## trial.popup_2_science
+
+Field stations open around your Apothecaries. Tiles next to one give +1 science.
+
+## trial.popup_2_renown
+
+You can build a second Healing temple. Every temple gains wings that earn 2 more renown.
+
+## trial.popup_2_frontier
+
+Each new city you found starts with 3 citizens.
+
+## trial.popup_next
+
+Phase III wins the game. It needs Chemistry and a Foxglove tile.
+
+## tile.station_name
+
+Field station
+
+## next.trial
+
+Choose your unlock
+
+## next.trial_why
+
+Phase I is complete
+
+## rival.trial_done
+
+{player} finished Phase {phase} of the {item}.
+
+## trial.need_tech
+
+Needs {tech}
+
+## goal.phase1
+
+Finish Phase I of Medical Breakthroughs
+
+## goal.phase1_why
+
+It unlocks an option of your choice. Writing opens it.
+
+## goal.phase2
+
+Finish Phase II of Medical Breakthroughs
+
+## goal.phase2_why
+
+Put two Apothecaries on Foxglove tiles, then research it.
+
+## advice.trial
+
+Put research into Phase {phase}
+
+## advice.trial_why_1
+
+It unlocks an option of your choice.
+
+## advice.trial_why_2
+
+It makes what you unlocked stronger.
+
+## advice.trial_why_3
+
+Finish it and you win.
+
+## advice.trial_pick
+
+Choose your Phase I unlock
+
+## advice.trial_pick_why
+
+{item} suits the way you want to win.
+
+## advice.foxglove
+
+Buy land toward the Foxglove
+
+## advice.foxglove_here
+
+Buy this Foxglove tile
+
+## advice.foxglove_why
+
+An Apothecary has to stand on one.
+
+## advice.foxglove_why_3
+
+Phase III needs one.
+
+## advice.why.improve.apothecary
+
+It adds science to this tile, and Phase II needs two of them.
+
+## advice.why.building.healing_temple
+
+It earns renown from the citizens in its city.
+
+## word.trial
+
+Medical Breakthroughs
+
+## word.trial_is
+
+Research with three phases. Each of the first two gives you something new, and the third wins the game.
+
+## word.foxglove
+
+Foxglove
+
+## word.foxglove_is
+
+A tall pink flower that grows on some tiles. It adds science, and an Apothecary can stand on it.
+
+## help.8.body_068
+
+Finish the three phases of **Medical Breakthroughs**. They sit at the top of the tech tree.
+
+- **Phase I** opens with Writing. It unlocks one of three things: the Apothecary, the Healing temple or Country doctors. Choose the Apothecary for science.
+- **Phase II** needs two Apothecaries, each built on a Foxglove tile. Field stations then add science around them.
+- **Phase III** needs Chemistry and a Foxglove tile. Finish it to win.
+- Build a Library in each city and add Observatories next to them. Chase Insights on the way.
+
+> A Spy can take science off your current phase. An Intelligence Bureau catches half of those sent to its city.

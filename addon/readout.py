@@ -150,14 +150,15 @@ def _news_words(message):
                 return "(?P<tech>%s)" % "|".join(sorted((re.escape(x["name"]) for x in rules.TECHS.values()), key=len, reverse=True))
             return "(?P<%s>%s)" % (name, ".*?" if name == "s" else ".+?")
 
+        want = re.sub(r"\\\{(\w+):(.*?)\\\|(.*?)\\\}", r"(?:\2|\3)", want)      # {count:tile|tiles}
         found = re.match(re.sub(r"\\\{(\w+)\\\}", slot, want), message)
         if found:
-            got = found.groupdict()
+            got = {k: v for k, v in found.groupdict().items() if v is not None}
             if any("The %s" % got.get("wonder") == w["name"] for w in rules.WONDERS.values()):
                 got["wonder"] = "The " + got["wonder"]
             name, _, rest = texts.fill(short, got).partition("|")
             return icon, name.strip(), rest.strip()
-    return None, re.split(r"(?<=[.!?]) (?=[A-Z])", message, maxsplit=1)[0], ""
+    return None, re.split(r"(?<=[.!?]) (?=[A-Z\u00c0-\u00de\u00a1\u00bf])|(?<=[\u3002\uff01\uff1f])(?=.)", message, maxsplit=1)[0], ""
 
 
 def _unit_sign(name, signs):
@@ -269,7 +270,7 @@ def _listed(names):
         head, last = names[:NAMED], texts.t("card.more", count=len(names) - NAMED)
     else:
         head, last = names[:-1], names[-1]
-    return texts.t("card.and", items=", ".join(head), last=last)
+    return texts.t("card.and", items=texts.comma().join(head), last=last)
 
 
 def _coming(summary):

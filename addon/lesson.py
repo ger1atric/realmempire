@@ -176,6 +176,19 @@ def view(data, empire, world, others):
     return out
 
 
+def day_view(data):
+    """How far into today a practice game is: the cards so far, a usual day, and
+    what a card pays now. "tell" is there until the player has been told it dropped."""
+    empire = data["empire"]
+    done, usual = empire.get("reviews_today", 0), max(1, int(empire["baseline"]))
+    level = 2 if done >= usual * rules.QUARTER_PACE else 1 if done >= usual else 0
+    told = data.get("practice_told") or [0, 0]
+    out = {"done": done, "usual": usual, "day": empire.get("day") or 1, "level": level}
+    if level > (told[1] if told[0] == out["day"] else 0):
+        out["tell"] = level
+    return out
+
+
 def command(data, cmd, env):
     """One press inside a practice game. Returns a message for the log, or None.
     env: reviews(n) and next_day(), which play pretend cards and end the day."""
@@ -192,6 +205,9 @@ def command(data, cmd, env):
         env["next_day"]()
     elif what == "start" and cmd.get("n") in LESSONS:
         start(data, cmd["n"])
+    elif what == "told":
+        now = day_view(data)
+        data["practice_told"] = [now["day"], now["level"]]
     elif what == "stop":
         data["lesson"] = None
     elif row and what == "next" and (current(data) in READ) and cmd.get("step") in (None, current(data)):

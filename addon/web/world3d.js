@@ -4,6 +4,8 @@
    and is rebuilt only when that changes, a few milliseconds at a time (work()).
    There are two builds of a block: the full one, and a plainer one for the zoomed-out map
    (level()). Each is made when first needed; until then the other stands in.
+   The building is done beside the page, in a worker running these same files (M3.serve), so
+   the map keeps moving meanwhile. Without one, the page builds them itself in small pieces.
    Unexplored land is a bank of cloud: nothing about it reaches the picture. */
 (function(){
 var M3=window.M3;if(!M3||!M3.u)return;
@@ -26,13 +28,13 @@ M3.World=function(R){
  function at(c,r){return c<0||r<0||c>=gw||r>=gh?undefined:grid[r*gw+c]}
 
  /* a new map: one record per tile */
- W.setMap=function(map){R.clear();W.edge=null;R.level={};recs=[];by=W.tiles={};gw=map.width;gh=map.height;grid=new Array(gw*gh);blocks=[];queue=[];st=null;
+ W.setMap=function(map){R.clear();W.edge=null;R.level={};recs=[];by=W.tiles={};gw=map.width;gh=map.height;grid=new Array(gw*gh);blocks=[];queue=[];job=null;st=null;turn++;fly=[];got=[];
   for(var k in map.tiles){var t=map.tiles[k],o={k:k,t:t,x:Q3*(t.col+.5*(t.row&1)),z:1.5*t.row,sh:null,pv:0,col:t.col,row:t.row,r:[],p:[],ko:0,v:1,u:0,s:FOG};recs.push(o);by[k]=o;grid[t.row*gw+t.col]=o}
   recs.forEach(function(o){var d=o.row&1,c=o.col,r=o.row;o.n=[at(c+1,r),at(c+d,r-1),at(c+d-1,r-1),at(c-1,r),at(c+d-1,r+1),at(c+d,r+1)];o.L=[o].concat(o.n.filter(Boolean))});
   var bw=Math.ceil(gw/B4),bh=Math.ceil(gh/B4);for(var i=0;i<bw*bh;i++)blocks.push({id:i,t:[],sig:[null,null],cs:null,bs:null,ball:[0,0,0,0]});
   recs.forEach(function(o){blocks[(o.row/B4|0)*bw+(o.col/B4|0)].t.push(o)});blocks=blocks.filter(function(b){return b.t.length});
   blocks.forEach(function(b){var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;b.t.forEach(function(o){x0=Math.min(x0,o.x);x1=Math.max(x1,o.x);z0=Math.min(z0,o.z);z1=Math.max(z1,o.z)});b.ball=[(x0+x1)/2,.5,(z0+z1)/2,Math.hypot((x1-x0)/2+1.1,(z1-z0)/2+1.2,2.2)]});
-  W.w=Q3*(gw+.5);W.d=1.5*gh;scenery()};
+  W.w=Q3*(gw+.5);W.d=1.5*gh;scenery();if(ask)ask({turn:turn,map:map})};
  /* ---------- looks that follow from the map alone: which kind of forest grows where, where the
     beaches are, and the few odd things to come across. None of it means anything to the rules. */
  function scenery(){var LOW={grassland:1,plains:1,savanna:1,desert:1},DRY={desert:1,savanna:1,badlands:1},pick={};
@@ -53,7 +55,7 @@ M3.World=function(R){
         naturals,scorched,pillaged,fertile,ashfall,ashSoil,volcanoes,outposts} */
  W.update=function(s){st=s;var i,o;
   recs.forEach(function(o){var t=o.t,k=o.k;o.ko=s.known[k]?1:0;o.v=o.ko?(s.live[k]?1:0):1;o.dq=undefined;o.c=s.city[k]||null;o.b=o.c?null:s.bld[k]||null;o.w=o.c||o.b?null:s.won[k]||null;
-   o.u=o.ko&&(o.c||o.b||o.w)?1:0;o.op=o.u&&o.w&&D.OPEN[o.w.id]||null;o.pv=o.u&&!o.op?1:0;o.vol=o.ko&&t.volcano?1:0;o.nat=o.ko&&t.natural_wonder||null;o.sea=o.ko&&(t.terrain==="ocean"||t.terrain==="coast");o.s=o.ko?t.terrain==="forest"&&WOODS[o.wood]||TER[t.terrain]||TER.plains:FOG;o.cf=o.ko&&!o.u&&!o.nat&&!o.vol&&(t.terrain==="hills"||t.terrain==="highland")&&o.n.some(function(n){return n&&s.known[n.k]&&(n.t.terrain==="coast"||n.t.terrain==="ocean")})?1:0;
+   o.u=o.ko&&(o.c||o.b||o.w)?1:0;o.op=o.u&&o.w&&D.OPEN[o.w.id]||null;o.pv=o.u&&!o.op?1:0;o.vol=o.ko&&t.volcano?1:0;o.nat=o.ko&&t.natural_wonder||null;o.sea=o.ko&&(t.terrain==="ocean"||t.terrain==="coast");o.s=o.ko?t.terrain==="forest"&&WOODS[o.wood]||TER[t.terrain]||TER.plains:FOG;o.cf=o.ko&&!o.u&&!o.nat&&!o.vol&&(t.terrain==="hills"||t.terrain==="highland")&&(!s.cliffs||s.cliffs[k])&&o.n.some(function(n){return n&&s.known[n.k]&&(n.t.terrain==="coast"||n.t.terrain==="ocean")})?1:0;
    o.g=null;if(o.ko){if(t.volcanic_soil&&s.scorched[k])o.g=[[62,52,50],.86];else if(t.ash_ring&&s.ashfall[k])o.g=[[136,134,134],.72];else if(t.volcanic_soil)o.g=[[92,70,52],s.fertile[k]?.5:.34];else if(t.ash_ring&&s.ashSoil[k])o.g=[[108,92,74],.34];else if(!o.sea&&s.flooded&&s.flooded[k])o.g=[[112,104,76],.55];else if(t.near_wonder&&!o.sea)o.g=[[96,214,190],.13];else if(!o.sea&&s.silt&&s.silt[k])o.g=[[58,108,40],t.terrain==="desert"?.8:.62];else if(t.floodplain)o.g=[[74,128,46],t.terrain==="desert"?.72:.5];/* floodplain: green, low ground by a river */if(o.op)o.g=o.op.g}
    o.col3=o.g?mixc(o.s[1],o.g[0],o.g[1]):o.s[1];o.r=[];o.p=[];
    /* dunes, pools and snow, on land nothing has been built on */
@@ -61,26 +63,51 @@ M3.World=function(R){
   rivers(s.river);shapes(s.naturals);peaks();R.vol=[];recs.forEach(function(o){if(o.vol&&R.vol.length<24){var e=s.volcanoes[o.k];R.vol.push(o.x,o.z,e&&e.last?1:0)}});
   recs.forEach(function(o){o.core=o.ko?[o.t.terrain,o.v,o.u,o.pv,o.nat&&o.sh?o.sh.key:"",o.vol,o.nat?1:0,o.g?o.g[0][0]+":"+o.g[1]:"",o.rk,o.pk,o.du,o.po,o.fl,o.oz,o.cf,o.sea&&o.t.terrain==="ocean"?deep(o):0].join():""});
   recs.forEach(function(o){var a=o.ko?o.core:"";for(var i=0;i<6;i++){var n=o.n[i];a+="|"+(n&&n.ko?n.core:"")}
-   if(o.ko){var t=o.t,k=o.k,f=o.v;a+="/"+(o.c?"c"+o.c.uid+o.c.pop+o.c.land+o.c.cap:o.b?"b"+o.b.id+o.b.done+(o.b.step||0)+o.b.uid+s.land(o.b.uid):o.w?"w"+o.w.id+o.w.done+(o.w.step||0)+o.w.uid+s.land(o.w.uid):"")+[t.resource,f&&t.improvement,f&&t.upgraded,f&&t.chopped,f&&s.villages[k]?1:0,f&&s.scorched[k]?1:0,f&&s.pillaged[k]?1:0,s.damaged[k]?1:0,s.fertile[k]?1:0,s.ashfall[k]?1:0,s.flooded&&s.flooded[k]?1:0,s.forts[k]||"",s.busy[k]?1:0,s.outposts[k]||""].join();
+   if(o.ko){var t=o.t,k=o.k,f=o.v;a+="/"+(o.c?"c"+o.c.uid+o.c.pop+o.c.land+o.c.cap:o.b?"b"+o.b.id+o.b.done+(o.b.step||0)+o.b.uid+s.land(o.b.uid)+(o.b.wings?"W":""):o.w?"w"+o.w.id+o.w.done+(o.w.step||0)+o.w.uid+s.land(o.w.uid):"")+[t.resource,f&&t.improvement,f&&t.upgraded,f&&t.chopped,f&&s.villages[k]?1:0,f&&s.scorched[k]?1:0,f&&s.pillaged[k]?1:0,s.damaged[k]?1:0,s.fertile[k]?1:0,s.ashfall[k]?1:0,s.flooded&&s.flooded[k]?1:0,s.forts[k]||"",s.busy[k]?1:0,s.outposts[k]||"",s.stations&&s.stations[k]?1:0].join();
     if(o.vol){var vi=s.volcanoes[k];a+="v"+(vi&&vi.last?1:0)}if(s.roads[k])a+=(s.rails?"R":"r")+o.n.map(function(n){return n&&n.ko&&s.roads[n.k]?n.c||n.b||n.w?2:1:0}).join("")}
    o.sig=a});
   recs.forEach(function(o){o.nw=o.rm=o.rw=null});s.naturals.forEach(function(w){var L=known(w);if(!L.length)return;var g=L[0].sh;L[0].nw={g:g,v:L.some(function(q){return q.v})?1:0};L[0].sig+="n"+g.key+L[0].nw.v});
   blocks.forEach(function(b){var g="",e="";b.t.forEach(function(o){g+=o.sig+";";o.own=o.ko?s.owner(o.k):null});b.want=g});
   blocks.forEach(function(b){var e="";b.t.forEach(function(o){if(!o.ko)return;var w=o.own;e+=(w?w.c+w.kind:"")+(o.nat?"n":"")+","+o.n.map(function(n){return n&&n.own?n.own.c:n&&n.nat&&o.nat?"n":""}).join()+";"});b.wantB=e+(b.want===b.cs?"":"*")});
-  var ek=recs.map(function(o){return o.ko&&(o.col<1||o.row<1||o.col>gw-2||o.row>gh-2)?1:0}).join("");if(ek!==W.edge){W.edge=ek;beyond()}
+  tell(s);var ek=recs.map(function(o){return o.ko&&(o.col<1||o.row<1||o.col>gw-2||o.row>gh-2)?1:0}).join("");if(ek!==W.edge){W.edge=ek;beyond()}
   line()};
  function line(){queue=blocks.filter(function(b){return b.want!==b.sig[far]||b.wantB!==b.bs});show()}
  function show(){blocks.forEach(function(b){R.level[b.id]=b.sig[far]===null?b.sig[1-far]===null?far:1-far:far})}
  /* close up or far away: a little slack, so a zoom resting on the line doesn't flip back and forth */
  W.level=function(dist){var n=dist>(far?FAR-3:FAR)?1:0;if(n===far)return;far=n;if(st)line()};
 
- /* builds queued blocks, nearest to x,z first, until ms have passed. True when some are left */
- W.work=function(ms,x,z,min){if(!queue.length)return false;var t0=performance.now(),n=0;queue.sort(function(a,b){return Math.hypot(b.ball[0]-x,b.ball[2]-z+2)-Math.hypot(a.ball[0]-x,a.ball[2]-z+2)});
-  while(queue.length&&(n<(min||1)||performance.now()-t0<ms)){build(queue.pop());n++}return queue.length>0};
+ /* builds queued blocks, nearest to x,z first, until ms have passed. True when some are left.
+    seen: only the blocks on screen, for while the map moves. */
+ W.work=function(ms,x,z,seen){if(ask&&ms<100)return haul(ms,x,z);if(!queue.length)return false;var t0=performance.now(),b;function go(){do{b=queue[queue.length-1];if(seen&&!R.sees(b.ball))return;if(step(b))queue.pop()}while(queue.length&&performance.now()-t0<ms)}
+  function away(b){return Math.hypot(b.ball[0]-x,b.ball[2]-z+2)+(R.sees(b.ball)?0:1e3)}var d=new Map();queue.forEach(function(q){d.set(q,job&&job.b===q&&job.far===far&&(!seen||R.sees(q.ball))?-1:away(q))});queue.sort(function(a,b){return d.get(b)-d.get(a)});
+  go();return queue.length>0};
  W.left=function(){return queue.length};
+
+ /* ---------- the worker's side of it ----------
+    The page asks for a block by number; the finished meshes come back ready for the graphics card. */
+ var ask=null,said=0,turn=0,fly=[],got=[];/* turn: which map; fly: blocks asked for; got: come back, not yet on the card */
+ W.help=function(post,map){ask=post;said=0;fly=[];got=[];job=null;G.n=0;recs.forEach(function(o){o.told=null});if(ask&&map&&st){ask({turn:turn,map:map});tell(st)}};
+ /* the state, as plain tables. A tile goes along again only when it looks different */
+ function tell(s){if(!ask)return;var p={},k,own={},T={},land={},cols={},city={};for(k in s)if(typeof s[k]!=="function"&&k!=="city")p[k]=s[k];
+  for(k in s.city){var c=s.city[k];city[k]={uid:c.uid,pop:c.pop,land:c.land,cap:c.cap}}[city,s.bld,s.won].forEach(function(m){for(var i in m){land[m[i].uid]=s.land(m[i].uid);cols[m[i].uid]=s.color(m[i].uid)}});
+  recs.forEach(function(o){if(o.own)own[o.k]=o.own;if(o.told!==o.sig){o.told=o.sig;T[o.k]=o.t}});p.city=city;said++;blocks.forEach(function(b){b.own=0});ask({turn:turn,tiles:T,st:p,own:own,land:land,cols:cols})}
+ function flat(e){return e.replace("*","")}
+ function want(L,f){for(var i=0;i<L.length&&fly.length<3;i++){var b=L[i];if(fly.some(function(q){return q.id===b.id&&q.f===f}))continue;fly.push({id:b.id,f:f});ask({turn:turn,id:b.id,f:f,land:b.want!==b.sig[f],clo:b.want!==b.cs,bor:b.wantB!==b.bs})}}
+ function haul(ms,x,z){var t0=performance.now();fit(ms);if(queue.length&&fly.length<3){var d=new Map();queue.forEach(function(b){d.set(b,Math.hypot(b.ball[0]-x,b.ball[2]-z+2)+(R.sees(b.ball)?0:1e3))});want(queue.filter(function(b){return!b.own}).sort(function(a,b){return d.get(a)-d.get(b)}),far);
+   /* one the worker sees differently is built here (it shouldn't happen) */if(!fly.length&&queue[queue.length-1].own){do if(step(queue[queue.length-1]))queue.pop();while(queue.length&&performance.now()-t0<ms);return queue.length>0}}return got.length>0}
+ /* a finished block arrives. True when it's one for the view on screen */
+ W.take=function(m){if(m.turn!==turn)return false;fly=fly.filter(function(q){return q.id!==m.id||q.f!==m.f});got.push(m);return m.f===far};
+ function fit(ms){var t0=performance.now(),n=0;while(got.length&&(!n++||performance.now()-t0<ms)){var m=got.shift(),b=blocks.filter(function(q){return q.id===m.id})[0],F=m.f?"F":"",O=m.f?"":"F";if(!b)continue;
+   if(m.want!==b.want){if(m.n===said)b.own=1;continue}/* the state has moved on since: it's asked for again */
+   m.sets.forEach(function(q){R.set(q.l,b.id,q.m,b.ball)});
+   if(m.land){b.sig[m.f]=b.want;if(b.sig[1-m.f]!==null&&b.sig[1-m.f]!==b.want){["land","water","things","small"].forEach(function(n){R.set(n+O,b.id,null)});b.sig[1-m.f]=null}}
+   if(m.clo){b.t.forEach(function(t){t.rg=null});b.cs=b.want}if(m.bor&&m.wantB===flat(b.wantB))b.bs=b.wantB=m.wantB;else if(m.bor&&m.n===said)b.own=1}
+  if(n){queue=queue.filter(function(b){return b.want!==b.sig[far]||b.wantB!==b.bs});show()}}
+ /* in the worker: builds one block, whatever it built before */
+ W.one=function(m){var b=blocks.filter(function(q){return q.id===m.id})[0];far=m.f;b.sig=[null,null];if(!m.land)b.sig[far]=b.want;b.cs=m.clo?null:b.want;if(m.bor)b.bs=null;else b.bs=b.wantB;build(b);return{want:b.want,wantB:flat(b.wantB)}};
  /* while nothing else is going on: the blocks of the other view, so zooming finds them ready. True when some are left */
- W.ahead=function(ms){if(!st||queue.length)return false;var t0=performance.now(),L=blocks.filter(function(b){return b.want!==b.sig[1-far]});
-  far=1-far;try{while(L.length&&performance.now()-t0<ms)build(L.pop())}finally{far=1-far;show()}return L.length>0};
+ W.ahead=function(ms){if(!st||queue.length)return false;if(ask){fit(ms);var N=blocks.filter(function(b){return b.want!==b.sig[1-far]&&!b.own});want(N,1-far);return N.length>0}var t0=performance.now(),L=blocks.filter(function(b){return b.want!==b.sig[1-far]});
+  far=1-far;try{if(job&&job.far===far&&L.indexOf(job.b)>=0){L.splice(L.indexOf(job.b),1);L.push(job.b)}while(L.length&&performance.now()-t0<ms)if(step(L[L.length-1]))L.pop()}finally{far=1-far;show()}return L.length>0};
 
  /* ---------- rivers: strips of water cut into the land, through known tiles only ----------
     A river starts as a brook and widens with every tile of water that joins it. It winds
@@ -183,12 +210,17 @@ M3.World=function(R){
  function wet(t,x,z,y){if(V){var p=vx(x,z);x=p[0];z=p[1]}var X=t.x+x,Z=t.z+z,q=near(X,Z);if(!q||!q.ko)return true;var o=samp(q,X,Z,true);return o.h<(y||0)||o.rv<.12}
  var D=M3.models(G,put,function(t,x,z,y){var p=V?vx(x,z):[x,z];return wet(t,x,z,y)||off(t,t.x+p[0],t.z+p[1])<(t.c||t.b||t.w?.15:.16)}),rock=D.rock;
 
- function build(b){ter.n=wat.n=bor.n=clo.n=sma.n=G.n=0;W.built++;var F=far?"F":"",O=far?"":"F";
-  if(b.want!==b.sig[far]){G.far=!!far;b.t.forEach(function(t){t.rw=null;t.n.forEach(function(n){if(n)n.rw=null})});b.t.forEach(function(t){land(t);if(t.ko)dress(t)});G.far=false;R.set("land"+F,b.id,ter,b.ball);R.set("water"+F,b.id,wat,b.ball);R.set("things"+F,b.id,G,b.ball);R.set("small"+F,b.id,sma,b.ball);b.sig[far]=b.want;
+ /* a block is built a tile at a time (step), so no frame waits for a whole one. job: the one under way */
+ var job=null;
+ function build(b){while(!step(b));}
+ function step(b){var F=far?"F":"",O=far?"":"F",i;
+  if(!job||job.b!==b||job.far!==far||job.want!==b.want){ter.n=wat.n=sma.n=G.n=0;W.built++;job={b:b,far:far,want:b.want,i:0};b.t.forEach(function(t){t.rw=null;t.n.forEach(function(n){if(n)n.rw=null})})}
+  if(b.want!==b.sig[far]){if(job.i<b.t.length){var t=b.t[job.i++];G.far=!!far;try{land(t);if(t.ko)dress(t)}finally{G.far=false}return false}
+   R.set("land"+F,b.id,ter,b.ball);R.set("water"+F,b.id,wat,b.ball);R.set("things"+F,b.id,G,b.ball);R.set("small"+F,b.id,sma,b.ball);b.sig[far]=b.want;
    if(b.sig[1-far]!==null&&b.sig[1-far]!==b.want){["land","water","things","small"].forEach(function(n){R.set(n+O,b.id,null)});b.sig[1-far]=null}/* out of date */
    R.level[b.id]=far}
-  if(b.want!==b.cs){b.t.forEach(cloud);R.set("clouds",b.id,clo,b.ball);b.t.forEach(function(t){t.rg=null});b.cs=b.want}
-  if(b.wantB===b.bs)return;b.t.forEach(border);R.set("borders",b.id,bor,b.ball);b.bs=b.wantB.replace("*","")}
+  job=null;bor.n=clo.n=0;if(b.want!==b.cs){b.t.forEach(cloud);R.set("clouds",b.id,clo,b.ball);b.t.forEach(function(t){t.rg=null});b.cs=b.want}
+  if(b.wantB!==b.bs){b.t.forEach(border);R.set("borders",b.id,bor,b.ball);b.bs=b.wantB=b.wantB.replace("*","")}return true}
 
  function res(t){if(far)return!t||!t.ko?4:t.vol?13:t.nat&&t.sh?11:t.fine?10:t.sea?t.n.some(function(n){return n&&n.ko&&!n.sea})?6:4:t.p.length||t.n.some(function(n){return n&&(n.sea||n.p.length)})?t.cf?8:6:4;return!t||!t.ko?8:t.vol?24:t.nat&&t.sh?t.sh.n>2&&t.sh.S.fine||18:t.fine||t.p.length||t.po||t.oz||t.cf||t.sb||t.mb||t.sea&&t.n.some(function(n){return n&&n.cf})?12:t.du?10:8}/* land is finer where a river or a wonder shapes it */
  function land(t){var i,j,s,N=res(t),un=!t.ko&&!t.n.some(function(n){return n&&n.ko});
@@ -297,7 +329,7 @@ M3.World=function(R){
  /* roof colours, then wall colours, that may change */
  var OWN={library:[[[84,120,150]],[[238,234,224],[232,224,206]]],museum:[[[178,92,66]],[[232,222,200],[226,214,190]]],archive:[[[128,92,66]],[[210,192,156]]],hall_of_records:[[[92,108,132]],[[224,214,192]]],monument:[[],[[222,212,190],[214,204,184]]],
    granary:[[[196,154,84],[208,168,96],[186,142,76],[202,164,92]],[]],market:[[[176,92,62]],[]],workshop:[[[190,92,56],[86,92,106]],[[226,212,184],[172,164,152]]],aqueduct:[[],[[212,198,168]]],bank:[[[84,128,116]],[[228,222,208]]],stock_exchange:[[[78,92,120]],[[236,228,210]]],mint:[[[92,108,132]],[[226,214,190]]],
-   observatory:[[[104,146,150],[92,112,138]],[[232,224,206]]],walls:[[[150,84,62]],[[196,188,172]]],watchtower:[[[196,90,58],[206,96,60],[186,90,60]],[[214,202,178]]],survey_office:[[[104,120,140]],[[232,226,212]]],consulate:[[[104,126,146]],[[238,232,218]]],amphitheater:[[],[[214,198,164]]],opera_house:[[[86,146,130]],[[238,224,200]]],royal_gallery:[[[150,62,54]],[[238,226,200]]]},
+   observatory:[[[104,146,150],[92,112,138]],[[232,224,206]]],walls:[[[150,84,62]],[[196,188,172]]],watchtower:[[[196,90,58],[206,96,60],[186,90,60]],[[214,202,178]]],survey_office:[[[104,120,140]],[[232,226,212]]],consulate:[[[104,126,146]],[[238,232,218]]],amphitheater:[[],[[214,198,164]]],opera_house:[[[86,146,130]],[[238,224,200]]],royal_gallery:[[[150,62,54]],[[238,226,200]]],healing_temple:[[[196,92,66]],[]]},
   ROOFS=[[178,84,56],[84,104,136],[92,142,122],[116,82,64],[82,86,100],[150,66,54]],THATCH=[[196,154,84],[176,136,78],[156,104,66],[178,84,56]],WALLS=[[236,228,210],[224,192,142],[186,112,84],[202,196,186],[232,206,164]];
  /* the same on every computer: it all comes from where the tile is and what stands there */
  function own(t,id,most){/* how this tile's building stands and looks */var q=rng(id+t.col*7+"own"+t.row*13+"x"+t.k+t.k),n;for(n=0;n<9;n++)q();n=Math.floor(q()*4),a=[-.62,-.3,.3,.62][n]*(most||1);V={a:a,c:Math.cos(a),s:Math.sin(a),m:q()<.5?-1:1,yard:Math.floor(q()*4),alt:q()<.5};
@@ -305,9 +337,9 @@ M3.World=function(R){
  function dress(t){V=null;var k=t.k,T=t.t,s=st,r=rng("t"+k),i,q=T.terrain,live=t.v,a,d;
   function sc(n,f,rad){for(var i=0;i<n;i++){a=r()*6.28;d=Math.sqrt(r())*(rad||.86);f(Math.cos(a)*d,Math.sin(a)*d)}}
   /* trees keep clear of a unit standing here and of the road */
-  var way=s.roads[k];
+  var way=s.roads[k],lab=s.stations&&s.stations[k]&&!t.sea&&!t.u&&!t.nat&&!t.vol?live&&T.improvement?2:1:0;
   var field=T.resource&&!t.sea&&!(live&&T.improvement);/* a resource in the open: trees stand behind or beside it, grass stays out */
-  function tree(t,x,z,g,r,kind){if(field){var fz=z-.1,fd=Math.hypot(x,fz)||.01,fr=.6;if(fd<fr){x=x/fd*(fr+fd*.2);z=.1+fz/fd*(fr+fd*.2);}if(z>.1&&Math.abs(x)<.62){z=-.52-.3*Math.min(1,z);x*=.8}}if(s.busy[k]&&Math.hypot(x,z-.12)<.5)return;if(way&&off(t,t.x+x,t.z+z)<.2)return;D.tree(t,x,z,g,r,kind)}
+  function tree(t,x,z,g,r,kind){if(field){var fz=z-.1,fd=Math.hypot(x,fz)||.01,fr=.6;if(fd<fr){x=x/fd*(fr+fd*.2);z=.1+fz/fd*(fr+fd*.2);}if(z>.1&&Math.abs(x)<.62){z=-.52-.3*Math.min(1,z);x*=.8}}if(s.busy[k]&&Math.hypot(x,z-.12)<.5)return;if(lab&&(lab===1?Math.hypot(x-.02,z+.3)<.36:Math.hypot(x-.6,z+.48)<.24))return;if(way&&off(t,t.x+x,t.z+z)<.2)return;D.tree(t,x,z,g,r,kind)}
   function boulder(t,x,z,g,r,c){if(!(way&&off(t,t.x+x,t.z+z)<.24))rock(t,x,z,g,r,c)}
   function clear(x,z){return!(field&&Math.hypot(x,z-.1)<.5)&&!(s.busy[k]&&Math.hypot(x,z-.12)<.3)&&!(way&&off(t,t.x+x,t.z+z)<.115)&&!wet(t,x,z)&&!(t.be&&out.be>.3)}
   /* small things that only a close view shows: their own source of chance, so the plain build can skip them */
@@ -322,13 +354,13 @@ M3.World=function(R){
   if(t.nw&&D.NAT[t.nw.g.id]){G.tex=8;var w=t.nw,g=w.g,ph=function(x,z){return H(g.x+x,g.z+z)},pp=function(x,z,rot,kk,dy){var h=dy!==undefined?dy+.12:ph(x,z)-.01;pp.y=h;G.lit=w.v;G.m=0;G.at(g.x+x,h,g.z+z,rot,kk)};pp.h=ph;D.NAT[g.id](pp,g);G.m=0;G.tex=0}
   G.tex=t.c||t.w||t.b||live&&(s.villages[k]||T.improvement)?7:0;/* what's built has the look of its stone, brick, timber and tiles */
   if(t.c){D.city(t,hex(s.color(t.c.uid)),{pop:t.c.pop||1,land:t.c.land,cap:t.c.cap,river:st.river.sides&&t.rk})}
-  else if(t.w||t.b){if(t.b)own(t,t.b.id);var e=t.w||t.b,oc=hex(s.color(e.uid)),set=t.w?D.WON:D.B;var two=V&&V.alt&&D.B2[e.id],md=two||set[e.id]||set.other||D.B.other;if(!e.done)D.rise(t,r,oc,md,((e.step===undefined?2:e.step)+.5)/5,!two&&e.id==="market");else{G.dye=V&&V.dye||null;md(t,r,oc);G.dye=null}G.m=0;if(V&&e.done&&e.id!=='monument')yard(t,r);
-   var mono=e.id==="monument";if(t.op)sc(t.op.trees,function(x,z){if(Math.hypot(x,z)>.7)tree(t,x,z,.9,r,t.op.kind)},.92);else D.houses(t,r,t.w?7:mono?17:V?[13,8,10,9][V.yard]:13,t.w?[.72,.92]:[mono?.36:.57,.9],s.land(e.uid),0,0,V&&V.yard===2?.56:.44);sc(t.op?0:t.w?6:4,function(x,z){if(Math.hypot(x,z)>(t.w?.74:.62)&&!(z>.1&&Math.abs(x)<.48))tree(t,x,z,.75,r,t.w?"olive":"round")});
+  else if(t.w||t.b){if(t.b)own(t,t.b.id);var e=t.w||t.b,oc=hex(s.color(e.uid)),set=t.w?D.WON:D.B;var two=V&&V.alt&&D.B2[e.id],md=two||set[e.id]||set.other||D.B.other;if(!e.done)D.rise(t,r,oc,md,((e.step===undefined?2:e.step)+.5)/5,!two&&e.id==="market");else{G.dye=V&&V.dye||null;md(t,r,oc);G.dye=null}G.m=0;if(V&&e.done&&e.id!=='monument'&&e.id!=='healing_temple')yard(t,r);
+   var mono=e.id==="monument",hall=e.id==="healing_temple";if(t.op)sc(t.op.trees,function(x,z){if(Math.hypot(x,z)>.7)tree(t,x,z,.9,r,t.op.kind)},.92);else D.houses(t,r,t.w||hall?7:mono?17:V?[13,8,10,9][V.yard]:13,t.w||hall?[.74,.93]:[mono?.36:.57,.9],s.land(e.uid),0,0,V&&V.yard===2?.56:.44);sc(t.op?0:t.w?6:4,function(x,z){if(Math.hypot(x,z)>(t.w?.74:.62)&&!(z>.1&&Math.abs(x)<.48))tree(t,x,z,.75,r,t.w?"olive":"round")});
    if(s.damaged[k]||(live&&s.pillaged[k]))ruin(t,r);V=null}
   else if(t.nat){}
   else if(t.vol){volcano(t,r)}
   else if(live&&s.villages[k]){[[-.22,-.1],[.2,-.16],[.02,.24],[-.32,.28],[.36,.22]].forEach(function(p){put(t,p[0],p[1],0,1.1);G.cyl(0,-.02,0,.09,.09,.09,9,[206,176,130]);G.cyl(0,.07,0,.13,0,.13,9,[190,136,74]);G.box(0,-.0,.088,.04,.06,.01,[84,58,40])});put(t,-.03,.02,0,1);D.flame(0,0,0,.9);sc(5,function(x,z){if(Math.hypot(x,z)>.6)tree(t,x,z,.8,r,"round")})}
-  else if(live&&T.improvement&&D.IMP[T.improvement]){var im=T.improvement;own(t,im,im==='mine'?.35:im==='farm'||im==='fishing'||im==='heritage'?1.5:1);(V.alt&&D.I2[im]||D.IMP[im])(t,r,T.upgraded);G.m=0;if(s.pillaged[k])ruin(t,r)}
+  else if(live&&T.improvement&&D.IMP[T.improvement]){var im=T.improvement;own(t,im,im==='mine'?.35:T.resource?.5:im==='farm'||im==='fishing'||im==='heritage'?1.5:1);var rs=im!=='mine'&&T.resource,P=rs&&!t.sea&&D.PLOT[im]?D.PLOT[im][V.alt&&!(im==='camp'&&T.upgraded)?1:0]:null;if(P)settle(t,P);else if(rs){V.a=V.s=0;V.c=V.m=1}D.plotted(P);(V.alt&&D.I2[im]||D.IMP[im])(t,r,T.upgraded,rs);D.plotted(null);G.m=0;if(P)stock(t,r,rs,P);else if(rs==='fish'&&im==='fishing')netted(t);G.m=0;if(s.pillaged[k])ruin(t,r)}
   else if(T.volcanic_soil&&s.scorched[k])scorch(t,r);
   else if(t.lm&&!T.resource&&!s.busy[k]&&!way&&t.lm!=="wreck"&&!s.forts[k]&&!s.outposts[k]){landmark(t)}
   else if(!t.sea){var f=s.busy[k]?.5:1;
@@ -355,9 +387,10 @@ M3.World=function(R){
    if(live&&s.pillaged[k])ruin(t,r)}
   else if(!T.resource&&!s.busy[k])seaside(t);
   G.tex=0;
+  if(lab)D.station(t,r,lab===2);G.m=0;
   if(T.volcanic_soil&&!s.scorched[k]&&s.fertile[k]&&!t.u&&!t.sea)grass(16,[96,178,72],.09,.035);
   if(T.ash_ring&&s.ashfall[k]&&!t.sea)sc(9,function(x,z){if(!wet(t,x,z)){put(t,x,z,r()*3,1);G.blob(0,-.01,0,.09,.26,[150,148,148],r,.2)}});
-  if(V&&T.improvement!=='mine')V=null;if(!t.u&&!t.nat)resource(t,r);V=null;
+  if(!V||T.improvement==='mine'){if(!t.u&&!t.nat)resource(t,r)}else if(t.sea&&T.resource&&!(T.resource==='fish'&&T.improvement==='fishing')){V=null;resource(t,r)}V=null;
   if(s.forts[k]&&!t.c)D.wall(t,hex(s.color(s.forts[k])),.9,true);
   if(s.outposts[k]){put(t,-.05,.1,0,1.5);D.banner(hex(s.color(s.outposts[k])),1.2)}}
 
@@ -380,9 +413,65 @@ M3.World=function(R){
   strip(0,1.15,[232,243,248],[214,232,241],0);if(far)return;strip(-.45,.16,[180,214,230],[196,224,236],.007);strip(.4,.14,[180,214,230],[196,224,236],.007);
   for(i=0;i<8;i++)G.blob(f[0]+(q()-.5)*.13+dx*.03,-.035+q()*.03,f[1]+(q()-.5)*.13+dz*.03,.026+q()*.022,.7,[244,250,252],q,.12);
   for(i=2;i<P.length;i+=2)[-1,1].forEach(function(k){if(q()<.3)return;var w=W1(i)*1.5+.02;G.m=2;G.blob(P[i][0]-dz*k*w,P[i][1]-.02,P[i][2]+dx*k*w,.03+q()*.025,.8,shade([134,128,120],.85+q()*.25),q,.25);G.m=0})}
- function animal(t,c,r,k){var x=-.32+r()*.64,z=-.2+r()*.6;if(wet(t,x,z))return;put(t,x,z,r()*6,k||1);G.box(0,.035,0,.1,.055,.055,c);G.box(.062,.06,0,.04,.04,.036,shade(c,.8));[-.035,.035].forEach(function(q){G.box(q,0,.016,.013,.04,.013,shade(c,.6));G.box(q,0,-.016,.013,.04,.013,shade(c,.6))})}
+ /* turn an improvement so its resource's plot lies on dry ground off the road, if any way round does */
+ function settle(t,P){var V0=V,best=null,bw=99,road=st.roads[t.k];[[V0.a,V0.m],[V0.a,-V0.m],[-V0.a,V0.m],[-V0.a,-V0.m],[1.6,1],[-1.6,1]].forEach(function(o){V={a:o[0],c:Math.cos(o[0]),s:Math.sin(o[0]),m:o[1],yard:V0.yard,alt:V0.alt,dye:V0.dye};var n=0;
+   [[0,0],[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]].forEach(function(e){var x=P[0]+e[0]*P[2],z=P[1]+e[1]*P[3],p=vx(x,z);if(wet(t,x,z))n+=1;else if(road&&off(t,t.x+p[0],t.z+p[1])<.13)n+=.8});if(n<bw){bw=n;best=V}});V=best}
+ var HERD=[[238,230,216],[120,78,54],[72,58,52],[176,112,70]];
+ function cow(c,r){var l=shade(c,.72),i;if(far){G.box(0,.035,0,.1,.05,.05,c);G.box(.062,.06,0,.04,.04,.036,l);return}
+  [[-.036,-.018],[-.032,.018],[.034,-.018],[.038,.018]].forEach(function(q){D.limb([q[0],.05,q[1]],[q[0],0,q[1]],.0095,.0075,l,5)});
+  D.limb([-.045,.07,0],[.046,.072,0],.03,.031,c,8);G.blob(-.046,.071,0,.0295,1,c,r,0,1);G.blob(.046,.073,0,.0305,1,c,r,0,1);if(c[0]>200)G.blob(-.008,.084,.014,.022,.9,[84,66,58],r,.1);
+  D.limb([.058,.086,0],[.088,.084,0],.018,.017,c,7);D.limb([.086,.086,0],[.112,.07,0],.0165,.0115,c,7);G.blob(.113,.069,0,.0115,.9,[222,186,166],r,0,1);
+  [-1,1].forEach(function(e){D.limb([.088,.098,e*.012],[.094,.114,e*.024],.0038,.0015,[236,226,204],5);G.blob(.082,.092,e*.02,.0075,.6,l,r,0)});D.limb([-.074,.08,0],[-.082,.036,0],.0035,.005,l,5)}
+ function ewe(w,r){var d=[62,54,52];[[-.028,-.014],[-.028,.014],[.028,-.014],[.028,.014]].forEach(function(q){D.limb([q[0],.04,q[1]],[q[0],0,q[1]],.0065,.0055,d,5)});
+  [[0,.06,0,.034],[-.032,.062,.008,.026],[-.03,.056,-.012,.025],[.03,.062,-.01,.026],[.028,.058,.012,.025],[0,.076,0,.027],[-.02,.078,0,.021],[.022,.078,0,.021]].forEach(function(q,j){G.blob(q[0],q[1],q[2],q[3],.92,shade(w,.95+.02*(j%4)),r,.1,1)});
+  G.blob(.064,.078,0,.0165,1.15,d,r,0,1);G.blob(.074,.071,0,.011,1,d,r,0,1);G.blob(.056,.092,0,.015,.75,w,r,.1,1);[-1,1].forEach(function(e){G.blob(.058,.082,e*.018,.0075,.6,d,r,0)})}
+ function pelt(c){var w=[142,102,66];[-1,1].forEach(function(e){D.limb([e*.085,-.02,0],[e*.076,.215,0],.0085,.007,w,6)});[.028,.2].forEach(function(y){D.limb([-.1,y,.002],[.1,y,.002],.0065,.0065,w,6)});
+  /* neck, four legs, belly and tail */var P=[[0,.192],[.024,.176],[.066,.186],[.054,.142],[.044,.11],[.062,.05],[.03,.064],[0,.034],[-.03,.064],[-.062,.05],[-.044,.11],[-.054,.142],[-.066,.186],[-.024,.176]];
+  for(var j=0;j<P.length;j++){var A=P[j],B=P[(j+1)%P.length],o=[0,.115,.012],a=[A[0],A[1],.008],b=[B[0],B[1],.008];G.tri(o,b,a,shade(c,1.08),shade(c,.86),shade(c,.86));G.tri(o,a,b,shade(c,1.08),shade(c,.86),shade(c,.86))}
+  [[.066,.186],[-.066,.186],[.062,.05],[-.062,.05]].forEach(function(q){D.bar([q[0],q[1],.008],[q[0]*1.24,q[1]>.1?.2:.028,.004],.002,[236,222,196])})}
+ function fox(f,r){var l=[70,48,40],w=[246,240,232];[[-.034,-.013],[-.03,.013],[.03,-.013],[.034,.013]].forEach(function(q){D.limb([q[0],.05,q[1]],[q[0],0,q[1]],.0085,.006,l,6)});D.limb([-.036,.062,0],[.034,.066,0],.021,.022,f,9);G.blob(.036,.066,0,.0225,1,f,r,0,1);G.blob(-.036,.062,0,.0215,1,f,r,0,1);G.blob(.05,.06,0,.014,1,w,r,0,1);
+  G.blob(.062,.09,0,.0195,.95,f,r,0,1);D.limb([.07,.087,0],[.098,.08,0],.0115,.0045,w,7);G.blob(.099,.081,0,.0055,1,[36,30,30],r,0);[-1,1].forEach(function(e){G.cyl(.054,.101,e*.011,.0075,0,.024,5,l);G.box(.075,.092,e*.0095,.004,.004,.003,[30,24,24])});
+  D.limb([-.05,.066,0],[-.092,.058,.006],.01,.02,f,8);D.limb([-.092,.058,.006],[-.128,.066,.012],.02,.006,w,8)}
+ function basket(r){G.cyl(0,-.01,0,.05,.068,.06,10,[186,138,82],0,1,1,[120,62,30]);for(var j=0;j<7;j++)G.blob(Math.cos(j*2.4)*.035*(j?1:0),.056+(j?0:.016),Math.sin(j*2.4)*.035,.018,1.1,j%2?[168,84,34]:[132,58,28],r,.05)}
+ function sheaf(c){G.cyl(0,-.02,0,.055,.026,.08,7,c);G.cyl(0,.055,0,.03,.03,.012,7,shade(c,.7));G.cyl(0,.06,0,.026,.062,.06,7,shade(c,1.1))}
+ function gem(h,w){G.cyl(0,-.02,0,w*.7,w,h*.6,6,[60,188,184]);G.cyl(0,h*.6-.02,0,w,0,h*.5,6,[140,240,230])}
+ function reed(h){G.cyl(0,-.05,0,.009,.006,h,4,[142,164,78]);G.cyl(0,h-.07,0,.0155,.0145,.06,6,[122,74,42]);G.cyl(0,h-.01,0,.003,.002,.03,3,[142,164,78])}
+ /* a tile's resource where people work the land: a pen, a quarry, a bed of reeds, all inside the plot kept for it */
+ function stock(t,r,q,P){var X=P[0],Z=P[1],W=P[2],E=P[3],i,j,wd=[150,110,74];G.tex=7;
+  function at(u,v,rot,k,y){var x=X+u*W,z=Z+v*E;if(wet(t,x,z,y))return false;put(t,x,z,rot||0,k||1);return true}
+  function pen(stone){[[W,0,0],[W,0,1],[E,1,0],[E,1,1]].forEach(function(s){var n=Math.max(2,Math.round(s[0]*2/(stone?.075:.13))),g=s[0]*2/n;for(i=0;i<n;i++){var a=-1+2*(i+.5)/n,b=s[2]?1:-1;if(!s[1]&&s[2]&&Math.abs(a-.45)<(stone?.16:.2))continue;/* the way in */
+    if(!at(s[1]?b:a,s[1]?a:b,s[1]?Math.PI/2:0,1))continue;if(stone)for(j=0;j<3;j++)G.box((j%2)*.02,-.02+j*.03,0,g*.98,.031,.05-j*.007,shade([172,167,156],.84+r()*.26));
+    else{G.box(-g/2,-.03,0,.018,.125,.018,wd);G.box(g/2,-.03,0,.018,.125,.018,wd);G.box(0,.026,0,g,.014,.009,shade(wd,1.15));G.box(0,.064,0,g,.014,.009,shade(wd,1.15))}}})}
+  function trough(){if(at(-.62,-.62,0,1.1)){G.box(0,-.02,0,.15,.05,.05,shade(wd,.86),[226,192,96])}}
+  if(q==="foxglove"){for(i=0;i<(far?9:20);i++){var fa=i*2.399,fd=Math.sqrt((i+.5)/(far?9:20));if(at(Math.cos(fa)*fd*.95,Math.sin(fa)*fd*.95,r()*6,1.55))D.foxglove(.17+r()*.1,i,r)}}
+  else if(q==="cattle"){pen();trough();[[-.5,.02,.25],[.1,-.42,2.95],[.62,.0,-.5],[.04,.45,.15]].forEach(function(p,i){if(at(p[0],p[1],p[2],1.5))cow(HERD[i],r)})}
+  else if(q==="horses"){pen();trough();[[-.46,.1,.2,[140,88,52],.95],[.62,-.5,2.9,[196,150,98],.95],[.34,.42,.1,[74,56,50],.95]].forEach(function(p){if(at(p[0],p[1],p[2],1.25))D.horse(0,0,p[4],p[3])})}
+  else if(q==="sheep"){pen(1);[[-.6,-.1,.3],[-.12,-.45,2.9],[.5,-.3,-.3],[-.2,.35,.1],[.36,.32,2.7],[.75,.2,.6]].forEach(function(p,i){if(at(p[0],p[1],p[2],i===5?1:1.35))ewe(i===3?[92,80,74]:[244,238,224],r)})}
+  else if(q==="stone"){/* a small quarry: ledges cut into the rock, blocks squared off and stacked in front, one on the hoist */
+   var c=[198,186,164],hi=[222,212,190];if(at(-.12,-.55,0,1)){G.m=2;G.box(0,-.1,-.03,W*1.35,.29,E*.55,shade(c,.93),hi);G.box(W*.12,-.1,E*.4,W*1.12,.19,E*.42,c,hi);G.box(-W*.3,-.1,E*.72,W*.62,.13,E*.3,shade(c,1.04),hi);
+     if(!far){[-.42,-.12,.16,.5].forEach(function(u,i){G.box(u*W,-.05,-.03+E*.276,.006,.225,.003,shade(c,.62));G.box((u+.2)*W,-.05,E*.612,.006,.13,.003,shade(c,.66))});G.box(0,.1,-.03+E*.277,W*1.33,.005,.003,shade(c,.66));for(i=0;i<5;i++)G.blob((r()-.5)*W*1.2,.19,-.03+(r()-.5)*E*.4,.02+r()*.02,.7,shade(c,.9+r()*.2),r,.25)}G.m=0}
+   [[-.98,-.35,.9],[.66,-.5,1.05],[-.95,.2,.55]].forEach(function(p){if(!wet(t,X+p[0]*W,Z+p[1]*E))rock(t,X+p[0]*W,Z+p[1]*E,p[2],r,shade(c,.92))});
+   [[-.72,.62,0,.1],[-.4,.66,0,.3],[-.56,.64,.09,.2],[.0,.72,0,-.2],[.3,.6,0,.5]].forEach(function(p){if(at(p[0],p[1],p[3],1.15))G.box(0,p[2]-.02,0,.105,.085,.08,shade(c,1.02),hi)});
+   if(at(.78,.12,0,1.15)){G.m=0;D.bar([-.07,-.03,.05],[0,.3,0],.009,wd);D.bar([.07,-.03,.05],[0,.3,0],.009,wd);D.bar([0,-.03,-.08],[0,.3,0],.009,wd);D.bar([0,.29,0],[0,.13,0],.003,[70,60,52]);G.box(0,.06,0,.07,.065,.06,c,hi)}}
+  else if(q==="iron"||q==="gems"){var ore=q==="iron";[[-.55,-.2,1.25],[.12,-.45,1.5],[.6,-.05,1.15],[-.1,.35,1]].forEach(function(p){if(!wet(t,X+p[0]*W,Z+p[1]*E))rock(t,X+p[0]*W,Z+p[1]*E,p[2],r,ore?[166,84,58]:[126,120,120])});
+   if(ore)[[-.3,.1],[.3,.2],[.7,.5],[-.75,.4]].forEach(function(p){if(at(p[0],p[1],r()*3,1.2))G.blob(0,.04,0,.045,.9,[120,136,156],r,.2)});
+   else[[-.32,-.02,.25,.05],[-.16,.12,.15,.034],[.3,-.12,.28,.056],[.46,.12,.17,.036],[-.74,.3,.14,.032],[.84,.42,.13,.03]].forEach(function(p){if(at(p[0],p[1],r()*3,1))gem(p[2],p[3])})}
+  else if(q==="wheat"){D.crops(t,X,Z-E*.16,W*2,E*1.6,0,[232,192,76],r,.1);[[-.78,.86],[-.42,.94],[.72,.88]].forEach(function(p){if(at(p[0],p[1],0,.95))sheaf([222,176,70])})}
+  else if(q==="reeds"){/* a bed of reeds standing in their own water, a cut stretch in front, the bundles set up to dry */
+   if(at(0,-.3,0,1,-.2)){G.oy=Math.max(G.oy,-.03);G.m=0;G.cyl(0,-.03,0,W*1.02,W*.98,.042,far?8:22,[98,120,72],0,1,E*.72/W,[104,158,164])}
+   for(j=0;j<4;j++)for(i=0;i<8;i++){var u=-.8+i*.228+(j%2)*.1+(r()-.5)*.06,v=-.78+j*.3+(r()-.5)*.08;if(u*u+(v+.3)*(v+.3)/.52>.86)continue;if(far&&(i+j)%2)continue;if(at(u,v,r()*6,1.12,-.2)){G.oy=Math.max(G.oy,-.03);reed(.2+r()*.07);if(!far&&(i+j)%2)D.tuft(1,.13,[126,156,70],r,4)}}
+   [[-.72,.78,0],[-.3,.92,.4],[.18,.9,0]].forEach(function(p){if(at(p[0],p[1],p[2],1,-.04))sheaf([176,172,92])});
+   if(at(.7,.74,.25,1.15,-.04))for(i=0;i<3;i++){var bz=i<2?i*.055-.03:-.003,by=i<2?.012:.056;D.limb([-.1,by,bz],[.09,by,bz],.024,.02,[186,178,100],7);D.limb([.085,by,bz],[.12,by,bz],.021,.026,[128,82,48],7)}}
+  else if(q==="dates"){[[-.66,-.4,.4],[.0,-.62,.5],[.62,-.34,.42]].forEach(function(p){if(at(p[0],p[1],0,1.3))D.datepalm(0,0,p[2]*.84)});[[-.34,.4,1.2],[-.04,.62,1],[.42,.5,1.2]].forEach(function(p){if(at(p[0],p[1],0,p[2]))basket(r)})}
+  else if(q==="furs"){[[-.56,-.3,.2,[176,96,48]],[.06,-.5,0,[120,84,60]],[.64,-.3,-.2,[214,206,196]]].forEach(function(p){if(at(p[0],p[1],p[2],1.4))pelt(p[3])});if(at(-.1,.55,.3,1.5))fox([218,112,46],r);if(at(.6,.6,2.8,1.4))fox([196,92,40],r)}
+  else if(q==="oasis"){if(at(0,.05,0,1)){G.m=0;G.oy+=.02;G.cyl(0,-.09,0,W*.84,W*.78,.105,far?8:22,[206,178,116],0,1,E*.95/W,[70,164,178])}
+   [[-.86,-.5,.34],[-.3,-1,.42],[.36,-.96,.38],[.9,-.4,.36]].forEach(function(p){if(at(p[0],p[1],0,1.25))D.palm(0,0,p[2])});for(i=0;i<16;i++){var a=i*.393;if(at(Math.cos(a)*.88,.05+Math.sin(a)*1.02,r()*6,1)){if(i%5===0)D.flower([232,96,120],r);else D.tuft(1.3,.065,i%2?[104,158,66]:[134,176,78],r,5)}}}
+  G.tex=0;G.m=0}
+ /* a shoal inside the boats' net, or a fish in each pen */
+ function netted(t){var c=[[226,104,52],[240,176,72]];if(V.alt)D.PENS.forEach(function(p,i){swim(t,p[0],p[1]+.02,i*2+.4,i===1?.8:0,c[i%2],1.05);if(i!==1)swim(t,p[0]-.02,p[1]-.07,i*2+3.2,0,c[(i+1)%2],.8)});
+  else[[-.2,.24,.3,0],[.22,.3,2.7,0],[-.12,.44,-.2,0],[.24,.46,.4,0],[.04,.28,.15,.85]].forEach(function(p,i){swim(t,p[0],p[1],p[2],p[3],c[i%3===2?1:0],1.25)})}
  /* a fish: nose to +x before turning; up: leaping (nose up or down), else half out of the water */
- function swim(t,x,z,turn,up,c){var ca=Math.cos(up),sa=Math.sin(up),lit=[255,232,206];G.lit=t.v;G.m=0;G.at(t.x+x,up?.07:-.035,t.z+z,turn,1.5);
+ function swim(t,x,z,turn,up,c,k){var ca=Math.cos(up),sa=Math.sin(up),lit=[255,232,206];G.lit=t.v;G.m=0;G.at(t.x+x,up?.07:-.035,t.z+z,turn,k||1.5);
   function P(a,b,d){return[a*ca-b*sa,a*sa+b*ca,d]}var N=P(.1,0,0),B=P(-.085,0,0),T=P(.015,.042,0),U=P(.015,-.04,0),L=P(.015,0,.03),R=P(.015,0,-.03);
   G.tri(T,L,N,c);G.tri(T,B,L,c);G.tri(T,R,B,c);G.tri(T,N,R,c);G.tri(U,N,L,lit);G.tri(U,L,B,lit);G.tri(U,B,R,lit);G.tri(U,R,N,lit);
   D.sheet(P(-.07,0,0),P(-.135,-.045,.004),P(-.115,0,.004),P(-.135,.045,.004),shade(c,.85));D.sheet(P(.035,.036,0),P(-.03,.03,0),P(-.035,.066,0),P(-.0,.07,0),shade(c,.85));
@@ -393,11 +482,12 @@ M3.World=function(R){
   else if(y===2){if(at(.36,.44,1.15))D.fountain(0,0,.085);if(!far){if(at(-.34,.46))D.lamp(0,0);if(at(.12,.52))D.lamp(0,0);if(at(-.42,.36))D.statue(0,0,.02,1.3)}}
   else for(i=0;i<6;i++)D.tree(t,(i%2?1:-1)*.29,.44+(i>>1)*.16,.44,r,"pine")}
  function resource(t,r){var i,open=!(t.v&&t.t.improvement),q=t.t.resource,mine=t.v&&t.t.improvement==="mine";/* at a mine they lie in front and to the sides, clear of the hill and the way in */
-  var M=[[.32,.26],[-.62,.24],[.6,.36],[-.42,.54],[.4,.56],[-.64,.46]];
+  var M=[[.26,.4],[-.63,.22],[.62,.36],[-.42,.56],[.42,.6],[-.66,.46]];
   function px(){return mine?M[i%6][0]+r()*.05:-.35+r()*.7}
   function pz(){return mine?M[i%6][1]+r()*.05:(high(t)||t.vol)&&open?.5+r()*.22:-.25+r()*.65}/* on a mountain: at its foot, not on the summit */
   function some(n,k,c){for(i=0;i<n;i++){var a=px(),b=pz();if(!mine||!wet(t,a,b,.02))rock(t,a,b,k,r,c)}}
-  if(q==="cattle"){for(i=0;i<7;i++)animal(t,i%3===1?[120,78,54]:i%3?[70,56,50]:[238,230,216],r,1.6);if(open)for(i=0;i<6;i++){/* a paddock fence behind them */var fx=-.5+i*.2,fz=-.42+Math.abs(i-2.5)*.03;if(wet(t,fx,fz))continue;put(t,fx,fz,0,1.2);G.box(0,-.03,0,.022,.15,.022,[132,94,62]);if(i<5){G.box(.084,.03,0,.17,.016,.012,[156,114,76]);G.box(.084,.08,0,.17,.016,.012,[156,114,76])}}}
+  if(q==="foxglove"){/* a drift of tall pink spires */var fn=(open?26:14)*(far?.5:1);for(i=0;i<fn;i++){var fa=i*2.399,fd=Math.sqrt((i+.5)/fn)*.66,fx=mine?px():Math.cos(fa)*fd,fz=mine?pz():(high(t)||t.vol?.5:.06)+Math.sin(fa)*fd*(high(t)||t.vol?.4:.8);if(wet(t,fx,fz,.03))continue;put(t,fx,fz,r()*6,1.75);D.foxglove(.2+r()*.13,i,r)}}
+  else if(q==="cattle"){[[-.3,.04,.3],[-.02,-.08,2.9],[.28,.1,-.2],[-.14,.28,.1],[.14,.36,2.7],[.4,.36,.5]].forEach(function(p,i){if(!wet(t,p[0],p[1])){put(t,p[0],p[1],p[2],1.55);cow(HERD[i%4],r)}});if(open)for(i=0;i<6;i++){/* a paddock fence behind them */var fx=-.5+i*.2,fz=-.42+Math.abs(i-2.5)*.03;if(wet(t,fx,fz))continue;put(t,fx,fz,0,1.2);G.box(0,-.03,0,.022,.15,.022,[132,94,62]);if(i<5){G.box(.084,.03,0,.17,.016,.012,[156,114,76]);G.box(.084,.08,0,.17,.016,.012,[156,114,76])}}}
   else if(q==="stone"){some(5,1.45,[196,190,180]);if(open)[[-.2,.16,0,.2],[.0,.22,0,.4],[-.1,.18,.095,.3]].forEach(function(p){/* cut blocks */put(t,p[0],p[1],p[3],1.3);G.box(0,p[2]-.01,0,.15,.1,.11,[214,206,190],[232,226,212])})}
   else if(q==="iron"){some(6,1.4,[166,84,58]);if(open)for(i=0;i<5;i++){/* bare metal in the ore */put(t,-.3+r()*.6,pz(),r()*3,1.4);G.blob(0,.05,0,.05,.9,[120,136,156],r,.2)}}
   else if(q==="gems")for(i=0;i<(open?7:5);i++){var gk=i%3?1.35:2;put(t,px(),mine?pz():-.3+r()*.7,r()*3,gk);G.cyl(0,-.01,0,.035,.05,.09,6,[60,188,184]);G.cyl(0,.08,0,.05,0,.08,6,[140,240,230]);G.cyl(.05,-.02,.02,.022,.03,.05,5,[60,170,180]);G.cyl(.05,.03,.02,.03,0,.05,5,[120,226,224])}
@@ -405,22 +495,12 @@ M3.World=function(R){
   else if(q==="reeds")for(i=0;i<26;i++){put(t,(r()-.5)*.76,.12+(r()-.5)*.6,0,1.25);G.cyl(0,-.04,0,.012,.008,.25,4,[146,168,78]);G.cyl(0,.18,0,.024,.022,.08,5,[126,76,42])}
   else if(q==="dates"){/* a grove of date palms, heavy with fruit, and baskets of dates */
    [[-.42,-.06,.44],[-.13,-.3,.52],[.2,-.16,.46],[.5,-.02,.4],[-.02,.1,.4]].forEach(function(p,i){if(!open){if(i===4)return;p=[p[0]*1.32+(i===1?-.06:0),p[1]*1.5-.12,p[2]]}if(wet(t,p[0],p[1]))return;put(t,p[0],p[1],0,1.32);var tp=D.datepalm(0,0,p[2]*.86)});
-   if(open)[[-.3,.36,1],[-.16,.44,.8],[.32,.36,1]].forEach(function(p){if(wet(t,p[0],p[1]))return;put(t,p[0],p[1],0,1.35*p[2]);G.cyl(0,-.01,0,.05,.068,.06,10,[186,138,82],0,1,1,[120,62,30]);for(var j=0;j<7;j++)G.blob(Math.cos(j*2.4)*.035*(j?1:0),.056+(j?0:.016),Math.sin(j*2.4)*.035,.018,1.1,j%2?[168,84,34]:[132,58,28],r,.05)})}
+   if(open)[[-.3,.36,1],[-.16,.44,.8],[.32,.36,1]].forEach(function(p){if(wet(t,p[0],p[1]))return;put(t,p[0],p[1],0,1.35*p[2]);basket(r)})}
   else if(q==="furs"){/* pelts stretched on frames to dry, and foxes about */
-   [[-.44,.02,.35,[176,96,48]],[-.08,-.14,0,[120,84,60]],[.3,-.02,-.35,[214,206,196]]].forEach(function(p,i){if(!open){if(i===1)return;p=[p[0]*1.3,p[1]-.16,p[2],p[3]]}if(wet(t,p[0],p[1]))return;put(t,p[0],p[1],p[2],1.75);var w=[142,102,66],c=p[3];
-    [-1,1].forEach(function(e){D.limb([e*.085,-.02,0],[e*.076,.215,0],.0085,.007,w,6)});[.028,.2].forEach(function(y){D.limb([-.1,y,.002],[.1,y,.002],.0065,.0065,w,6)});
-    /* the pelt: neck, four legs, belly and tail */var P=[[0,.192],[.024,.176],[.066,.186],[.054,.142],[.044,.11],[.062,.05],[.03,.064],[0,.034],[-.03,.064],[-.062,.05],[-.044,.11],[-.054,.142],[-.066,.186],[-.024,.176]];
-    for(var j=0;j<P.length;j++){var A=P[j],B=P[(j+1)%P.length],o=[0,.115,.012],a=[A[0],A[1],.008],b=[B[0],B[1],.008];G.tri(o,b,a,shade(c,1.08),shade(c,.86),shade(c,.86));G.tri(o,a,b,shade(c,1.08),shade(c,.86),shade(c,.86))}
-    [[.066,.186],[-.066,.186],[.062,.05],[-.062,.05]].forEach(function(q){D.bar([q[0],q[1],.008],[q[0]*1.24,q[1]>.1?.2:.028,.004],.002,[236,222,196])})});
-   (open?[[-.2,.36,.4],[.24,.32,2.7]]:[[-.44,.5,.3],[.42,.52,2.8]]).forEach(function(p,i){if(wet(t,p[0],p[1]))return;put(t,p[0],p[1],p[2],1.75);var f=i?[196,92,40]:[218,112,46],l=[70,48,40],w=[246,240,232];
-    [[-.034,-.013],[-.03,.013],[.03,-.013],[.034,.013]].forEach(function(q){D.limb([q[0],.05,q[1]],[q[0],0,q[1]],.0085,.006,l,6)});D.limb([-.036,.062,0],[.034,.066,0],.021,.022,f,9);G.blob(.036,.066,0,.0225,1,f,r,0,1);G.blob(-.036,.062,0,.0215,1,f,r,0,1);G.blob(.05,.06,0,.014,1,w,r,0,1);
-    G.blob(.062,.09,0,.0195,.95,f,r,0,1);D.limb([.07,.087,0],[.098,.08,0],.0115,.0045,w,7);G.blob(.099,.081,0,.0055,1,[36,30,30],r,0);[-1,1].forEach(function(e){G.cyl(.054,.101,e*.011,.0075,0,.024,5,l);G.box(.075,.092,e*.0095,.004,.004,.003,[30,24,24])});
-    D.limb([-.05,.066,0],[-.092,.058,.006],.01,.02,f,8);D.limb([-.092,.058,.006],[-.128,.066,.012],.02,.006,w,8)})}
+   [[-.44,.02,.35,[176,96,48]],[-.08,-.14,0,[120,84,60]],[.3,-.02,-.35,[214,206,196]]].forEach(function(p,i){if(!open){if(i===1)return;p=[p[0]*1.3,p[1]-.16,p[2],p[3]]}if(wet(t,p[0],p[1]))return;put(t,p[0],p[1],p[2],1.75);pelt(p[3])});
+   (open?[[-.2,.36,.4],[.24,.32,2.7]]:[[-.44,.5,.3],[.42,.52,2.8]]).forEach(function(p,i){if(wet(t,p[0],p[1]))return;put(t,p[0],p[1],p[2],1.75);fox(i?[196,92,40]:[218,112,46],r)})}
   else if(q==="sheep"){/* a flock by a dry-stone wall */
-   var fl=[[-.4,.1,.3],[-.14,-.02,2.9],[.12,.14,.1],[.4,.02,-.4],[-.24,.36,-.2],[.08,.42,2.6],[.36,.34,.5],[-.56,.3,1.2]];if(!open)fl=[[-.56,.12,.3],[-.44,.36,2.8],[.56,.14,2.7],[.46,.38,-.3],[-.3,.58,.2],[.3,.6,2.9]];fl.forEach(function(p,i){if(wet(t,p[0],p[1]))return;var small=i===5;put(t,p[0],p[1],p[2],small?1.15:1.65);var w=i===3?[92,80,74]:[244,238,224],d=[62,54,52];
-    [[-.028,-.014],[-.028,.014],[.028,-.014],[.028,.014]].forEach(function(q){D.limb([q[0],.04,q[1]],[q[0],0,q[1]],.0065,.0055,d,5)});
-    [[0,.06,0,.034],[-.032,.062,.008,.026],[-.03,.056,-.012,.025],[.03,.062,-.01,.026],[.028,.058,.012,.025],[0,.076,0,.027],[-.02,.078,0,.021],[.022,.078,0,.021]].forEach(function(q,j){G.blob(q[0],q[1],q[2],q[3],.92,shade(w,.95+.02*(j%4)),r,.1,1)});
-    G.blob(.064,.078,0,.0165,1.15,d,r,0,1);G.blob(.074,.071,0,.011,1,d,r,0,1);G.blob(.056,.092,0,.015,.75,w,r,.1,1);[-1,1].forEach(function(e){G.blob(.058,.082,e*.018,.0075,.6,d,r,0)})});
+   var fl=[[-.4,.1,.3],[-.14,-.02,2.9],[.12,.14,.1],[.4,.02,-.4],[-.24,.36,-.2],[.08,.42,2.6],[.36,.34,.5],[-.56,.3,1.2]];if(!open)fl=[[-.56,.12,.3],[-.44,.36,2.8],[.56,.14,2.7],[.46,.38,-.3],[-.3,.58,.2],[.3,.6,2.9]];fl.forEach(function(p,i){if(wet(t,p[0],p[1]))return;var small=i===5;put(t,p[0],p[1],p[2],small?1.15:1.65);ewe(i===3?[92,80,74]:[244,238,224],r)});
    if(open)for(i=0;i<17;i++){var wx=-.62+i*.077,wz=-.3+Math.sin(i*.42)*.06;if(wet(t,wx,wz))continue;for(var wy=0;wy<4;wy++){put(t,wx+(wy%2)*.036,wz,r()*.3,1);G.box(0,-.02+wy*.036,0,.074-(r()*.012),.036,.06-wy*.008,shade([168,164,154],.86+r()*.26))}}}
   else if(q==="horses"){/* a small herd at grass */
    [[-.4,-.02,.25,[140,88,52],1],[-.02,.12,2.85,[196,150,98],1],[.34,-.1,-.2,[74,56,50],1],[.42,.32,2.5,[232,226,214],1],[-.3,.38,.15,[164,104,60],.68]].slice(0,open?5:0).concat(open?[]:[[-.44,.58,.2,[140,88,52],.85],[-.06,.7,2.9,[196,150,98],.85],[.26,.64,.1,[74,56,50],.85]]).forEach(function(p){if(wet(t,p[0],p[1]))return;put(t,p[0],p[1],p[2],1.42);D.horse(0,0,p[4],p[3])});
@@ -453,11 +533,12 @@ M3.World=function(R){
  function ruin(t,r){[[-.3,.3],[.34,.12],[.05,.46]].forEach(function(p,i){put(t,p[0],p[1],0,1.1);G.blob(0,0,0,.09,.5,[70,60,58],r,.26);D.flame(0,.02,0,1.6);if(i<2)D.smoke(0,.18,0,1.3,r,[96,90,92])});for(var i=0;i<6;i++)rock(t,(r()-.5)*1.1,(r()-.5)*1.1,.5,r,[84,74,70])}
 
  /* ---------- units: few and quick to change, so all in one block of their own ----------
-    list: [{k,type,color,mine}]. Returns where each stands. */
- W.units=function(list){var spots=[],used={};G.n=0;list.forEach(function(u){var t=by[u.k];if(!t){spots.push(null);return}var j=used[u.k]=(used[u.k]||0)+1,P=t.c?[[0,.98],[.62,.72],[-.62,.72]]:t.b||t.w||t.nat?[[0,.6],[-.5,.45],[.5,.45]]:[[0,.05],[-.45,.4],[.45,.4],[-.55,0],[.55,0],[0,-.5]];if(t.v&&t.t.improvement==="mine"){own(t,'mine',.35);P=[[.24,.46],[-.45,.5],[.55,.48]].map(function(p){return vx(p[0],p[1])});V=null}/* beside the way in, never before it */if(t.sea)P=[[0,0]];
+    list: [{k,type,color,mine,way:[from,to]}]; way is where each is heading, or last came from. Returns where each stands. */
+ var hold=new M3.Mesh();
+ W.units=function(list){var spots=[],used={};hold.n=0;hold.take(G,0);/* a block may be half built in it */list.forEach(function(u){var t=by[u.k];if(!t){spots.push(null);return}var j=used[u.k]=(used[u.k]||0)+1,P=t.c?[[0,.98],[.62,.72],[-.62,.72]]:t.b||t.w||t.nat?[[0,.6],[-.5,.45],[.5,.45]]:[[0,.05],[-.45,.4],[.45,.4],[-.55,0],[.55,0],[0,-.5]];if(t.v&&t.t.improvement==="mine"){own(t,'mine',.35);P=[[.24,.46],[-.45,.5],[.55,.48]].map(function(p){return vx(p[0],p[1])});V=null}/* beside the way in, never before it */if(t.sea)P=[[0,0]];
    if(!u.mine)P=P.slice(1).concat(P[0]);var p=P[(j-1)%P.length];if(!t.sea)for(var i=0;i<P.length;i++){var e=P[(i+j-1)%P.length];if(!wet(t,e[0],e[1],.015)){p=e;break}}
-   D.unit(t,u.type,hex(u.color),p[0],p[1],1);G.m=0;spots.push([t.x+p[0],G.oy,t.z+p[1]])});
-  R.set("units",0,G,[W.w/2,0,W.d/2,1e4]);return spots};
+   var A=u.way&&by[u.way[0]],Z=u.way&&by[u.way[1]];D.unit(t,u.type,hex(u.color),p[0],p[1],1,A&&Z&&A!==Z?[Z.x-A.x,Z.z-A.z]:null);G.m=0;spots.push([t.x+p[0],G.oy,t.z+p[1]])});
+  R.set("units",0,G,[W.w/2,0,W.d/2,1e4]);G.n=0;G.take(hold,0);return spots};
 
  /* a tile's outline lying on the land, pulled in by inset: 18 points */
  W.ring=function(o,inset){var c=o.rg||(o.rg={}),r=c[inset];if(r)return r;r=c[inset]=[];for(var i=0;i<6;i++){var a=corner(o,i),b=corner(o,(i+1)%6);for(var j=0;j<3;j++){var x=lerp(lerp(a[0],b[0],j/3),o.x,inset),z=lerp(lerp(a[1],b[1],j/3),o.z,inset);r.push([x,y(x,z,o,.03),z])}}return r};
@@ -465,4 +546,13 @@ M3.World=function(R){
     a click on a mountain's side is a click on that mountain */
  W.pick=function(u,v){var e=R.eye,d=R.ray(u,v);if(d[1]>-.02)return null;var s=(2.5-e[1])/d[1],end=-e[1]/d[1],last=null,n=60;if(s<0)s=0;for(var i=0;i<=n;i++){var k=lerp(s,end,i/n),x=e[0]+d[0]*k,h=e[1]+d[1]*k,z=e[2]+d[2]*k,t=near(x,z);if(!t)continue;last=t;var g=samp(t,x,z,true).h;if(t.u){var q=Math.hypot(x-t.x,z-t.z);g=Math.max(g,q<.5?t.w||t.c?.5:.34:.12)}if(h<=g)return t}return last};
  W.models=D;return W};
+
+/* runs in the worker: answers what W.help's post sends */
+M3.serve=function(post){var sets=[],told=0,W=M3.World({level:{},clear:function(){},sees:function(){return true},
+  set:function(l,id,m){if(!sets)return;if(!m||!m.n){sets.push({l:l,m:null});return}var v=/^(land|things)/.test(l)?m.volcanoLast():0,x=M3.pack(m);sets.push({l:l,m:{n:m.n,v:v,x:{v:x.v.slice(),i:x.i}}})}});
+ return function(m){if(m.map){sets=null;W.setMap(m.map);return}
+  if(m.st){sets=null;told++;for(var k in m.tiles){var t=W.tiles[k].t,n=m.tiles[k],i;for(i in t)if(!(i in n))delete t[i];for(i in n)t[i]=n[i]}
+   var s=m.st;s.land=function(u){return m.land[u]};s.color=function(u){return m.cols[u]};s.owner=function(k){return m.own[k]||null};W.update(s);return}
+  sets=[];var r=W.one(m),give=[];sets.forEach(function(q){if(q.m)give.push(q.m.x.v.buffer,q.m.x.i.buffer)});
+  post({turn:m.turn,id:m.id,f:m.f,land:m.land,clo:m.clo,bor:m.bor,want:r.want,wantB:r.wantB,n:told,sets:sets},give)}};
 })();

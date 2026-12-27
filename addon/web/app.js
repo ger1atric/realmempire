@@ -324,6 +324,14 @@
         ctx.moveTo(tx - tw2 * 0.32, ty); ctx.lineTo(tx, ty - th2 * 0.5); ctx.lineTo(tx + tw2 * 0.32, ty);
         ctx.closePath(); ctx.fill();
       }
+    } else if (kind === "apothecary") {
+      // Beds of foxglove either side of a path, and a small glasshouse.
+      poly([[cx - s * 0.05, cy - s * 0.42], [cx + s * 0.05, cy - s * 0.42], [cx + s * 0.05, cy + s * 0.42], [cx - s * 0.05, cy + s * 0.42]], "#d6ccb8", "rgba(38,34,28,.5)", line * 0.4);
+      [[-0.27, -0.2], [-0.27, 0.22], [0.27, 0.22]].forEach(function (b) {
+        poly([[cx + (b[0] - 0.17) * s, cy + (b[1] - 0.13) * s], [cx + (b[0] + 0.17) * s, cy + (b[1] - 0.13) * s], [cx + (b[0] + 0.17) * s, cy + (b[1] + 0.13) * s], [cx + (b[0] - 0.17) * s, cy + (b[1] + 0.13) * s]], "#4f7d3a", "rgba(38,34,28,.8)", line * 0.5);
+        for (var f = 0; f < 6; f++) { ctx.fillStyle = f % 2 ? "#ce54a8" : "#e880be"; ctx.beginPath(); ctx.ellipse(cx + (b[0] - 0.11 + (f % 3) * 0.11) * s, cy + (b[1] - 0.05 + (f > 2 ? 0.1 : 0)) * s, s * 0.03, s * 0.055, 0, 0, 6.283); ctx.fill(); }
+      });
+      poly([[cx + s * 0.1, cy - s * 0.08], [cx + s * 0.1, cy - s * 0.24], [cx + s * 0.27, cy - s * 0.36], [cx + s * 0.44, cy - s * 0.24], [cx + s * 0.44, cy - s * 0.08]], "#cee8f0", "rgba(38,34,28,.8)", line * 0.5);
     } else if (kind === "plantation") {
       // The Homestead: a cottage with its fenced kitchen garden. Upgraded to a
       // Farmstead it gains a red barn and a grain silo.
@@ -1169,13 +1177,13 @@
   // "hills (river)": earns what river tiles earn. "hills (by a river)": water on one side only.
   function riverTile(t) { return !!t.river && !(t.river_sides < (S.rules.riverTileSides || 2)); }
   function terrainName(t) {
-    return (t.volcano ? "volcano" : t.terrain) + (t.river ? " | " + T(riverTile(t) ? "map.river" : "map.by_river") : "") + (t.floodplain ? " \u00b7 " + T("map.floodplain") : "");
+    return X(t.volcano ? "volcano" : t.terrain) + (t.river ? " | " + T(riverTile(t) ? "map.river" : "map.by_river") : "") + (t.floodplain ? " \u00b7 " + T("map.floodplain") : "");
   }
 
   var RESOURCE_STYLE = {
     wheat: "#f3d24a", cattle: "#d08a5c", stone: "#c6cbd1",
     iron: "#9fb0c4", gems: "#d17ae8", fish: "#59d3e8", reeds: "#9edb82",
-    dates: "#e8873c", furs: "#e2a06a", sheep: "#f3efe4", horses: "#d9b382", pearls: "#f4d3e0", oasis: "#6fd08c"
+    dates: "#e8873c", furs: "#e2a06a", sheep: "#f3efe4", horses: "#d9b382", pearls: "#f4d3e0", oasis: "#6fd08c", foxglove: "#f28fd4"
   };
 
   function drawResource(ctx, name, cx, cy, s) {
@@ -1196,6 +1204,9 @@
       dark(); ctx.lineWidth = r * 0.14;
       ctx.beginPath(); ctx.moveTo(x - r, y - r * 0.2); ctx.lineTo(x + r, y - r * 0.2);
       ctx.moveTo(x - r * 0.35, y - r * 0.2); ctx.lineTo(x, y + r); ctx.lineTo(x + r * 0.35, y - r * 0.2); ctx.stroke();
+    } else if (name === "foxglove") {          // a sprig: three bells on a green stem
+      ctx.save();ctx.translate(x - r * .04, y); ctx.scale(r * 1.06, r * 1.06);var P="#f28fd4";ctx.strokeStyle="#7fd069";ctx.lineCap="round";ctx.lineWidth=.2;ctx.beginPath();ctx.moveTo(-.5,1.0);ctx.bezierCurveTo(-.74,.1,-.56,-.72,.1,-.98);ctx.stroke();
+ [[-.46,.0,-.62,.8],[-.24,-.56,-.5,.68],[.12,-.92,-.4,.5]].forEach(function(q){ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(q[2]-.2);ctx.scale(q[3],q[3]);ctx.beginPath();ctx.moveTo(-.26,.02);ctx.bezierCurveTo(-.36,.45,-.34,.75,-.54,1.12);ctx.quadraticCurveTo(-.27,1.34,0,1.18);ctx.quadraticCurveTo(.27,1.34,.54,1.12);ctx.bezierCurveTo(.34,.75,.36,.45,.26,.02);ctx.quadraticCurveTo(0,-.2,-.26,.02);ctx.fillStyle=P;ctx.fill();ctx.lineWidth=.12;ctx.strokeStyle="rgba(8,12,18,.9)";ctx.stroke();ctx.restore()});ctx.restore()
     } else if (name === "iron") {              // two bars
       shape([[-0.45, -0.7], [0.45, -0.7], [0.7, -0.05], [-0.7, -0.05]]);
       shape([[-0.75, 0.1], [0.75, 0.1], [1, 0.75], [-1, 0.75]]);
@@ -1929,6 +1940,7 @@
       Object.keys(S.empire.building_tiles || {}).forEach(function (k) {
         var id = S.empire.building_tiles[k], spec = (S.rules.buildings || {})[id] || {};
         out[k] = { name: spec.name || id, id: id, done: true, uid: S.empire.uid };
+        if (id === "healing_temple" && S.scienceTrial && S.scienceTrial.done >= 2) out[k].wings = 1;
       });
       (S.empire.cities || []).forEach(function (c) {
         (c.queue || []).forEach(function (q) {
@@ -1955,16 +1967,38 @@
   // set by hand) by its days.
   function lengthName(days) {
     var key = "game.length_" + days;
-    return ((S && S.rules && S.rules.text) || {})[key] != null ? T(key) : days + "-day";
+    return ((S && S.rules && S.rules.text) || {})[key] != null ? T(key) : X("{days}-day", { days: days });
   }
 
   function T(key, vars) {
     var s = ((S && S.rules && S.rules.text) || {})[key];
     if (s == null) return "[" + key + "]";
+    return fillText(s, vars);
+  }
+  // A text written here in the code, in the player's language if it has it (lang/*.md, "## = ...").
+  function X(english, vars) {
+    var s = ((S && S.rules && S.rules.text) || {})["= " + english] || english.split("|")[0];      // "Science|victory": a note telling apart what English writes alike
+    return vars ? fillText(s, vars) : s;
+  }
+  // The same for a whole table of labels: each is looked up as it's read.
+  function said(table) {
+    var out = {};
+    Object.keys(table).forEach(function (k) { Object.defineProperty(out, k, { enumerable: true, get: function () { return X(table[k]); } }); });
+    return out;
+  }
+  function comma() { return langNow() === "zh" ? "\u3001" : ", "; }
+  function stop() { return langNow() === "zh" ? "\u3002" : "."; }
+  function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
+  function langNow() { return ((S && S.rules && S.rules.language) || {}).now || "en"; }
+  function fillText(s, vars) {
+    // {count:tile|tiles}: the first for one, else the second.
+    if (vars) s = s.replace(/\{([a-zA-Z_][a-zA-Z0-9_]*):([^|{}]*)\|([^{}]*)\}/g, function (m, k, one, many) {
+      return vars[k] == null ? m : /^(1|1\.0|y|)$/.test(String(vars[k])) ? one : many;
+    });
     return s.replace(/\s*\n\s*/g, " ").replace(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g, function (m, k) {
-      return vars && vars[k] != null ? vars[k] : m;
+      return vars && vars[k] != null ? vars[k] : k === "trial" ? (S.scienceTrial || {}).name || S.rules.text["trial.name"] : m;
     }).replace(/\b([Tt]he) The\b/g, "$1")      // "the {wonder}" for "The Pentagon"
-      .replace(/\b[Tt]he (?=(?:Angkor Wat|Big Ben|Stanford University|Kennedy Space Center)\b)/g, "");   // and for names that take no "the"
+      .replace(/\b[Tt]he (?=(?:Medical Breakthroughs|Angkor Wat|Big Ben|Stanford University|Kennedy Space Center)\b)/g, "");   // and for names that take no "the"
   }
 
   // Tutorial markup: blank lines split paragraphs, "- " lines make a list,
@@ -1994,7 +2028,22 @@
   }
 
   // Static page text: data-text sets the text, data-tip-text sets the tooltip.
+  var pageText = null;
   function applyStaticText() {
+    // The words written in index.html itself, kept in English to translate from each time.
+    if (!pageText) {
+      pageText = [];
+      var walk = document.createTreeWalker($("re-root") || document.body, NodeFilter.SHOW_TEXT), tn;
+      while ((tn = walk.nextNode())) if (/[A-Za-z]{2}/.test(tn.data) && !tn.parentNode.closest("[data-text],script,style,.sandbox-section,.debug-btn")) pageText.push({ n: tn, s: tn.data });
+      ["aria-label", "data-tip", "placeholder", "title"].forEach(function (a) {
+        document.querySelectorAll("[" + a + "]").forEach(function (n) { pageText.push({ n: n, a: a, s: n.getAttribute(a) }); });
+      });
+    }
+    pageText.forEach(function (p) {
+      var bare = p.s.trim(), now = p.s.replace(bare, function () { return X(bare); });
+      if (p.a) p.n.setAttribute(p.a, now); else p.n.data = now;
+    });
+    document.documentElement.lang = langNow();
     document.querySelectorAll("[data-text]").forEach(function (n) { n.textContent = T(n.getAttribute("data-text")); });
     document.querySelectorAll("[data-tip-text]").forEach(function (n) {
       n.setAttribute("data-tip", T(n.getAttribute("data-tip-text")));
@@ -2432,6 +2481,7 @@
     museum: ["culture", "M8 3.500h8M9.500 3.500c0 3-4 4-4 8.500 0 4 3 6 4 8h5c1-2 4-4 4-8 0-4.500-4-5.500-4-8.500M6 11h12M6.500 15h11"],
     opera_house: ["culture", "M9 17.500V5l10-2v12.500M9 17.500a2.700 2.700 0 1 1-5.400 0 2.700 2.700 0 0 1 5.400 0zM19 15.500a2.700 2.700 0 1 1-5.400 0 2.700 2.700 0 0 1 5.400 0z"],
     hospital: ["food", "M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z!"],
+    healing_temple: ["culture", "M3.500 9.500L12 4l8.500 5.500zM6 10v8M18 10v8M3.500 20.500h17M12 12v6M9 15h6"],
     walls: ["guard", "M4 20V5h3.500v3h3V5h3v3h3V5H20v15zM9.500 20v-4a2.500 2.500 0 0 1 5 0v4"],
     watchtower: ["scout", "M2.500 12C5 7.500 8.500 5.500 12 5.500s7 2 9.500 6.500c-2.500 4.500-6 6.500-9.500 6.500S5 16.500 2.500 12zM12 9a3 3 0 1 0 .01 0z"],
     intel_bureau: ["guard", "M3 11h18M6.500 11L8 5h8l1.500 6M7.500 14a2.700 2.700 0 1 0 .01 0zM16.500 14a2.700 2.700 0 1 0 .01 0zM10.200 16.500h3.600"],
@@ -2484,7 +2534,7 @@
     var fold = $("overviewBtn");
     var small = window.innerWidth < 760 || window.innerHeight < 480;      // no room for the picture
     box.hidden = ov.shut || small; fold.hidden = small; $("mapDock").classList.toggle("shut", box.hidden); fold.className = "ghost dock-ib" + (ov.shut ? " shut" : "");
-    fold.setAttribute("data-tip", ov.shut ? "Show map" : "Hide map");
+    fold.setAttribute("data-tip", X(ov.shut ? "Show map" : "Hide map"));
     if (box.hidden) return;
     // Cropped to the land you know, but never closer than 16 tiles or so.
     if (ov.boxOf !== S || ov.final !== viewFinalMap) {
@@ -2570,14 +2620,39 @@
         resets3 = 1;
       }
       $("mapWrap").classList.add("tilted");
+      helper3(V3);
     } catch (err) { drop3d(err); }
     return V3;
+  }
+  // The land is built beside the page, so moving the map never waits for it. Where that
+  // can't be had, the page builds it itself, a little each frame.
+  function helper3(v) {
+    var w, url;
+    if (helper3.last) helper3.last.terminate();
+    helper3.last = null;
+    function off() {
+      if (w) w.terminate();
+      if (helper3.last === w) helper3.last = null;
+      if (V3 === v) { v.W.help(null); drawSoon3(); }
+    }
+    try {
+      var src = ["MAP3D", "MODELS3D", "WONDERS3D", "CITIES3D", "WORLD3D"].map(function (n) { return $("src" + n).textContent; });
+      url = URL.createObjectURL(new Blob(["var window=self;", src.join("\n;\n"), "\n;onmessage=function(serve){return function(e){serve(e.data)}}(M3.serve(function(m,give){postMessage(m,give)}));postMessage({ready:1});"], { type: "text/javascript" }));
+      helper3.last = w = new Worker(url);
+      w.onerror = off;
+      w.onmessage = function (e) {
+        if (V3 !== v) return;
+        if (e.data.ready) { URL.revokeObjectURL(url); v.W.help(function (m) { try { w.postMessage(m); } catch (err) { setTimeout(off, 0); } }, v.map); drawSoon3(); }
+        else if (v.W.take(e.data)) drawSoon3();
+      };
+    } catch (err) { off(); }
   }
   // Something went wrong: back to the flat map.
   function drop3d(why) {
     if (window.console) console.warn("Realm Empires: flat map (" + why + ")");
     if (V3 && V3.frame) cancelAnimationFrame(V3.frame);
     V3 = false; hits3 = []; view.inited = false;
+    if (helper3.last) { helper3.last.terminate(); helper3.last = null; }
     $("mapWrap").classList.remove("tilted");
     if ($("overview")) { $("overview").hidden = $("overviewBtn").hidden = true; $("mapDock").classList.add("shut"); }
     if (S && S.map) draw();
@@ -2647,7 +2722,7 @@
       (p.cities || []).forEach(function (c) { var k = c.q + "," + c.r; if (live[k]) city[k] = { uid: p.uid, pop: c.pop, name: c.name, c: c }; });
       (p.fortified || []).forEach(function (k) { if (live[k]) forts[k] = p.uid; });
       (p.outposts || []).forEach(function (o) { var k = o.q + "," + o.r; if (live[k]) outposts[k] = p.uid; });
-      (p.units || []).forEach(function (u) { var k = u.q + "," + u.r; if (S.map.tiles[k] && live[k]) { busy[k] = 1; units.push({ k: k, type: u.type, color: colorForUid(p.uid), mine: false, count: 1 }); } });
+      (p.units || []).forEach(function (u) { var k = u.q + "," + u.r; if (S.map.tiles[k] && live[k]) { busy[k] = 1; units.push({ k: k, type: u.type, color: colorForUid(p.uid), mine: false, count: 1, way: cameFrom(p.uid + u.id, k) }); } });
     });
     if (S.empire) {
       (S.empire.cities || []).forEach(function (c) { city[c.q + "," + c.r] = { uid: uid, pop: c.pop, name: c.name, c: c }; });
@@ -2672,7 +2747,7 @@
       roads: set(S.roads), rails: !!(S.empire && S.empire.techs && S.empire.techs.researched.indexOf('railroads') >= 0), villages: set(S.villages), forts: forts, outposts: outposts, busy: busy, color: colorForUid, land: function (u) { return lands[u] || null; },
       river: riverLinks(), naturals: naturalTiles(), scorched: S.scorched || {}, volcanoes: S.volcanoes || {},
       pillaged: (function () { var o = {}; for (var k in S.pillaged || {}) o[k] = 1; return o; })(),
-      flooded: set(S.flooded), silt: set(S.silt), fertile: set(S.fertile), ashfall: set(S.ashfall), ashSoil: set(S.ashSoil),
+      cliffs: S.cliffs ? set(S.cliffs) : null, flooded: set(S.flooded), silt: set(S.silt), stations: set(S.stations), fertile: set(S.fertile), ashfall: set(S.ashfall), ashSoil: set(S.ashSoil),
       owner: function (k) {
         var t = S.map.tiles[k], o = live[k] ? t.owner || claims[k] : null;
         if (o) return { c: colorForUid(o), kind: "now" };
@@ -2684,6 +2759,19 @@
     V3.state = S; V3.final = viewFinalMap; V3.sel = undefined;
   }
 
+  // Which way a unit faces: along its route, or the way it last came.
+  function headed(u) {
+    var path = ((S.unitInfo || {})[u.id] || {}).path || [];
+    return path.length > 1 ? [path[0], path[1]] : u.from ? [u.from[0] + "," + u.from[1], u.q + "," + u.r] : null;
+  }
+  var lastAt = {};           // rivals' units: where each was seen last, and the tile before that
+  function cameFrom(id, k) {
+    var m = lastAt[id];
+    if (!m) lastAt[id] = m = { k: k, from: null };
+    else if (m.k !== k) { m.from = m.k; m.k = k; }
+    return m.from ? [m.from, k] : null;
+  }
+
   // Your units: one figure per tile, the selected one if it's there.
   function units3() {
     var list = [], stacks = {};
@@ -2692,7 +2780,7 @@
       if (!S.map.tiles[k]) return;
       var l = stacks[k].slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; });
       var top = l.filter(function (u) { return u.id === selectedUnit; })[0] || l[0];
-      list.push({ k: k, type: top.type, color: PLAYER_COLORS[0], mine: true, count: l.length, sel: top.id === selectedUnit });
+      list.push({ k: k, type: top.type, color: PLAYER_COLORS[0], mine: true, count: l.length, sel: top.id === selectedUnit, way: headed(top) });
     });
     V3.units = list.concat(V3.others);
     V3.spots = V3.W.units(V3.units);
@@ -2715,12 +2803,31 @@
     keepIn3();
     V3.W.level(V3.R.cam.dist);
     var cam = V3.R.cam, moving = performance.now() - (V3.moved || 0) < 160,
-        more = V3.W.work(fresh ? 160 : moving ? 5 : 14, cam.x, cam.z);
+        more;
+    pace3(moving);
+    V3.R.matrices();
+    more = V3.W.work(fresh ? 160 : moving ? 6 : 14, cam.x, cam.z, moving && !fresh);
     V3.R.draw();
     over3();
     overview();
     if (more) drawSoon3();         // the rest of the map, a few blocks each frame, then it stops
     else aheadSoon3();
+  }
+  // Moving, on a computer that can't keep up: the land is drawn a little softer until it
+  // rests. Judged by how long each frame has to wait, so where it's smooth nothing changes.
+  function pace3(moving) {
+    var v = V3, now = performance.now(), gap = now - (v.asked || now);
+
+    clearTimeout(v.rest);
+    if (!moving) { v.R.soft = 1; v.gaps = []; return; }
+    v.rest = setTimeout(function () { if (V3 === v) drawSoon3(); }, 190);       // sharp again
+    if (gap > 250) { v.gaps = []; return; }
+    (v.gaps = v.gaps || []).push(gap);
+    if (v.gaps.length < 8) return;
+    var mid = v.gaps.slice().sort(function (a, b) { return a - b; })[4];
+    v.gaps = [];
+    if (mid > 24) { v.slow = Math.min(2, (v.slow || 0) + 1); v.R.soft = v.slow > 1 ? 0.62 : 0.78; }
+    else if (v.R.soft === 1) v.slow = 0;
   }
   // Once the map has been still for a moment: get the other zoom level's blocks ready, then stop.
   function aheadSoon3() {
@@ -2734,6 +2841,7 @@
   }
   function drawSoon3() {
     if (!V3 || V3.frame) return;
+    V3.asked = performance.now();
     V3.frame = requestAnimationFrame(function () {
       V3.frame = null;
       if (S && S.map && $("game").classList.contains("visible")) draw();
@@ -2759,7 +2867,10 @@
   function reachOf(u) {
     var mv = S.movement || {}, st = u.q + "," + u.r;
     if (reachMade && reachMade.S === S && reachMade.id === u.id && reachMade.st === st) return reachMade;
-    var seen = {}, roads = {}, tiles = S.map.tiles, d = {}, from = {}, heap = [[0, st]], done = {}, rivers = (S.effects || {}).river_travel, sail = mv.sail || 0;
+    var seen = {}, roads = {}, tiles = S.map.tiles, d = {}, from = {}, heap = [[0, st]], done = {}, rivers = (S.effects || {}).river_travel, sail = mv.sail || 0, walls = {}, cliffs = {};
+    (S.walls || []).forEach(function (k) { walls[k] = 1; });
+    (S.cliffs || []).forEach(function (k) { cliffs[k] = 1; });
+    function atSea(k) { var y = (tiles[k] || {}).terrain; return y === "coast" || y === "ocean"; }
     ((S.empire && S.empire.explored) || []).forEach(function (k) { seen[k] = 1; });
     // A Scout that lays roads plans as if they weren't there.
     if (!((S.effects || {}).scout_roads && u.type === "scout")) (S.roads || []).forEach(function (k) { roads[k] = 1; });
@@ -2773,6 +2884,7 @@
     }
     function cost(k, came) {
       if (!seen[k]) return 1;
+      if (walls[k] || (cliffs[k] ? atSea(came) : cliffs[came] && atSea(k))) return null;
       var t = tiles[k], c = (S.rules.terrain[t.terrain] || {}).move;
       if (c >= 99) return (t.terrain === "coast" ? sail >= 2 : t.terrain === "ocean" && sail >= 3) ? 1 : null;
       if (roads[k]) return Math.min(c, roads[came] ? mv.roadLink : mv.roadOnto);
@@ -3623,7 +3735,7 @@
     if (on) workCity = null;
     var b = $("landBtn");
     if (b) {
-      b.textContent = on ? "Done" : "Claim land";
+      b.textContent = X(on ? "Done" : "Claim land");
       b.className = "small" + (on ? " primary" : " ghost");
     }
     renderHint(); draw();
@@ -3677,10 +3789,10 @@
     var goldTip = (full ? T("tip.gold_full") + " " : "") + TIPS.Gold;
     // Gold you hold, and the most your treasury can (older games have no limit).
     var goldText = num(r.gold) + (goldLand() && S.treasuryLimit != null ? "/" + num(S.treasuryLimit) : "");
-    item(hold, "gold", goldText, full ? T("bar.gold_full") : "Gold", full ? "full" : "");
-    line("gold", "Gold", goldText, tick && tick.gold, halfNow("gold"), goldTip);
-    item(hold, "culture", num(r.culture), "Culture");
-    line("culture", "Culture", num(r.culture), tick && tick.culture, halfNow("culture"),
+    item(hold, "gold", goldText, full ? T("bar.gold_full") : X("Gold"), full ? "full" : "");
+    line("gold", X("Gold"), goldText, tick && tick.gold, halfNow("gold"), goldTip);
+    item(hold, "culture", num(r.culture), X("Culture"));
+    line("culture", X("Culture"), num(r.culture), tick && tick.culture, halfNow("culture"),
          (tick ? T("tip.culture_per_tick", { culture: fmtYield(tick.culture), cards: tick.cards }) + " " : "") + TIPS.Culture);
     if (S.works) {
       // 0.49+: Renown is the score, not a currency.
@@ -3718,14 +3830,14 @@
     }
     // A finished game earns nothing more: only what you ended with.
     if (S.status === "finished") rows.forEach(function (x) { x.gain = null; });
-    else [["Food", "food", tick ? tick.food : today.food, "food"],
-     ["Production", "prod", tick ? tick.prod : today.prod, "prod"],
-     ["Science", "sci", tick ? tick.science : today.science, "science"]
+    else [[X("Food"), "food", tick ? tick.food : today.food, "food"],
+     [X("Production"), "prod", tick ? tick.prod : today.prod, "prod"],
+     [X("Science"), "sci", tick ? tick.science : today.science, "science"]
     ].forEach(function (t) {
       var text = "+" + (tick ? fmtYield(t[2]) : num(t[2]));
       item(flow, t[1], text, t[0], halfNow(t[3]) ? "halved" : "");
       line(t[1], t[0], "", t[2], halfNow(t[3]),
-           (tick ? T("tip.per_tick", { resource: t[0], cards: tick.cards }) : T("tip.earned_today", { resource: t[0] })) + " " + TIPS[t[0]]);
+           (tick ? T("tip.per_tick", { resource: t[0], cards: tick.cards }) : T("tip.earned_today", { resource: t[0] })) + " " + TIPS[{ food: "Food", prod: "Production", sci: "Science" }[t[1]]]);
     });
     strip.appendChild(hold);
     if (flow.firstChild) strip.appendChild(flow);
@@ -3799,6 +3911,7 @@
     var c = (S.empire.cities || []).filter(function (x) { return x.id === idle[0]; })[0];
     if (c) out.push({ kind: "prod", name: T("next.build"), why: idle.length > 1 ? T("next.build_more", { city: c.name, count: idle.length - 1 }) : T("next.build_why", { city: c.name }),
                       go: function () { openCityBuild(c.id); }, id: c.id });
+    if (trialChoice()) out.push({ kind: "sci", sign: "trial", name: T("next.trial"), why: T("next.trial_why"), go: function () { prizeOpen = true; renderPrize(); } });
     if (needsResearch()) out.push({ kind: "sci", name: T("next.research"), why: T("next.research_why"), go: showResearchChoices });
     var units = (S.empire.units || []).filter(unitWaits), rest = units.filter(function (u) { return u.id !== selectedUnit; });
     (rest.length || out.length ? rest : units).forEach(function (u) { (ids[u.type] = ids[u.type] || []).push(u); });
@@ -3846,8 +3959,9 @@
     });
   }
   function nextSign(x) {
-    if (x.kind) return el("i", "ydot");
     var i = el("i", "unit-sign");
+    if (x.sign) { i.className += " line"; i.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + TECH_ICONS[x.sign] + '"/></svg>'; return i; }
+    if (x.kind) return el("i", "ydot");
     i.innerHTML = '<svg viewBox="0 0 48 48">' + UNIT_SIGNS[x.unit].map(function (d) { return '<path fill-rule="evenodd" d="' + d + '"/>'; }).join("") + "</svg>";
     return i;
   }
@@ -3985,7 +4099,7 @@
         nameLine.appendChild(badge);
       }
       h.appendChild(nameLine);
-      h.appendChild(el("span", "muted", "pop " + c.pop));
+      h.appendChild(el("span", "muted", X("pop {n}", { n: c.pop })));
       h.className = "city-open-head";
       var playing = S.status === "active", placed = (ci.locked || []).length;
       if (playing && placed) h.appendChild(unlockButton(c, placed));
@@ -4014,7 +4128,7 @@
         a.classList.add(k[1]);
         a.appendChild(el("i", "ydot"));
         a.appendChild(el("b", isHalf(tn.half, k[0]) ? "halved" : null, num(day[k[0]])));    // the icon names it; tinted at half
-        a.setAttribute("aria-label", num(day[k[0]]) + " " + k[2]);
+        a.setAttribute("aria-label", num(day[k[0]]) + " " + X(k[2] === "prod" ? "production" : k[2]));
         row.appendChild(a);
       });
       row.appendChild(el("span", "muted per-tick-note", T("city.per_payout", { cards: ci.payoutCards || 10 })));
@@ -4077,6 +4191,7 @@
   // What the city is making, in order: the one being built with its progress, then the
   // rest. Each says how many cards away it is (ci.queueLeft, hud.queue_left).
   var FIRST_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10M8 14V6M4.5 9.2 8 5.7l3.5 3.5"/></svg>',
+      UP_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.500M4 7.300 8 3.300l4 4"/></svg>',
       GONE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   function queueList(c, ci) {
     var ul = el("ul", "build-queue");
@@ -4088,7 +4203,7 @@
       li.appendChild(art);
       t.appendChild(el("b", null, name));
       var when = left == null ? "" : left === 1 ? T(i ? "queue.next" : "queue.done_next") : T(i ? "queue.in" : "queue.done_in", { cards: num(left) });
-      if (turns) when = i ? T("queue.after") : T("queue.making", { amount: num(q.progress || 0), unit: spec.converts });
+      if (turns) when = i ? T("queue.after") : T("queue.making", { amount: num(q.progress || 0), unit: X(spec.converts === "prod" ? "production" : spec.converts) });
       else {
         var cost = (ci.queueCosts || [])[i] != null ? ci.queueCosts[i] : spec.cost || 0, sci = paidInScience(q.kind, q.id);
         if (!i) {
@@ -4567,8 +4682,8 @@
     });
   }
 
-  var SECTION = { unit: "Units", building: "Buildings", wonder: "Wonders",
-                  project: "Other" };
+  var SECTION = said({ unit: "Units", building: "Buildings", wonder: "Wonders",
+                  project: "Other" });
 
   // Show this city's build options: Cities tab, its list open, scrolled to it.
   function openCityBuild(cityId) {
@@ -4617,7 +4732,7 @@
   }
 
   var STRATEGY_ORDER = ["science", "renown", "frontier"];
-  var STRATEGY_LABEL = { science: "Science", renown: "Renown", frontier: "Frontier" };
+  var STRATEGY_LABEL = said({ science: "Science|victory", renown: "Renown", frontier: "Frontier" });
 
   function orderedStrategies(values) {
     values = values || [];
@@ -4632,7 +4747,7 @@
       var node = el(compact ? "i" : "span",
                     compact ? "strategy-dot " + key : "strategy-tag " + key,
                     compact ? undefined : STRATEGY_LABEL[key]);
-      node.title = "Supports " + STRATEGY_LABEL[key] + " Victory";
+      node.title = X("Supports {victory}", { victory: VICTORY_NAMES[key] });
       wrap.appendChild(node);
     });
     return wrap;
@@ -4648,7 +4763,7 @@
   }
 
   function placementText(value) {
-    var text = String(value || "").replace(/^Site:\s*/i, "").replace(/\.\s*$/, "");
+    var text = String(value || "").replace(/^(Site|Lugar|Standort|位置|地点|地點|选址)\s*[:：]\s*/i, "").replace(/\.\s*$/, "");
     text = text.replace(/^adjacent to\s+/i, "Next to ");
     text = text.replace(/\s+adjacent to\s+/i, " · next to ");
     return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
@@ -4678,7 +4793,7 @@
     var bar = el("div", "build-tabs");
     // Projects (Trade goods, the science trial) are few and only listed under All.
     if (buildFilter === "project") buildFilter = "all";
-    [["all", "All"], ["unit", "Units"], ["building", "Buildings"], ["wonder", "Wonders"]].forEach(function (f) {
+    [["all", X("All")], ["unit", X("Units")], ["building", X("Buildings")], ["wonder", X("Wonders")]].forEach(function (f) {
       if (f[0] !== "all" && !all.some(function (it) { return kindOf(it) === f[0]; })) return;
       var n = all.filter(function (it) { return it.ok && (f[0] === "all" || kindOf(it) === f[0]); }).length;
       var seg = el("button", buildFilter === f[0] ? "on" : "", f[1]);
@@ -4764,7 +4879,7 @@
     if (it.desc && seen && it.ok) explain(info.lastChild, false, seen);
     if (it.houses && it.houses.length && !it.built) {
       info.appendChild(el("div", "build-houses", T(it.houses.length === 1 ? "build.houses_waiting"
-                                                    : "build.houses_waiting_many", { works: it.houses.join(", ") })));
+                                                    : "build.houses_waiting_many", { works: it.houses.join(comma()) })));
     }
     if (it.gain && Object.keys(it.gain).length) info.appendChild(gainRow(it.gain, T("build.gain_here"), T("build.gain_tip")));
     // Where it goes, on one line behind a pin. The rule's tooltip says what to do about it.
@@ -4886,11 +5001,11 @@
       card.appendChild(h);
 
       var status;
-      if (u.auto) status = "Exploring on its own.";
+      if (u.auto) status = X("Exploring on its own.");
       else if (u.goal) status = info.eta
-        ? "On its way. About " + info.eta + " more reviews to get there."
+        ? X("On its way. About {n} more reviews to get there.", { n: info.eta })
         : "On its way.";
-      else status = "Waiting for orders.";
+      else status = X("Waiting for orders.");
       card.appendChild(el("div", "muted", status));
       if (u.steps_left != null) {
         var most = Math.max(mv.scoutMoves || 0, u.steps_left), life = el("div", "move-costs"), lr = el("div"), track = el("div", "move-left"), fill = el("i");
@@ -4908,7 +5023,7 @@
 
       var row = el("div", "row");
       row.style.marginTop = "8px";
-      var sel = el("button", "small", u.id === selectedUnit ? "Selected" : "Select");
+      var sel = el("button", "small", X(u.id === selectedUnit ? "Selected" : "Select"));
       sel.onclick = function () {
         selectedUnit = u.id;
         selected = { q: u.q, r: u.r };
@@ -4921,12 +5036,12 @@
         row.appendChild(em);
       }
       if (spec.role !== "settle" && spec.role !== "improve") {
-        var ex = el("button", "small ghost", u.auto ? "Stop exploring" : "Explore on its own");
+        var ex = el("button", "small ghost", X(u.auto ? "Stop exploring" : "Explore on its own"));
         ex.onclick = function () { send({ action: "auto_explore", unitId: u.id, on: !u.auto }); };
         row.appendChild(ex);
       }
       if (u.goal && !u.auto) {
-        var st = el("button", "small ghost", "Stop");
+        var st = el("button", "small ghost", X("Stop"));
         st.onclick = function () { send({ action: "stop_unit", unitId: u.id }); };
         row.appendChild(st);
       }
@@ -4960,11 +5075,11 @@
   }
 
   // What a tech makes buildable, read off the items themselves.
-  var KIND = { building: "Building", wonder: "Wonder", unit: "Unit", project: "Project" };
+  var KIND = said({ building: "Building", wonder: "Wonder", unit: "Unit", project: "Project" });
   var STAND = { spy: "spy", covert_operation: "spy" };
   function unlockPic(u) {
     if (u.id) return modelPic(u.id);
-    var n = u.name, m = /Warrior/.test(n) ? "sentry" : /Envoy|mission/i.test(n) ? "warrior" : /Spies|Spy/.test(n) ? "spy" : /Scout|Units|unit/.test(n) ? "scout" : /Builder|chop|improve/i.test(n) ? "builder" : /Settler/.test(n) ? "settler" : null;
+    var n = langNow() !== "en" && u.en || u.name, m = /Warrior/.test(n) ? "sentry" : /Envoy|mission/i.test(n) ? "warrior" : /Spies|Spy/.test(n) ? "spy" : /Scout|Units|unit/.test(n) ? "scout" : /Builder|chop|improve/i.test(n) ? "builder" : /Settler/.test(n) ? "settler" : null;
     return m && modelPic(m);
   }
   function unlockRows(box, un, tech, seen) {
@@ -4972,10 +5087,10 @@
     un.forEach(function (u) {
       var row = el("div", "ul-row"), pic = unlockPic(u), art = el("span", "ul-art" + (pic ? "" : " none"));
       if (pic) art.appendChild(pic);
-      else { var m = /(food|production|gold|culture|science|renown)/.exec(u.name); if (m && YIELD_WORDS[m[1]]) { art.className += " " + YIELD_WORDS[m[1]]; art.appendChild(el("i", "ydot")); } else { art.className = "ul-art"; art.appendChild(techIcon(tech || "mysticism")); } }
+      else { var m = yieldWords().any.exec(u.name); if (m) { art.className += " " + yieldWords().kind(m[0]); art.appendChild(el("i", "ydot")); } else { art.className = "ul-art"; art.appendChild(techIcon(tech || "mysticism")); } }
       row.appendChild(art);
       var x = el("div", "ul-text");
-      if (u.desc) { var h = el("div", "ul-name", seen && wordsOn() ? null : u.name); if (seen && wordsOn()) h.appendChild(nameTerm(u.name, "item", itemInfo(u.kind, u.id))); h.appendChild(el("span", null, u.id === "covert_operation" ? "Unit" : KIND[u.kind] || "")); x.appendChild(h); x.appendChild(yieldText(el("div", "ul-desc"), u.desc)); }
+      if (u.desc) { var h = el("div", "ul-name", seen && wordsOn() ? null : u.name); if (seen && wordsOn()) h.appendChild(nameTerm(u.name, "item", itemInfo(u.kind, u.id))); h.appendChild(el("span", null, u.id === "covert_operation" ? KIND.unit : KIND[u.kind] || "")); x.appendChild(h); x.appendChild(yieldText(el("div", "ul-desc"), u.desc)); }
       else x.appendChild(yieldText(el("div", "ul-desc big"), u.name));
       if (seen) explain(x, false, seen);
       row.appendChild(x); box.appendChild(row);
@@ -4999,7 +5114,7 @@
                  short: T("unlock.wonder_help_short") });
     }
     if (S.rules.techs[id] && S.rules.techs[id].desc) {
-      out.push({ kind: "bonus", name: S.rules.techs[id].desc, short: S.rules.techs[id].short || null });
+      out.push({ kind: "bonus", name: S.rules.techs[id].desc, short: S.rules.techs[id].short || null, en: S.rules.techs[id].desc_en });
     }
     return out;
   }
@@ -5007,8 +5122,8 @@
   // "Unlocks Library. +10% gold." Bonuses aren't things you unlock, so they read on their own.
   function unlockText(un) {
     var items = un.filter(function (u) { return u.kind !== "bonus"; }).map(function (u) { return u.name; });
-    var bonus = un.filter(function (u) { return u.kind === "bonus"; }).map(function (u) { return u.name + "."; });
-    return (items.length ? T("research.unlocks", { items: items.join(", ") }) + " " : "") + bonus.join(" ");
+    var bonus = un.filter(function (u) { return u.kind === "bonus"; }).map(function (u) { return u.name + stop(); });
+    return (items.length ? T("research.unlocks", { items: items.join(comma()) }) + " " : "") + bonus.join(" ");
   }
 
   // Unresearched techs needed to reach id, prerequisites first (mirrors state.tech_path).
@@ -5028,12 +5143,101 @@
   function techStatus(id) {
     var t = S.empire.techs;
     if ((t.researched || []).indexOf(id) !== -1) return "done";
-    if (t.current === id) return "current";
+    if (t.current === id && !trialFocused()) return "current";
     if ((S.available || []).indexOf(id) !== -1) return "avail";
     return "locked";
   }
 
   // -- research tab ----------------------------------------------------------
+  function trialFocused() { var st = S.scienceTrial; return !!(st && st.on && st.queued && st.focused); }
+  // What the phase being worked on is called and brings.
+  function trialPhase(st) {
+    var n = st.unlocks ? Math.min(3, st.done + 1) : st.phase ? NUMERALS.indexOf(st.phase) : 0;
+    return { n: n, name: n > 0 ? T("trial.phase", { phase: NUMERALS[n] }) : "",
+             gives: !st.unlocks ? T("research.trial_win") : n === 3 ? T("trial.line_3") : n === 1 ? T("trial.line_1") : T(st.pick ? "trial.line_2_" + st.pick : "trial.line_2") };
+  }
+  function sciButton(label, cost, go) {
+    var b = el("button", "small primary go sci", label), pr = el("span", "bonus-amt y-sci");
+    pr.appendChild(el("i", "ydot")); pr.appendChild(el("b", null, num(cost))); b.appendChild(pr);
+    b.onclick = function (e) { e.stopPropagation(); go(); };
+    return b;
+  }
+  // What a phase can bring, one row per path: Phase I's three unlocks, or what Phase II makes of them.
+  var WAYS = ["science", "renown", "frontier"];
+  function trialRows(box, n, only) {
+    (only ? [only] : WAYS).forEach(function (way) {
+      var row = el("div", "ul-row"), art = el("span", "ul-art"), pic = modelPic("trial_" + way + (n === 2 ? "2" : "")), x = el("div", "ul-text"), nm = el("div", "ul-name", T("trial." + way + "_name"));
+      if (pic) art.appendChild(pic);
+      nm.appendChild(el("i", "strategy-dot " + way));
+      row.appendChild(art); x.appendChild(nm);
+      x.appendChild(el("div", "ul-desc", T("trial." + way + (n === 2 ? "_then" : "_short"))));
+      row.appendChild(x); box.appendChild(row);
+    });
+  }
+  function trialPicks(box) {
+    var h = el("div", "tr-one"), b = el("button", "small ghost", T("trial.compare"));
+    h.appendChild(el("span", null, T("trial.one_of")));
+    b.onclick = function (e) { e.stopPropagation(); prizeLook = true; prizeShown = null; renderPrize(); };
+    h.appendChild(b); box.appendChild(h);
+    trialRows(box, 1);
+  }
+  function researchTrial() { send({ action: "science_focus", on: true }); }
+  // The Trial while research goes into it: laid out like a technology.
+  function currentTrial(st) {
+    var p = trialPhase(st), card = el("div", "now-tech"), head = el("div", "nt-head"), art = el("span", "nt-pic"), text = el("div", "nt-text"), name = el("div", "nt-name");
+    art.appendChild(techIcon("trial")); head.appendChild(art);
+    name.appendChild(el("b", null, st.name));
+    if (p.name) name.appendChild(el("span", "nt-phase", p.name));
+    text.appendChild(name);
+    var bar = el("div", "bar sci");
+    bar.appendChild(el("i")).style.width = Math.min(100, 100 * st.progress / (st.cost || 1)) + "%";
+    text.appendChild(bar);
+    text.appendChild(el("small", null, X("{n} of {total}", { n: num(st.progress), total: num(st.cost) }) + (st.left == null ? "" : " \u00b7 " + (st.left === 1 ? T("queue.done_next") : T("queue.done_in", { cards: num(st.left) })))));
+    head.appendChild(text); card.appendChild(head);
+    var body = el("div", "nt-body"); if (st.unlocks && p.n === 1) trialPicks(body); else if (st.unlocks && p.n === 2 && st.pick) trialRows(body, 2, st.pick); else body.appendChild(el("div", null, p.gives + stop())); card.appendChild(body);
+    if (st.unlocks) {
+      if (researchOrder().length) art.appendChild(el("i", "tc-n", "1"));
+      head.appendChild(researchAct(GONE_ICON, T("city.unqueue"), "research_drop", researchNow()));
+      if (researchOrder().length) researchList(card, eurekaSet());
+    }
+    return card;
+  }
+  // Phase I is done: what you can choose from, above everything else until you do.
+  function chooseTrial(st) {
+    var card = el("div", "now-tech tr-choose"), head = el("div", "nt-head"), text = el("div", "nt-text"), body = el("div", "nt-body"), b = el("button", "primary", T("trial.choose_yours"));
+    head.appendChild(el("span", "nt-pic", "\u2713"));
+    text.appendChild(el("b", null, T("trial.phase_complete", { phase: "I" })));
+    text.appendChild(el("small", null, st.name));
+    head.appendChild(text); card.appendChild(head);
+    trialRows(body, 1);
+    b.onclick = function () { prizeOpen = true; renderPrize(); };
+    body.appendChild(b); card.appendChild(body);
+    return card;
+  }
+  // The Trial in the "You can start" list, while research goes elsewhere. `waits`: it needs something first.
+  function startTrial(st) {
+    if (!st || !st.on || st.complete || trialFocused() || S.status !== "active") return null;
+    if (trialChoice()) return null;               // chooseTrial's card
+    var waits = !st.queued, item = st.unlocks && "trial" + (st.done + 1);
+    if (item && researchOrder().indexOf(item) !== -1) return null;
+    if (waits && !(st.unlocks && st.done >= 1)) return null;
+    var p = trialPhase(st), ph = st.unlocks ? st.phases[p.n - 1] : { cost: st.cost, progress: st.progress }, need = waits ? trialNeed(ph.need || [], p.n) : "";
+    var d = el("div", "tech rich trial-start" + (waits ? " waits" : "")), head = el("div", "tech-head");
+    d.waits = waits;
+    head.appendChild(el("b", null, st.name));
+    { var go = sciButton(item && (waits || researchBusy()) ? T("build.queue") : X("Research|button"), ph.cost, item ? function () { toggleResearch(item); } : researchTrial); go.setAttribute("aria-label", X("Research {tech}, {cost} science", { tech: st.name, cost: ph.cost })); go.disabled = waits && !item; head.appendChild(go); }
+    d.appendChild(head);
+    if (st.unlocks && p.n === 1) { trialPicks(d); if (ph.progress > 0) d.appendChild(el("div", "saved", X("{n} science already saved towards this", { n: num(ph.progress) }))); return d; }
+    var row = el("div", "ul-row"), art = el("span", "ul-art"), x = el("div", "ul-text"), pic = p.n === 2 && st.pick && modelPic("trial_" + st.pick + "2");
+    art.appendChild(pic || techIcon("trial")); row.appendChild(art);
+    x.appendChild(el("div", "ul-name", p.name || st.name));
+    x.appendChild(el("div", "ul-desc", p.n === 2 && st.pick ? T("trial." + st.pick + "_then") : p.gives));
+    if (need) x.appendChild(el("div", "ul-need", need));
+    row.appendChild(x); d.appendChild(row);
+    if (ph.progress > 0) d.appendChild(el("div", "saved", X("{n} science already saved towards this", { n: num(ph.progress) })));
+    return d;
+  }
+
   // What's being researched: its symbol, how far along it is and how many cards are left,
   // then what it brings. An Insight already found shows as the lower price.
   function currentTech(t, got) {
@@ -5049,7 +5253,7 @@
     var bar = el("div", "bar sci");
     bar.appendChild(el("i")).style.width = Math.min(100, 100 * (t.progress || 0) / (c.cost || 1)) + "%";
     text.appendChild(bar);
-    var made = el("small", null, num(t.progress || 0) + " of ");
+    var made = el("small", null, X("{n} of", { n: num(t.progress || 0) }) + " ");
     if (c.eureka && c.cost < c.full) { made.appendChild(el("s", null, num(c.full))); made.appendChild(document.createTextNode(" ")); }
     made.appendChild(el(c.eureka && c.cost < c.full ? "b" : "span", null, num(c.cost)));
     if (left != null) made.appendChild(document.createTextNode(" \u00b7 " + (left === 1 ? T("queue.done_next") : T("queue.done_in", { cards: num(left) }))));
@@ -5058,21 +5262,87 @@
     var body = el("div", "nt-body"), un = unlocksOf(id);
     if (un.length) body.appendChild(el("div", null, unlockText(un)));
     if (spec.eureka && !c.eureka) {
-      var tip = el("div"); tip.appendChild(el("b", null, "Insight")); tip.appendChild(document.createTextNode(" " + spec.eureka.desc)); body.appendChild(tip);
+      var tip = el("div"); tip.appendChild(el("b", null, X("Insight"))); tip.appendChild(document.createTextNode(" " + spec.eureka.desc)); body.appendChild(tip);
     }
     if (c.surcharge) body.appendChild(el("div", "spied-note", T("research.surcharged", { science: c.surcharge })));
     else if (c.spied) body.appendChild(el("div", "spied-note", T("research.spied")));
     if (body.firstChild) card.appendChild(body);
 
-    if (t.target && t.target !== id) {
-      var path = techPath(t.target), goal = el("div", "nt-goal"), total = path.reduce(function (n, k) { return n + techCost(k, got).cost; }, 0) - (t.progress || 0);
-      var way = richEl("span", null, "research.on_way", { tech: S.rules.techs[t.target].name, count: path.length });
-      way.setAttribute("data-tip", T("research.on_way_tip", { techs: path.map(function (k) { return S.rules.techs[k].name; }).join(", "), science: num(Math.max(0, total)) }));
-      goal.appendChild(way);
-      goal.appendChild(button("small ghost", "Clear", function () { send({ action: "clear_goal" }); }));
-      card.appendChild(goal);
+    if (researchOrder().length) {
+      art.appendChild(el("i", "tc-n", "1"));
+      head.appendChild(researchAct(GONE_ICON, T("city.unqueue"), "research_drop", id));
+      researchList(card, got);
     }
     return card;
+  }
+
+  // What's researched next, in order: each can move up a place or come off. A long list
+  // is folded. all: the one being researched too, while the science goes elsewhere.
+  var orderOpen = false;
+  function researchOrder() { return (S.researchOrder || []).filter(function (id) { return S.rules.techs[id] || PHASES[id]; }); }
+  // Medical Breakthroughs' phases can be on the list too, like any technology.
+  var PHASES = { trial1: 1, trial2: 2, trial3: 3 };
+  function phasesOn() { var st = S.scienceTrial; return !!(st && st.on && st.unlocks); }
+  function researchNow() { return phasesOn() && trialFocused() ? "trial" + Math.min(3, S.scienceTrial.done + 1) : S.empire && S.empire.techs.current; }
+  // One on the list: its name, what's in it and what it costs, and what has to come first.
+  function researchItem(id, got) {
+    var n = PHASES[id], t = S.empire.techs;
+    if (!n) return { name: S.rules.techs[id].name, saved: id === t.current ? t.progress || 0 : (t.banked || {})[id] || 0, cost: techCost(id, got).cost, reqs: S.rules.techs[id].reqs };
+    var st = S.scienceTrial, ph = st.phases[n - 1];
+    return { name: st.name, phase: T("trial.phase", { phase: NUMERALS[n] }), saved: ph.progress, cost: ph.cost, reqs: phaseReqs(n), waits: st.done === n - 1 ? trialNeed(ph.need || [], n) : "" };
+  }
+  function phaseReqs(n) { return (n > 1 ? ["trial" + (n - 1)] : []).concat(n === 1 ? [S.rules.trialOpenTech] : n === 3 ? [S.rules.scienceFinalTech] : []); }
+  // What a phase still needs, itself last (techPath for the phases).
+  function phasePath(n) {
+    var out = [];
+    for (var k = S.scienceTrial.done + 1; k <= n; k++) {
+      phaseReqs(k).forEach(function (r) { if (!PHASES[r]) techPath(r).forEach(function (t) { if (out.indexOf(t) === -1) out.push(t); }); });
+      out.push("trial" + k);
+    }
+    return out;
+  }
+  // Its number in that order. The one being researched is 1 once others wait behind it.
+  function researchPlace(id) {
+    var on = researchOrder(), cur = researchNow();
+    return on.length ? (cur ? [cur] : []).concat(on).indexOf(id) + 1 : 0;
+  }
+  function researchBusy() { return phasesOn() ? !!researchNow() : !!(S.empire && S.empire.techs.current) && !trialFocused(); }
+  // Clicked in the tree: on the list, or off it again.
+  function toggleResearch(id) {
+    if (researchOrder().indexOf(id) !== -1) send({ action: "research_drop", id: id });
+    else send({ action: "research", id: id, how: researchBusy() ? "add" : "now" });
+  }
+  function researchAct(icon, tip, action, id) {
+    var b = button("bq-act", null, function () { send({ action: action, id: id }); });
+    b.innerHTML = icon;
+    b.setAttribute("aria-label", tip + ": " + researchItem(id, eurekaSet()).name); b.setAttribute("data-tip", tip);
+    return b;
+  }
+  function researchList(card, got, all) {
+    var t = S.empire.techs, ids = (all && t.current ? [t.current] : []).concat(researchOrder()), ul = el("ul", "build-queue nt-list"), most = 5, now = researchNow(), first = !all && now && researchItem(now, got), sum = first ? Math.max(0, first.cost - first.saved) : 0;
+    ids.forEach(function (id, i) {
+      var it = researchItem(id, got), saved = it.saved, cost = it.cost, above = i ? ids[i - 1] : all ? null : now;
+      sum += Math.max(0, cost - saved);
+      if (!orderOpen && ids.length > most + 1 && i >= most) return;
+      var li = el("li"), x = el("div", "bq-text");
+      li.setAttribute("data-tech", id);
+      li.appendChild(el("span", "nt-n", String(researchPlace(id) || i + 1)));
+      li.appendChild(techIcon(it.phase ? "trial" : id));
+      x.appendChild(el("b", null, it.name));
+      x.appendChild(el("small", null, (saved > 0 ? T("queue.made", { made: num(saved), cost: num(cost) }) : num(cost)) + " " + T("build.science_unit")));
+      if (it.phase) { x.lastChild.textContent = it.phase + " \u00b7 " + x.lastChild.textContent; if (it.waits) x.appendChild(el("small", "bq-waits", it.waits)); }
+      li.appendChild(x);
+      if (above && !it.waits && it.reqs.indexOf(above) === -1) li.appendChild(researchAct(UP_ICON, T(i || all ? "research.up" : "research.now"), "research_up", id));
+      li.appendChild(researchAct(GONE_ICON, T("city.unqueue"), "research_drop", id));
+      ul.appendChild(li);
+    });
+    card.appendChild(ul);
+    if (ids.length < 2) return;
+    var foot = el("div", "nt-goal"), acts = el("span", "nt-acts");
+    foot.appendChild(el("span", null, T("research.list_total", { science: num(sum) })));
+    if (ids.length > most + 1) acts.appendChild(button("small ghost", T(orderOpen ? "research.show_less" : "research.show_all"), function () { orderOpen = !orderOpen; renderResearch(); }));
+    acts.appendChild(button("small ghost", X("Clear"), function () { send({ action: "clear_goal" }); }));
+    foot.appendChild(acts); card.appendChild(foot);
   }
 
   function renderResearch() {
@@ -5082,57 +5352,22 @@
     var t = S.empire.techs || {};
     var got = eurekaSet();
 
-    var open = el("button", "primary research-tree-open", "Open tech tree");
+    var open = el("button", "primary research-tree-open", X("Open tech tree"));
     open.style.width = "100%";
     open.style.marginBottom = "10px";
     open.onclick = openTree;
     box.appendChild(open);
 
-    // Where research is pointed: the tech tree, or the victory project.
-    var st = S.scienceTrial;
-    if (st && st.on && st.queued) {
-      var tc = el("div", "card");
-      var th = el("h3");
-      th.appendChild(el("span", null, st.name));
-      tc.appendChild(th);
-      var tbar = el("div", "bar" + (st.progress >= st.cost ? " full" : ""));
-      tbar.appendChild(el("i")).style.width =
-        Math.min(100, st.cost ? 100 * st.progress / st.cost : 0) + "%";
-      tc.appendChild(tbar);
-      tc.appendChild(el("div", "muted", (st.phase ? T("research.trial_phase", { phase: st.phase }) + " \u00b7 " : "") +
-                                        num(st.progress) + " of " + st.cost + " science"));
-      var tb = el("button", "small" + (st.focused ? " ghost" : " primary"),
-                  T(st.focused ? "science.focus_button_off" : "science.focus_button"));
-      tb.style.marginTop = "8px";
-      tb.onclick = function () { send({ action: "science_focus", on: !st.focused }); };
-      tc.appendChild(tb);
-      box.appendChild(tc);
-    }
+    // One card for what the science is going into; everything else is in the list below.
+    var st = S.scienceTrial, onTrial = trialFocused();
+    if (trialChoice()) box.appendChild(chooseTrial(st));
+    if (onTrial) box.appendChild(currentTrial(st));
+    else if (t.current) box.appendChild(currentTech(t, got));
 
-    if (t.current) {
-      box.appendChild(currentTech(t, got));
-    }
-
-    if (t.target && !t.current) {       // with one, currentTech says where it leads
-      var path = techPath(t.target);
-      var gcard = el("div", "card goal-card");
-      var gh = el("h3");
-      gh.appendChild(el("span", null, "Goal: " + S.rules.techs[t.target].name));
-      var clr = el("button", "small ghost", "Clear");
-      clr.onclick = function () { send({ action: "clear_goal" }); };
-      gh.appendChild(clr);
-      gcard.appendChild(gh);
-      var total = path.reduce(function (sum, id) { return sum + techCost(id, got).cost; }, 0)
-                  - (t.progress || 0);
-      gcard.appendChild(el("div", "muted", path.length + " tech" +
-        (path.length === 1 ? "" : "s") + " to go, about " + num(Math.max(0, total)) +
-        " science in total."));
-      var chips = el("div", "chips");
-      path.forEach(function (id) {
-        chips.appendChild(el("span", "chip " + techStatus(id), S.rules.techs[id].name));
-      });
-      gcard.appendChild(chips);
-      box.appendChild(gcard);
+    if (onTrial && !st.unlocks && (t.current || researchOrder().length)) {       // with one going, currentTech shows the list
+      var after = el("div", "now-tech");
+      researchList(after, got, true);
+      box.appendChild(after);
     }
 
     if (needsResearch()) {
@@ -5149,23 +5384,25 @@
       box.appendChild(fin);
     }
 
-    box.appendChild(el("div", "section-title", "You can start"));
+    box.appendChild(el("div", "section-title", X("You can start")));
     var startList = el("div"), seen = {};
     startList.id = "researchStart";
     box.appendChild(startList);
-    (S.available || []).filter(function (id) { return S.rules.techs[id]; }).forEach(function (id) {
+    var trialCard = startTrial(st);
+    if (trialCard && !trialCard.waits) startList.appendChild(trialCard);
+    (S.available || []).filter(function (id) { return S.rules.techs[id] && (onTrial || id !== t.current) && researchOrder().indexOf(id) === -1; }).forEach(function (id) {
       var spec = S.rules.techs[id];
       var c = techCost(id, got);
-      var bankedSci = (t.banked || {})[id] || 0;
-      var d = el("div", "tech" + (id === t.current ? " is-current" : ""));
+      var bankedSci = id === t.current ? t.progress || 0 : (t.banked || {})[id] || 0;
+      var d = el("div", "tech");
       d.setAttribute("data-tech", id);
       d.className += " actionable";
-      var chooseTech = function () { send({ action: "research", id: id }); };
+      var chooseTech = function () { toggleResearch(id); };
       // In the tutorial only its button starts it: the card is full of things to click and read.
       if (!wordsOn()) {
         d.setAttribute("role", "button");
         d.setAttribute("tabindex", "0");
-        d.setAttribute("aria-label", "Research " + spec.name + ", " + c.cost + " science");
+        d.setAttribute("aria-label", X("Research {tech}, {cost} science", { tech: spec.name, cost: c.cost }));
         d.onclick = chooseTech;
         d.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chooseTech(); } };
       } else d.classList.add("read");
@@ -5175,9 +5412,9 @@
       head.appendChild(nm);
       var dots = strategyIndicator(techStrategies(id), true);
       if (dots) nm.appendChild(dots);
-      if (id !== t.current) {
-        var pick = el("button", "small primary go sci", "Research");
-        pick.setAttribute("aria-label", "Research " + spec.name + ", " + c.cost + " science");
+      {
+        var pick = el("button", "small primary go sci", researchBusy() ? T("build.queue") : X("Research|button"));
+        pick.setAttribute("aria-label", X("Research {tech}, {cost} science", { tech: spec.name, cost: c.cost }));
         var pr = el("span", "bonus-amt y-sci"); pr.appendChild(el("i", "ydot")); if (c.eureka) pr.appendChild(el("s", null, String(spec.cost))); pr.appendChild(el("b", null, String(c.cost))); pick.appendChild(pr);
         pick.onclick = function (e) { e.stopPropagation(); chooseTech(); };
         head.appendChild(pick);
@@ -5185,12 +5422,13 @@
       d.appendChild(head);
       unlockRows(d, unlocksOf(id), id, seen);
       if (spec.eureka) d.appendChild(eurekaRow(spec, c, seen));
-      if (bankedSci > 0) d.appendChild(el("div", "saved", num(bankedSci) + " science already saved towards this"));
+      if (bankedSci > 0) d.appendChild(el("div", "saved", X("{n} science already saved towards this", { n: num(bankedSci) })));
       startList.appendChild(d);
     });
+    if (trialCard && trialCard.waits) startList.appendChild(trialCard);
 
     var doneList = t.researched || [];
-    box.appendChild(el("div", "section-title", "Already researched (" + doneList.length + ")"));
+    box.appendChild(el("div", "section-title", X("Already researched ({n})", { n: doneList.length })));
     var dchips = el("div", "chips");
     doneList.forEach(function (id) {
       var chip = el("span", "chip done", wordsOn() ? null : S.rules.techs[id].name);
@@ -5341,7 +5579,7 @@
   function sizeTree() {
     var sc = $("treeScroll"), d = techDepths(), cols = {}, n = 0;
     Object.keys(d).forEach(function (k) { cols[d[k]] = (cols[d[k]] || 0) + 1; n = Math.max(n, d[k] + 1); });
-    if (S.scienceTrial && S.scienceTrial.on) n++;
+    if (S.scienceTrial && S.scienceTrial.on && !S.scienceTrial.unlocks) n++;
     var rows = Math.max.apply(null, Object.keys(cols).map(function (k) { return cols[k]; })), w = sc.clientWidth, h = sc.clientHeight;
     PAD = h < 560 ? 10 : 20; COL_GAP = 50; NODE_W = 272; ROW_GAP = h < 560 ? 6 : 11;
     NODE_H = Math.max(34, Math.min(66, Math.floor((h - 12 - 2 * PAD - (rows - 1) * ROW_GAP) / rows)));
@@ -5352,15 +5590,22 @@
   function eurekaRow(spec, c, seen) {
     var off = S.eurekaDiscount != null ? S.eurekaDiscount : 0.4, low = Math.round(spec.cost * (1 - off));
     var d = el("div", "eu-row" + (c.eureka ? " on" : "")); d.appendChild(bulb(c.eureka));
-    var x = el("div"); var said = x.appendChild(el("b", null, c.eureka ? "Insight found" : "Insight"));
+    var x = el("div"); var said = x.appendChild(el("b", null, X(c.eureka ? "Insight found" : "Insight")));
     if (seen && !seen.eureka && wordsOn()) { seen.eureka = 1; said.className = "term"; said.setAttribute("role", "button"); said.tabIndex = 0; wordTap(said, "eureka"); }
     x.appendChild(el("span", null, spec.eureka.desc)); d.appendChild(x);
     var p = el("div", "eu-cost y-sci"); p.appendChild(el("i", "ydot")); p.appendChild(el("s", null, String(spec.cost))); p.appendChild(el("b", null, String(low))); d.appendChild(p);
     return d;
   }
+  // What a click on this technology does.
+  function researchClick(id) {
+    var on = researchOrder(), at = on.indexOf(id), cur = researchNow(), busy = researchBusy();
+    if (at !== -1) return T("research.listed", { place: researchPlace(id) });
+    var more = (PHASES[id] ? phasePath(PHASES[id]) : techPath(id)).filter(function (k) { return k !== id && !(busy && (k === cur || on.indexOf(k) !== -1)); }).length;
+    return more ? T(busy ? "research.click_add_needs" : "research.click_needs", { count: more }) : busy ? T("research.click_add") : X("Click to research");
+  }
   function renderTechTree() {
     var canvas = $("treeCanvas");
-    if (canvas && S && S.empire) sizeTree();
+    if (canvas && S && S.empire) { renderTrialStrip(); sizeTree(); }
     if (!canvas || !S || !S.empire) return;
     // Keep this named differently from T(), the translation helper. Locked
     // technologies often have no direct unlock, and their empty-state label
@@ -5368,7 +5613,7 @@
     // first such technology and made every later card disappear.
     var techs = S.rules.techs, t = S.empire.techs, got = eurekaSet();
     var L = techLayout();
-    var goalPath = t.target ? techPath(t.target) : [];
+    var goalPath = researchOrder();
     // Redrawn while open (each review): keep the view where it was.
     var sc = $("treeScroll"), keep = sc ? [sc.scrollLeft, sc.scrollTop] : null;
 
@@ -5392,7 +5637,7 @@
         var cls = "edge" + (extra ? " extra" : "");
         if (techStatus(req) === "done") cls += " done";
         if (goalPath.indexOf(id) !== -1 &&
-            (goalPath.indexOf(req) !== -1 || (!extra && techStatus(req) === "done"))) cls += " path";
+            (goalPath.indexOf(req) !== -1 || req === t.current || (!extra && techStatus(req) === "done"))) cls += " path";
         p.setAttribute("class", cls);
         p.setAttribute("data-from", req);
         p.setAttribute("data-to", id);
@@ -5405,38 +5650,39 @@
       var spec = techs[id], st = techStatus(id), c = techCost(id, got);
       var n = el("div", "tnode " + st);
       if (goalPath.indexOf(id) !== -1 && st !== "current") n.className += " path";
-      if (t.target === id) n.className += " goal";
       n.style.left = L.pos[id].x + "px";
       n.style.top = L.pos[id].y + "px";
       n.style.width = NODE_W + "px";
       n.style.height = NODE_H + "px";
       n.setAttribute("data-id", id);
 
-      var progress = st === "current" ? t.progress : (t.banked || {})[id];
+      var progress = id === t.current ? t.progress : (t.banked || {})[id];
       n.className += " c";
       n.appendChild(techIcon(id, st === "current" || (progress > 0 && st !== "done") ? Math.min(1, progress / c.cost) : null));
       var mid = el("div", "tc-mid"), ul = unlocksOf(id), main = ul.filter(function (u) { return u.id; });
       var top = el("div", "tc-top"), dots = strategyIndicator(techStrategies(id), true);
       top.appendChild(el("b", "tc-name", spec.name)); if (dots) top.appendChild(dots);
       mid.appendChild(top);
-      mid.appendChild(el("span", "tc-get", (main.length ? main : ul.slice(0, 1)).map(function (u) { return u.short || u.name; }).join(", ") || T("research.no_unlocks")));
+      mid.appendChild(el("span", "tc-get", (main.length ? main : ul.slice(0, 1)).map(function (u) { return u.short || u.name; }).join(comma()) || T("research.no_unlocks")));
       n.appendChild(mid);
       var end = el("div", "tc-end");
       if (c.eureka) n.className += " lit";
       if (st === "done") { if (c.eureka) end.appendChild(bulb(true)); end.appendChild(el("i", "tc-tick")); }
       else { if (c.eureka || st === "avail" || st === "current") end.appendChild(bulb(c.eureka)); end.appendChild(el("b", c.eureka ? "low" : "", String(c.cost))); }
       n.appendChild(end);
+      var place = researchPlace(id);
+      if (place) n.appendChild(el("i", "tc-n", String(place)));
       n.setAttribute("data-v", techStrategies(id).join(" "));
 
       if (st !== "done" && st !== "current") {
         n.setAttribute("role", "button");
         n.setAttribute("tabindex", "0");
-        n.setAttribute("aria-label", (st === "avail" ? "Research " : "Set research goal: ") + spec.name);
-        n.onclick = function () { send({ action: "research", id: id }); };
+        n.setAttribute("aria-label", spec.name + ": " + researchClick(id));
+        n.onclick = function () { toggleResearch(id); };
         n.onkeydown = function (e) {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            send({ action: "research", id: id });
+            toggleResearch(id);
           }
         };
       }
@@ -5451,11 +5697,131 @@
     }
   }
 
+  // 0.68+ games: the Global Clinical Trial, a strip under the tree's heading. Each phase
+  // says what it brings, what it costs and what it waits for.
+  var NUMERALS = ["", "I", "II", "III"], prizeOpen = false, prizeShown = null, prizeLook = false;      // prizeLook: only looking, before Phase I is done
+  function trialChoice() { var st = S.scienceTrial; return !!(st && st.unlocks && st.done >= 1 && !st.pick && S.status === "active"); }
+  function trialNeed(rows, phase) {
+    return rows.filter(function (n) { return !n.ok; }).slice(0, 1).map(function (n) {
+      return T("trial.need_" + n.id, { have: n.have, want: n.want, tech: (S.rules.techs[phase > 1 ? S.rules.scienceFinalTech : S.rules.trialOpenTech] || {}).name });
+    }).join("");
+  }
+  function renderTrialStrip() {
+    var box = $("trialStrip"), st = S.scienceTrial;
+    if (!box) return;
+    box.hidden = !(st && st.unlocks);
+    box.innerHTML = "";
+    if (box.hidden) return;
+    box.appendChild(el("div", "ts-name", st.name));
+    st.phases.forEach(function (ph, i) {
+      var n = i + 1, done = st.done >= n, now = st.done === i, open = now && st.open, run = open && st.focused, choose = n === 1 && trialChoice();
+      var d = el("div", "ts-p" + (done ? " ok" : run ? " run" : open ? " open" : ""));
+      var ring = el("div", "ts-n"); ring.appendChild(el("span", null, NUMERALS[n]));
+      if (!done && ph.progress > 0) ring.style.background = "conic-gradient(var(--ts-on) 0 " + Math.round(100 * Math.min(1, ph.progress / ph.cost)) + "%,var(--ts-off) 0)";
+      var m = el("div", "ts-m");
+      m.appendChild(el("b", null, T(choose ? "trial.phase_complete" : "trial.phase", { phase: NUMERALS[n] })));
+      m.appendChild(el("span", null, choose ? T("trial.choose_yours") : n === 3 ? T("trial.line_3") : n === 1 ? (st.pick ? T("trial.line_1_done", { item: T("trial." + st.pick + "_name") }) : T("trial.line_1"))
+                                                                    : T(st.pick ? "trial.line_2_" + st.pick : "trial.line_2")));
+      var e = el("div", "ts-e");
+      if (choose) {
+        var cb = el("button", "primary small", T("trial.choose")); cb.onclick = function () { prizeOpen = true; renderPrize(); }; e.appendChild(cb);
+      } else {
+        e.appendChild(el("b", null, done ? "\u2713" : ph.progress > 0 ? num(Math.round(ph.progress)) + " / " + num(ph.cost) : num(ph.cost)));
+        var need = done ? "" : trialNeed(ph.need || [], n);
+        e.appendChild(el("span", null, done ? T("trial.done_on", { day: ph.day || "?" }) : need ? need : run ? T("trial.running") : i === st.done ? T("trial.queued") : T("trial.after", { phase: NUMERALS[i] })));
+      }
+      d.appendChild(ring); d.appendChild(m); d.appendChild(e);
+      d.onmouseenter = function () { showPhase(st, n, d); };
+      d.onmouseleave = function () { showTechInfo(null); };
+      var item = "trial" + n, place = researchPlace(item), listed = researchOrder().indexOf(item) !== -1;
+      if (place) ring.appendChild(el("i", "tc-n", String(place)));
+      if (!done && !run && !choose && S.status === "active") {
+        d.className += " pick"; d.setAttribute("role", "button"); d.tabIndex = 0;
+        d.setAttribute("aria-label", T("trial.phase", { phase: NUMERALS[n] }) + ": " + researchClick(item));
+        d.onclick = function () { toggleResearch(item); };
+        d.onkeydown = function (ev) { if (ev.target === d && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); toggleResearch(item); } };
+      }
+      if (open && !run && !choose && !listed) {           // the same button the technologies have
+        e.innerHTML = ""; e.className += " tech-go";
+        var go = sciButton(researchBusy() ? T("build.queue") : X("Research|button"), ph.cost, function () { toggleResearch(item); }); go.setAttribute("aria-label", X("Research {tech}, {cost} science", { tech: st.name, cost: ph.cost })); e.appendChild(go);
+        if (ph.progress > 0) e.appendChild(el("span", null, X("{n} saved", { n: num(Math.round(ph.progress)) })));
+      }
+      box.appendChild(d);
+    });
+  }
+
+  // The hovered phase's details, under it.
+  function showPhase(st, n, at) {
+    var f = $("treeInfo"), top = el("div", "ti-top"), a = at.getBoundingClientRect(), h = document.querySelector(".tree-card").getBoundingClientRect();
+    f.innerHTML = "";
+    top.appendChild(el("b", null, T("trial.phase", { phase: NUMERALS[n] })));
+    f.appendChild(top);
+    if (n < 3) {
+      if (!st.pick) f.appendChild(el("div", "ti-line", T(n === 1 ? "trial.one_of_short" : "trial.two_of")));
+      trialRows(f, n, st.pick);
+      if (n === 2 && st.pick && st.done < 2) f.appendChild(el("div", "ti-foot", X("Needs: {what}", { what: T("trial." + st.pick + "_need") })));
+    } else f.appendChild(el("div", "ti-line", T("trial.popup_next")));
+    if (st.done < n && researchNow() !== "trial" + n && S.status === "active") { var ft = el("div", "ti-foot"); ft.appendChild(el("div", "ti-do", researchClick("trial" + n))); f.appendChild(ft); }
+    f.classList.add("pop");
+    f.style.left = Math.max(8, Math.min(h.width - f.offsetWidth - 8, a.left - h.left + 12)) + "px"; f.style.top = (a.bottom - h.top + 8) + "px";
+  }
+
+  // What Phase I unlocks: three pictures to choose from, each with what Phase II makes of it.
+  function renderPrize() {
+    var box = $("prize");
+    if (prizeLook && trialChoice()) { prizeLook = false; prizeShown = null; }     // Phase I finished meanwhile: now it's the real choice
+    var look = prizeLook;
+    if (!look && (!prizeOpen || !trialChoice())) { prizeLook = false; box.className = "overlay"; prizeOpen = false; prizeShown = null; return; }
+    if (prizeShown) return;
+    prizeShown = true;
+    var card = $("prizeCard"), row = el("div", "pz-row");
+    card.innerHTML = "";
+    card.appendChild(el("div", "pz-k", S.scienceTrial.name + (look ? "" : " \u00b7 " + T("trial.phase_complete", { phase: "I" }))));
+    card.appendChild(el("h2", null, T(look ? "trial.look" : "trial.choose_yours")));
+    card.appendChild(el("p", "pz-s", T(look ? "trial.look_text" : "trial.choose_text")));
+    ["science", "renown", "frontier"].forEach(function (way) {
+      var c = el("div", "pz-c"), art = modelPic("trial_" + way), w = el("div", "pz-way"), nx = el("div", "pz-nx"), then = el("div");
+      if (art) { art.className = "pz-art"; c.appendChild(art); }
+      w.appendChild(el("i", "strategy-dot " + way)); w.appendChild(el("span", null, STRATEGY_LABEL[way]));
+      c.appendChild(w);
+      c.appendChild(el("h3", null, T("trial." + way + "_name")));
+      c.appendChild(el("p", "pz-what", T("trial." + way + "_what")));
+      art = modelPic("trial_" + way + "2"); if (art) nx.appendChild(art);
+      then.appendChild(el("b", null, T("trial.phase", { phase: "II" }))); then.appendChild(el("span", null, T("trial." + way + "_need")));
+      nx.appendChild(then); c.appendChild(nx);
+      c.appendChild(el("p", "pz-then", T("trial." + way + "_then")));
+      var b = el("button", "primary", T("trial.unlock_this", { item: T("trial." + way + "_name") }));
+      b.onclick = function () { send({ action: "trial_pick", pick: way }); closePrize(); };
+      if (!look) c.appendChild(b);
+      row.appendChild(c);
+    });
+    card.appendChild(row);
+    var later = el("button", "pz-later", look ? X("Close") : T("trial.later"));
+    later.onclick = closePrize;
+    card.appendChild(later);
+    box.className = "overlay visible";
+  }
+  function closePrize() {
+    var looking = prizeLook && !trialChoice();
+    prizeOpen = prizeLook = false; prizeShown = null;
+    $("prize").className = "overlay";
+    if (looking) return;
+    var p = S.empire && S.empire.popups && S.empire.popups[0];
+    if (p && p.kind === "trial_phase" && p.phase === 1) closePopup();
+  }
+
   // Science-trial games: the Global Clinical Trial sits after Precision
   // Oncology. Once that is researched, clicking it points research at it.
   function trialNode(canvas, svg, L) {
     var st = S.scienceTrial, fin = S.rules.scienceFinalTech;
     if (!st || !st.on || !L.pos[fin]) return;
+    if (st.unlocks) {                          // 0.68+: the trial has a strip of its own; its two technologies are marked
+      [[S.rules.trialOpenTech, 1], [fin, 3]].forEach(function (p) {
+        var top = canvas.querySelector('[data-id="' + p[0] + '"] .tc-top');
+        if (top) top.appendChild(el("span", "tc-ph", NUMERALS[p[1]]));
+      });
+      return;
+    }
     var x = L.pos[fin].x + NODE_W + COL_GAP, y = L.pos[fin].y;
     var width = Math.max(L.width, x + NODE_W + PAD);
     canvas.style.width = width + "px";
@@ -5474,7 +5840,7 @@
     var mid = el("div", "tc-mid"), top = el("div", "tc-top"), dots = strategyIndicator(["science"], true), end = el("div", "tc-end");
     top.appendChild(el("b", "tc-name", st.name)); if (dots) top.appendChild(dots);
     mid.appendChild(top);
-    mid.appendChild(el("span", "tc-get", st.phase && st.queued ? T("research.trial_phase", { phase: st.phase }) : "Finish it to win"));
+    mid.appendChild(el("span", "tc-get", st.phase && st.queued ? T("research.trial_phase", { phase: st.phase }) : X("Finish it to win")));
     end.appendChild(status === "done" ? el("i", "tc-tick") : el("b", "", String(st.cost)));
     n.appendChild(mid); n.appendChild(end);
     n.title = T(st.queued ? "research.trial_tip_open" : "research.trial_tip_locked");
@@ -5495,9 +5861,9 @@
     if (!box) return;
     box.innerHTML = "";
     if (!id) { box.classList.remove("pop");
-      box.appendChild(el("div", "ti-hint", "Hover a tech for details. Click one to research it; " +
+      box.appendChild(el("div", "ti-hint", X("Hover a tech for details. Click one to research it; " +
         "if it needs earlier techs, it becomes your goal and they are researched in order. " +
-        "Use Earlier/Later or scroll sideways to see every column."));
+        "Use Earlier/Later or scroll sideways to see every column.")));
       return;
     }
     var spec = S.rules.techs[id], st = techStatus(id), t = S.empire.techs;
@@ -5505,7 +5871,7 @@
     var top = el("div", "ti-top");
     top.appendChild(el("b", null, spec.name));
     // The name, then what it costs or that it's done; the paths it helps get their own line.
-    var cost = el("span", st === "done" ? "ti-state done" : "ti-cost y-sci", st === "done" ? "Researched" : undefined);
+    var cost = el("span", st === "done" ? "ti-state done" : "ti-cost y-sci", st === "done" ? X("Researched") : undefined);
     if (st !== "done") {
       cost.appendChild(el("i", "ydot"));
       if (c.eureka) cost.appendChild(el("s", null, String(c.full)));
@@ -5517,14 +5883,10 @@
     if (paths) box.appendChild(paths);
     var state = "";
     if (st === "done") state = "";
-    else if (st === "current") state = "Researching: " + num(t.progress) + " of " + c.cost;
-    else if (st === "avail") {
+    else if (st === "current") state = X("Researching: {n} of {total}", { n: num(t.progress), total: c.cost });
+    else {
       var saved = (t.banked || {})[id] || 0;
-      state = "Click to research" + (saved > 0 ? " (" + num(saved) + " saved)" : "");
-    } else {
-      var steps = techPath(id).length;
-      state = t.target === id ? "Your goal, " + steps + (steps === 1 ? " tech" : " techs") + " away"
-                              : "Click to aim for this (" + steps + (steps === 1 ? " tech" : " techs") + " away)";
+      state = researchClick(id) + (saved > 0 ? " (" + X("{n} saved", { n: num(saved) }) + ")" : "");
     }
     // What each unlock does, side by side; bonuses read on their own after.
     var un = unlocksOf(id);
@@ -5536,7 +5898,7 @@
     }
     if (spec.eureka && st !== "done") box.appendChild(eurekaRow(spec, c));
     var foot = el("div", "ti-foot");
-    if (spec.reqs.length) foot.appendChild(el("div", null, "Needs " + spec.reqs.map(techName).join(" and ")));
+    if (spec.reqs.length) foot.appendChild(el("div", null, X("Needs {what}", { what: spec.reqs.map(techName).join(" " + X("and") + " ") })));
     if (state) foot.appendChild(el("div", "ti-do", state));
     if (foot.firstChild) box.appendChild(foot);
   }
@@ -5584,7 +5946,7 @@
   // -- victory race -----------------------------------------------------------
   function wonderName(id) { return (S.rules.wonders[id] || { name: id }).name; }
 
-  var VICTORY_NAMES = { science: "Science Victory", wonders: "Legacy Wonder Victory", renown: "Renown Victory", frontier: "Frontier Victory" };
+  var VICTORY_NAMES = said({ science: "Science Victory", wonders: "Legacy Wonder Victory", renown: "Renown Victory", frontier: "Frontier Victory" });
 
   function pctOf(v) { return Math.floor((v || 0) * 100); }
 
@@ -5635,7 +5997,7 @@
   function raceName(p) {
     var nm = el("span", "race-name", p.you ? T("race.you") : p.name);
     nm.style.color = colorForUid(p.uid) || "";
-    if (p.country) nm.setAttribute("data-tip", p.country);
+    if (p.country) nm.setAttribute("data-tip", X(p.country));
     var at = !p.you && S.status === "active" && foundCity(p.uid);
     if (at) {
       var find = el("button", "small ghost find-rival", T("race.show_on_map"));
@@ -5702,7 +6064,7 @@
     return tags;
   }
   function computerLabelShort(level) {
-    return { easy: "Easy", normal: "Normal", hard: "Hard" }[level] || level;
+    return X({ easy: "Easy", normal: "Normal", hard: "Hard" }[level] || level);
   }
 
   // Everyone at a glance: two lines per player -- the name (full width) with
@@ -5724,7 +6086,7 @@
       var top = el("div", "standings-top");
       var n = el("b", "standings-name", p.you ? T("race.you_named", { name: p.name }) : p.name);
       n.style.color = colorForUid(p.uid) || "";
-      if (p.country) n.setAttribute("data-tip", p.country);
+      if (p.country) n.setAttribute("data-tip", X(p.country));
       top.appendChild(n);
       raceTags(p).forEach(function (t) { top.appendChild(el("span", "race-tag", t)); });
       var at = !p.you && S.status === "active" && foundCity(p.uid);
@@ -5762,7 +6124,7 @@
     var unknown = kinds.filter(function (k) { return hidden[k]; });
     if (unknown.length) {
       card.appendChild(el("div", "muted standings-note", T("race.standings_hidden", {
-        list: unknown.map(function (k) { return T("race.reveal_" + k); }).join(", ") })));
+        list: unknown.map(function (k) { return T("race.reveal_" + k); }).join(comma()) })));
     }
     return card;
   }
@@ -5901,7 +6263,7 @@
       bar.appendChild(el("i")).style.width = (known ? Math.max(0, Math.min(1, v)) * 100 : 100) + "%";
       line.appendChild(bar);
       line.appendChild(el("span", "esp-vpct", known ? pctOf(v) + "%" : "?"));
-      if (!known) line.setAttribute("data-tip", (VICTORY_NAMES[k] || k) + ". " + T("esp.vic_hidden", {
+      if (!known) line.setAttribute("data-tip", (VICTORY_NAMES[k] || k) + stop() + " " + T("esp.vic_hidden", {
         building: (S.rules.buildings[{ science: "observatory", renown: "consulate", frontier: "watchtower" }[k]] || {}).name || "" }));
       bars.appendChild(line);
     });
@@ -6104,7 +6466,7 @@
     var intro = el("div", "card race-intro");
     intro.appendChild(el("h3", null, ways.length > 1 ? txt("race.ways_title", { count: ways.length }) : txt("race.way_title")));
     intro.appendChild(el("div", "muted",
-      txt("race.intro", { ways: ways.length > 1 ? ways.slice(0, -1).join(", ") + txt("race.or") + " " + ways[ways.length - 1]
+      txt("race.intro", { ways: ways.length > 1 ? ways.slice(0, -1).join(comma()) + txt("race.or").replace(/^([a-z])/, " $1") + (langNow() === "zh" ? "" : " ") + ways[ways.length - 1]
                                                 : ways[0] }) + " " +
       (S.pacedLengths ? txt("race.no_last_day")       // 0.55.4+: it runs until someone wins
        : (race.daysLeft > 0 ? txt("race.days_left", { days: race.daysLeft, s: race.daysLeft === 1 ? "" : "s" })
@@ -6119,7 +6481,7 @@
     // Science replaces the Wonder Victory in new games. Wonders remain useful
     // strategy bonuses and are still listed on each player's row elsewhere.
     if (race.scienceVictory) {
-      var ss = raceSection("Science Victory", txt("race.science_desc"), "science", yourPct("science"));
+      var ss = raceSection(VICTORY_NAMES.science, txt("race.science_desc"), "science", yourPct("science"));
       orderedVictoryPlayers(race, "science", "science_progress")
         .forEach(function (p) {
           if (!knowsVictory(race, p, "science")) return;      // the standings show "?"
@@ -6131,7 +6493,7 @@
           });
           else if (sci.unlocked) note = txt("race.science_trial", {
             progress: num(sci.project_progress || 0), cost: num(sci.project_cost || 0),
-            unit: S.scienceTrial && S.scienceTrial.on ? "science" : "production"
+            unit: X(S.scienceTrial && S.scienceTrial.on ? "science" : "production")
           });
           else note = txt("race.science_research", { percent: pctOf(sci.tech_fraction || 0) });
           ss.body.appendChild(raceRow(p, txt("race.science_count", { percent: pctOf(p.science_progress || 0) }),
@@ -6142,7 +6504,7 @@
       }
       box.appendChild(ss);
     } else {
-    var ws = raceSection("Legacy Wonder Victory",
+    var ws = raceSection(VICTORY_NAMES.wonders,
       txt("race.wonders_desc", { count: race.target }), "wonders_win", yourPct("wonders"));
     race.players.slice().sort(function (a, b) { return (b.progress || 0) - (a.progress || 0); })
       .forEach(function (p) {
@@ -6171,14 +6533,14 @@
         return (lead.wonders || []).indexOf(w) === -1 && !race.firsts[w];
       }).map(wonderName);
       return txt("race.block_wonders", { percent: Math.round(race.copyPenalty * 100) }) +
-        (need.length ? " " + txt("race.not_built_yet", { wonders: need.join(", ") }) : "");
+        (need.length ? " " + txt("race.not_built_yet", { wonders: need.join(comma()) }) : "");
     }));
     box.appendChild(ws);
     }
 
     // Renown
     if (TG.renown) {
-      var rs = raceSection("Renown Victory",
+      var rs = raceSection(VICTORY_NAMES.renown,
         txt(S.works ? "race.renown_desc_049" : "race.renown_desc", { min: TG.renown, lead: race.renownLead }),
         "renown", yourPct("renown"));
       orderedVictoryPlayers(race, "renown", "renown")
@@ -6204,7 +6566,7 @@
 
     // Frontier
     if (TG.frontier) {
-      var fs = raceSection("Frontier Victory",
+      var fs = raceSection(VICTORY_NAMES.frontier,
         txt(race.territoryFrontier ? "race.frontier_territory_desc" :
             race.pairedProvinces ? "race.frontier_paired_desc" : race.provinceFrontier ? "race.frontier_province_desc" :
             (race.sustainableFrontier ? "race.frontier_sustainable_desc" : "race.frontier_desc"),
@@ -6292,7 +6654,7 @@
         lb.onclick = function () { setLandMode(!landMode); renderRivals(); };
         fs.body.appendChild(lb);
         fs.body.appendChild(el("div", "muted race-now",
-          txt("race.next_tile", { cost: S.land.claimCost, take: S.land.takeCost, currency: landCurrency() })));
+          txt("race.next_tile", { cost: S.land.claimCost, take: S.land.takeCost, currency: X(landCurrency()) })));
       }
       box.appendChild(fs);
     }
@@ -6325,8 +6687,8 @@
       var others = race.players.filter(function (p) {
         return p.uid !== firstUid && (p.wonders || []).indexOf(id) !== -1;
       }).map(function (p) { return p.name; });
-      line.setAttribute("data-tip", (race.uniqueWonders ? "Exclusive trait: " : "Trait: ") + spec.desc +
-        (!race.uniqueWonders && others.length ? " Also built by " + others.join(", ") + "." : ""));
+      line.setAttribute("data-tip", X(race.uniqueWonders ? "Exclusive trait: {what}" : "Trait: {what}", { what: spec.desc }) +
+        (!race.uniqueWonders && others.length ? " " + X("Also built by {players}.", { players: others.join(comma()) }) : ""));
       list.appendChild(line);
     });
     wsec.body.appendChild(list);
@@ -6337,7 +6699,7 @@
     var box = $("tab-log");
     box.innerHTML = "";
     var entries = (S.log || []).slice().reverse();
-    if (!entries.length) { box.appendChild(el("p", "muted", "Nothing has happened yet.")); return; }
+    if (!entries.length) { box.appendChild(el("p", "muted", X("Nothing has happened yet."))); return; }
     entries.forEach(function (e) {
       var d = new Date(e.t * 1000);
       box.appendChild(el("div", "log-line",
@@ -6350,9 +6712,9 @@
   function actButton(label, detail, primary) {
     var b = el("button", "small tile-act" + (primary ? " primary" : ""));
     b.appendChild(el("span", "act-label", label));
-    var cost = /^([\d.,]+) (gold|culture)$/.exec(detail || "");
+    var cost = yieldWords().cost.exec(detail || "");
     if (cost) {                       // "40 gold" as the coin and 40
-      var pay = el("span", "act-detail act-cost y-" + cost[2]);
+      var pay = el("span", "act-detail act-cost " + yieldWords().kind(cost[2]));
       pay.setAttribute("aria-label", detail);
       pay.appendChild(el("i", "ydot"));
       pay.appendChild(el("b", null, cost[1]));
@@ -6360,14 +6722,14 @@
     } else if (/^\+\d/.test(detail || "")) {   // "+1 food, +1 gold": icons and numbers
       var gets = el("span", "act-detail act-gets");
       gets.setAttribute("aria-label", detail);
-      detail.replace(/\+([\d.]+) (food|production|prod|gold|culture|renown|science)\b/g, function (m, n, kind) {
-        var g = el("span", "y-" + (kind === "production" ? "prod" : kind === "science" ? "sci" : kind));
+      detail.replace(yieldWords().gain, function (m, n, kind) {
+        var g = el("span", yieldWords().kind(kind));
         g.appendChild(el("i", "ydot"));
         g.appendChild(el("b", null, "+" + n));
         gets.appendChild(g);
       });
       b.appendChild(gets.firstChild ? gets : el("span", "act-detail", detail));
-    } else if (detail) b.appendChild(el("span", "act-detail", detail.replace(/ production\b/g, " prod")));
+    } else if (detail) b.appendChild(el("span", "act-detail", langNow() === "en" ? detail.replace(/ production\b/g, " prod") : detail));
     return b;
   }
 
@@ -6416,7 +6778,7 @@
     var here = u.q === selected.q && u.r === selected.r;
     var act;
     if (here && u.type === "settler") {
-      act = el("button", "small primary", "Found city here");
+      act = el("button", "small primary", X("Found city here"));
       act.onclick = function () { send({ action: "found_city", q: selected.q, r: selected.r }); };
     } else if (here && u.type === "builder") {
       // What the Builder can do here as buttons; what it can't, as one short
@@ -6431,13 +6793,13 @@
           : o.do === "upgrade"
           ? actButton(T("builder.upgrade_label", { improvement: o.to }),
                       [["food", "food"], ["prod", "prod"], ["gold", "gold"]].filter(function (p) { return adds[p[0]]; })
-                        .map(function (p) { return "+" + adds[p[0]] * (p[0] === "prod" ? tm.prod || 1 : p[0] === "food" ? tm.food || 1 : 1) + " " + p[1]; }).join(", "), true)
+                        .map(function (p) { return "+" + adds[p[0]] * (p[0] === "prod" ? tm.prod || 1 : p[0] === "food" ? tm.food || 1 : 1) + " " + (langNow() === "en" ? p[1] : X(p[1] === "prod" ? "production" : p[1])); }).join(", "), true)
           : o.do === "chop"
           ? actButton(T("builder.chop_label"), T("builder.prod_detail", { production: num(o.amount) }), true)
           : o.do === "help"
           ? actButton(T("builder.help_label", { wonder: o.wonder }), T("builder.prod_detail", { production: num(o.amount) }), true)
           : actButton(T("builder.improve_label", { improvement: S.rules.improvements[o.do].name }),
-                      S.rules.improvements[o.do].desc || "", true);
+                      o.desc || S.rules.improvements[o.do].desc || "", true);
         if (o.do === "chop" && o.city) b.setAttribute("data-tip", T("builder.chop_tip", { production: num(o.amount), city: o.city }));
         b.onclick = function () { send({ action: "use_builder", unitId: u.id, do: o.do }); };
         box.appendChild(b);
@@ -6460,18 +6822,18 @@
         }
       });
     } else if (here && u.type === "outpost") {
-      act = el("button", "small primary", "Plant outpost here");
+      act = el("button", "small primary", X("Plant outpost here"));
       act.setAttribute("data-tip", T("tile.outpost_tip"));
       act.onclick = function () { send({ action: "plant_outpost", unitId: u.id }); };
     } else if (here && u.type === "warrior") {
       var mission = (((S.unitInfo || {})[u.id] || {}).mission) || {};
       act = el("button", "small" + (mission.ok ? " primary" : ""),
-               mission.ok ? T("envoy.button", { renown: mission.renown }) : "Cultural Mission");
+               mission.ok ? T("envoy.button", { renown: mission.renown }) : X("Cultural Mission"));
       act.disabled = !mission.ok;
       if (!mission.ok) act.setAttribute("data-tip", mission.why || T("envoy.needs_city"));
       act.onclick = function () { send({ action: "cultural_mission", unitId: u.id }); };
     } else if (here && S.rules.units[u.type].role === "explore") {
-      act = el("button", "small" + (u.auto ? "" : " primary"), u.auto ? "Stop exploring" : "Explore on its own");
+      act = el("button", "small" + (u.auto ? "" : " primary"), X(u.auto ? "Stop exploring" : "Explore on its own"));
       act.onclick = function () { send({ action: "auto_explore", unitId: u.id, on: !u.auto }); };
     }
     if (act) { act.classList.add("tile-act"); box.appendChild(act); }
@@ -6580,7 +6942,7 @@
         // The second line stays one line: who works it goes first (the map shows that), then the rest.
         var sub2 = info.querySelector(".tile-sub"), last = sub2 && sub2.lastChild;
         while (last && last.nodeType === 3 && sub2.offsetHeight > 20) {
-          var said = last.data.split(" \u00b7 "), works = said.map(function (x) { return x.indexOf(T("tile.worked_by", { city: "" }).trim()) === 0; }).indexOf(true);
+          var said = last.data.split(" \u00b7 "), around = T("tile.worked_by").split("{city}"), works = said.map(function (x) { return x.indexOf(around[0]) === 0 && x.slice(-(around[1] || "").length || x.length).indexOf(around[1] || "") === 0; }).indexOf(true);
           if (said.length < 2) break;
           said.splice(works > 0 ? works : said.length - 1, 1);
           last.data = said.join(" \u00b7 ");
@@ -6677,7 +7039,7 @@
     if (picks && picks.indexOf(tkey) !== -1 && pickSite.preview) {
       box.appendChild(el("div", "muted", T("tile.site_preview", { item: pickSite.name })));
     } else if (picks && picks.indexOf(tkey) !== -1) {
-      var pb = el("button", "small primary tile-act", "Build the " + pickSite.name + " here");
+      var pb = el("button", "small primary tile-act", X("Build the {item} here", { item: pickSite.name }));
       pb.onclick = function () {
         send({ action: "queue", cityId: pickSite.cityId, kind: pickSite.kind, id: pickSite.id, site: tkey });
         stopPlacing();
@@ -6688,7 +7050,7 @@
       box.appendChild(el("div", "muted", T(repairsCost() ? "tile.fortified_047" : "tile.fortified")));
     } else if (S.land && S.status === "active" && (S.land.fortifiable || []).indexOf(tkey) !== -1) {
       var gold = S.empire.resources.gold || 0;
-      var fb = actButton(T("tile.fortify_label"), T("tile.cost", { cost: num(S.land.fortifyCost), currency: "gold" }), false);
+      var fb = actButton(T("tile.fortify_label"), T("tile.cost", { cost: num(S.land.fortifyCost), currency: X("gold") }), false);
       fb.setAttribute("data-later", "");
       fb.disabled = gold < S.land.fortifyCost;
       fb.setAttribute("data-tip", T(repairsCost() ? "tile.fortify_tip_047" : "tile.fortify_tip"));
@@ -6701,7 +7063,7 @@
       var culture = S.empire.resources.culture || 0, gold = S.empire.resources.gold || 0;
       var rate = S.rules.landGoldPerCulture || 0;
       var cb = actButton(T(land.take ? "tile.take_label" : "tile.claim_label"),
-                         T("tile.cost", { cost: land.cost, currency: landCurrency() }), true);
+                         T("tile.cost", { cost: land.cost, currency: X(landCurrency()) }), true);
       cb.disabled = landBudget() < land.cost;
       cb.onclick = function () { send({ action: "claim_tile", q: selected.q, r: selected.r }); };
       box.appendChild(cb);
@@ -6733,9 +7095,11 @@
     if (!u || u.type !== "spy" || u.q + "," + u.r !== tkey) return false;
     var m = ((S.race.spy || {}).away || []).filter(function (a) { return a.unit === u.id; })[0];
     if (m) box.appendChild(spyAwayLine(S.race, m, true));
-    else box.appendChild(el("div", "muted spy-idle", T("esp.idle")));
-    var b = el("button", "small primary tile-act", T(m ? "esp.change" : "esp.open"));
-    b.onclick = function () { openEspionage(m ? u.id : null); };
+    // No rival city seen yet, so no mission to choose: it can go and look for one.
+    var look = !m && !((S.race || {}).players || []).some(function (p) { return !p.you && (p.spyTargets || []).length; });
+    if (!m) box.appendChild(el("div", "muted spy-idle", T(look ? "esp.unfound" : "esp.idle")));
+    var b = el("button", "small primary tile-act", look ? X(u.auto ? "Stop exploring" : "Explore on its own") : T(m ? "esp.change" : "esp.open"));
+    b.onclick = look ? function () { send({ action: "auto_explore", unitId: u.id, on: !u.auto }); } : function () { openEspionage(m ? u.id : null); };
     box.appendChild(b);
     if (!m) appendStay(box, u);
     return true;
@@ -6938,6 +7302,8 @@
     else if (onList(S.floodSoon, t)) out.push(el("div", cls + " risk-line", T("tile.flood_soon")));
     else if (siltAt(t)) out.push(el("div", cls, T("tile.silt")));
     else if (t.floodplain) out.push(el("div", cls, T("tile.floodplain")));
+    if (onList(S.walls, t)) out.push(el("div", cls, T("tile.wall")));
+    else if (onList(S.cliffs, t)) out.push(el("div", cls, T("tile.cliff")));
     return out;
   }
 
@@ -6976,10 +7342,25 @@
     return wl.give;
   }
 
+  // What a field station beside your Apothecary adds here (state.station_tiles).
+  function stationAt(t) {
+    return (S.stations || []).indexOf(t.q + "," + t.r) >= 0 ? S.rules.stationScience || 0 : 0;
+  }
+
+  // An improvement on this tile: a Wind Farm pays less at sea (rules.improvement_at).
+  function improvementOn(t) {
+    var imp = t && t.improvement ? (S.rules.improvements || {})[t.improvement] : null;
+    if (!imp || !imp.sea || t.terrain !== "coast") return imp;
+    var o = {};
+    for (var k in imp) o[k] = imp[k];
+    for (k in imp.sea) o[k] = imp.sea[k];
+    return o;
+  }
+
   function tileSummary(t) {
     var spec = S.rules.terrain[t.terrain] || {};
     var res = t.resource ? S.rules.resources[t.resource] : null;
-    var imp = t.improvement ? (S.rules.improvements || {})[t.improvement] : null;
+    var imp = improvementOn(t);
     var nws = S.rules.naturalWonders || {};
     var nat = t.natural_wonder && nws[t.natural_wonder] ? nws[t.natural_wonder].tile
             : wonderLand(t);
@@ -7025,7 +7406,7 @@
     var tc = S.rules.tileRenown || {}, mine = (S.empire && S.empire.wonder_tiles) || {};
     var byLand = S.rules.wonderLand && !t.natural_wonder;      // 0.64+: each wonder pays its own thing
     var near = byLand ? (nat && nat.culture) || 0 : (t.natural_wonder || t.near_wonder) ? (tc.nature || 0) : 0;
-    out.science = byLand && nat && nat.science || 0;
+    out.science = (byLand && nat && nat.science || 0) + (t.natural_wonder ? 0 : (res && res.science || 0) + (imp && imp.science || 0) + stationAt(t));
     var beside = neighborKeys(t.q + "," + t.r).filter(function (k) { return mine[k]; }).length;
     near += (tc.wonder || 0) * Math.min(beside, tc.wonderMax || 0);
     var site = imp && imp.renown ? imp.renown : 0;          // Heritage Site, National Park
@@ -7042,9 +7423,9 @@
     var fx = (S && S.effects) || {};
     var sources = [];
     var res = t.resource ? (S.rules.resources || {})[t.resource] : null;
-    if (res) sources.push({ name: t.resource.charAt(0).toUpperCase() + t.resource.slice(1),
+    if (res) sources.push({ name: X(cap(t.resource)),
                             add: res, color: RESOURCE_STYLE[t.resource] });
-    var imp = t.improvement && !t.chopped ? (S.rules.improvements || {})[t.improvement] : null;
+    var imp = t.chopped ? null : improvementOn(t);
     if (imp) {
       var add = {};
       ["food", "prod", "gold", "renown"].forEach(function (k) { if (imp[k]) add[k] = imp[k]; });
@@ -7075,6 +7456,7 @@
         return { name: src.name, add: half, color: src.color };
       });
     }
+    if (stationAt(t)) sources.push({ name: T("tile.station_name"), add: { science: stationAt(t) } });
     if (riverTile(t)) sources.push({ name: T("tile.river_name"), add: { gold: 1, food: fx.river_food || 0 } });
     if (ruinedAt(t) || floodedAt(t)) sources = [];         // scorched or pillaged: nothing pays until it's repaired
     // Bonuses at what they pay in this game (tileSummary applies the same multiples).
@@ -7120,7 +7502,7 @@
       var n = Math.round((y[p[0]] || 0) * 10) / 10;
       if (n <= 0 && !(plus && n)) return;
       var amt = el("span", p[1]);
-      amt.setAttribute("aria-label", n + " " + p[2]);
+      amt.setAttribute("aria-label", n + " " + X(p[2]));
       amt.appendChild(el("i", "ydot"));
       amt.appendChild(el("b", null, (plus && n > 0 ? "+" : "") + (halfOf(p[0], n) || n)));
       line.appendChild(amt);
@@ -7132,6 +7514,7 @@
   // their line says; those get the start of their description instead.
   function shortLine(spec) {
     var full = String(spec.desc || ""), line = spec.short || "";
+    if (langNow() !== "en") return line || firstSentence(full);
     var fits = line && (line.match(/food|production|gold|culture|science|renown/g) || []).every(function (w) { return full.toLowerCase().indexOf(w) >= 0; });
     return fits ? line : firstSentence(full);
   }
@@ -7141,12 +7524,32 @@
   // ("25% of this city's production") are left as words.
   var YIELD_WORDS = { food: "y-food", production: "y-prod", gold: "y-gold", culture: "y-culture",
                       science: "y-sci", renown: "y-renown" };
+  // How this language writes the yields after their numbers: "food" unless lang/*.md has ~yield.food.
+  var yieldKept = null;
+  function yieldWords() {
+    var text = (S && S.rules && S.rules.text) || {}, lang = langNow();
+    if (yieldKept && yieldKept.lang === lang) return yieldKept;
+    var kinds = {}, all = [];
+    ["food", "production", "gold", "culture", "science", "renown"].forEach(function (k) {
+      (text["~yield." + k] || k).split("|").forEach(function (w) { w = w.trim(); kinds[w.toLowerCase()] = YIELD_WORDS[k]; all.push(w); });
+    });
+    if (lang === "en") { kinds.prod = "y-prod"; }
+    all.sort(function (a, b) { return b.length - a.length; });
+    var any = all.join("|"), end = lang === "zh" ? "" : "(?![\\p{L}])";
+    return (yieldKept = { lang: lang, kind: function (w) { return kinds[w.toLowerCase()]; },
+      any: new RegExp("(" + any + ")", lang === "en" ? "" : "i"),
+      cost: new RegExp("^([\\d.,]+) ?(" + any + ")$"),
+      gain: new RegExp("\\+([\\d.]+) ?(" + any + (lang === "en" ? "|prod" : "") + ")" + end, "gu"),
+      amount: new RegExp("([+-]?(?:\\d*\u00bd|\\d+(?:[.,]\\d+)?))( ?(" + any + ")" + end + ")", "gu") });
+  }
+
   function yieldText(node, text) {
-    var re = /([+-]?(?:\d*\u00bd|\d+(?:\.\d+)?))( (food|production|gold|culture|science|renown)\b)/g, last = 0, m;
+    var re = yieldWords().amount, last = 0, m;
+    re.lastIndex = 0;
     text = String(text || "");
     while ((m = re.exec(text))) {
       if (m.index > last) node.appendChild(document.createTextNode(text.slice(last, m.index)));
-      var amt = el("span", "bonus-amt inline-amt " + YIELD_WORDS[m[3]]);
+      var amt = el("span", "bonus-amt inline-amt " + yieldWords().kind(m[3]));
       amt.appendChild(el("i", "ydot"));
       amt.appendChild(el("b", null, m[1]));
       node.appendChild(amt);
@@ -7176,7 +7579,7 @@
   }
 
   function firstSentence(text) {
-    var m = String(text || "").match(/^.*?[.!?](\s|$)/);
+    var m = String(text || "").match(/^.*?(?:[.!?](\s|$)|[\u3002\uff01\uff1f])/);
     return (m ? m[0] : String(text || "")).trim();
   }
 
@@ -7226,7 +7629,7 @@
     if (city && !name) name = city.c.name;
     var head = el("div", "tile-head"), words = el("div", "tile-words"), pic = id && modelPic(id);
     if (pic) { var p = el("span", "tile-pic"); p.appendChild(pic); head.appendChild(p); }
-    words.appendChild(el("h3", null, name || land.split(", ")[0] + (t.resource ? ", " + t.resource : "")));
+    words.appendChild(el("h3", null, name || land.split(", ")[0] + (t.resource ? ", " + (langNow() === "en" ? t.resource : X(cap(t.resource))) : "")));
     var imp = !name && t.improvement && !t.chopped ? (S.rules.improvements || {})[t.improvement] : null;
     if (imp) bits.push(((t.upgraded && (S.rules.improvementUpgrades || {})[t.improvement]) || imp).name);
     if (name) bits.push(land); else if (land.indexOf(", ") > 0) bits.push(land.split(", ")[1]);
@@ -7271,12 +7674,12 @@
       box.appendChild(el("div", "muted", T(repairsCost() ? "tile.fortified_047" : "tile.fortified")));
     var tspec = S.rules.terrain[t.terrain] || {};
     if (tspec.move >= 99) {
-      box.appendChild(el("div", "muted", "Units can't enter this."));
+      box.appendChild(el("div", "muted", X("Units can't enter this.")));
     } else if (tspec.move > 1 && t.terrain === "mountain") {
       box.appendChild(el("div", "muted", T("tile.see_further")));
     }
     if (tspec.settle === false) {
-      box.appendChild(el("div", "muted", "You cannot build a city here."));
+      box.appendChild(el("div", "muted", X("You cannot build a city here.")));
     }
   }
 
@@ -7402,10 +7805,25 @@
   // The game's own words, dotted underneath: a click says what one means (word.* in
   // text.md). The first time each comes up on a card, and never inside **bold**.
   var WORDS = { production: "prod", food: "food", citizen: "", science: "sci", gold: "gold", upkeep: "land",
-                culture: "culture", renown: "renown", eureka: "", wonder: "", yield: "", frontier: "land", work: "culture", envoy: "culture", day: "" };
+                culture: "culture", renown: "renown", eureka: "", wonder: "", yield: "", frontier: "land", work: "culture", envoy: "culture", day: "", trial: "sci", foxglove: "sci" };
   // As they're written on screen. Works and Envoys only with their capital: a citizen "works" a tile too.
   var SAID = { insight: "eureka", "usual day": "day" }, NAMED = { work: 1, envoy: 1 };
   var WORD_RE = new RegExp("\\b(" + Object.keys(WORDS).filter(function (w) { return w !== "day" && w !== "eureka"; }).concat(Object.keys(SAID)).join("|") + ")s?\\b", "i"), wordOpen = null;
+  // The same words as another language writes them: ~say.<word> in lang/*.md, "form|form".
+  var sayKept = null;
+  function sayWords() {
+    var text = (S && S.rules && S.rules.text) || {}, lang = langNow();
+    if (sayKept && sayKept.lang === lang) return sayKept;
+    if (lang === "en") return (sayKept = { lang: lang, re: WORD_RE, word: function (w) { w = w.toLowerCase(); return SAID[w] || w; } });
+    var of = {}, all = [];
+    Object.keys(WORDS).forEach(function (w) {
+      (text["~say." + w] || "").split("|").forEach(function (f) { f = f.trim(); if (f) { of[f.toLowerCase()] = w; all.push(f); } });
+    });
+    all.sort(function (a, b) { return b.length - a.length; });
+    var any = all.join("|") || "(?!)";
+    return (sayKept = { lang: lang, word: function (w) { return of[w.toLowerCase()]; },
+      re: new RegExp(lang === "zh" ? "(" + any + ")" : "(?<![\\p{L}])(" + any + ")(?![\\p{L}])", "iu") });
+  }
 
   // few: only until a word has been on screen on three game days (the Advisor's cards).
   // seen: words already marked elsewhere in the same list.
@@ -7415,10 +7833,9 @@
     while ((n = walk.nextNode())) if (!n.parentNode.closest("b,button,h2,h3,h4,.term")) texts.push(n);
     texts.forEach(function (t) {
       var from = 0, m;
-      while ((m = WORD_RE.exec(t.data.slice(from)))) {
-        var w = m[1].toLowerCase(), at = from + m.index;
-        w = SAID[w] || w;
-        if (done[w] || (NAMED[w] && !/^[A-Z]/.test(m[0])) || (few && !stillNew(w))) { from = at + m[0].length; continue; }
+      while ((m = sayWords().re.exec(t.data.slice(from)))) {
+        var w = sayWords().word(m[1]), at = from + m.index;
+        if (done[w] || (NAMED[w] && langNow() !== "zh" && !/^[A-Z]/.test(m[0])) || (few && !stillNew(w))) { from = at + m[0].length; continue; }
         done[w] = 1;
         var rest = t.splitText(at), span = el("span", "term", m[0]);
         t = rest.splitText(m[0].length);
@@ -7519,7 +7936,7 @@
       var list = el("dl"), where = (kind === "building" || kind === "wonder") && placementText(it.placement || spec.placement_desc);
       infoRow(list, "cost", it.built ? null : it.culture != null ? price("y-culture", it.culture) : it.cost > 0 ? price(paidInScience(kind, id) ? "y-sci" : "y-prod", it.cost) : null);
       infoRow(list, "where", where ? where.replace(/\.$/, "") : "");
-      infoRow(list, "helps", (spec.victories || []).map(function (v) { return STRATEGY_LABEL[v]; }).filter(Boolean).join(", "));
+      infoRow(list, "helps", (spec.victories || []).map(function (v) { return STRATEGY_LABEL[v]; }).filter(Boolean).join(comma()));
       if (list.firstChild) box.appendChild(list);
     };
   }
@@ -7533,7 +7950,7 @@
         return d;
       }
       infoRow(list, "unlocks", names(un.filter(function (u) { return u.id; }), function (u) { return nameTerm(u.name, "item", itemInfo(u.kind, u.id)); }));
-      infoRow(list, "gives", un.filter(function (u) { return !u.id; }).map(function (u) { return u.name; }).join(". "));
+      infoRow(list, "gives", un.filter(function (u) { return !u.id; }).map(function (u) { return u.name; }).join(stop() + " "));
       infoRow(list, "leads", names(Object.keys(S.rules.techs).filter(function (k) { return S.rules.techs[k].reqs.indexOf(id) !== -1; }),
                                    function (k) { return nameTerm(S.rules.techs[k].name, "tech", techInfo(k)); }));
       if (st !== "done") {
@@ -7631,7 +8048,8 @@
     if (where === "science2") return Object.assign({ k: where, el: function () {
         return $("techTree").classList.contains("visible") && document.querySelector('#treeCanvas [data-id="precision_oncology"]'); },
       open: function () { openTree("precision_oncology"); clearPulse(); } }, next);
-    if (where === "science3") return tab(where, "research", ".research-tree-open", Object.assign({ enter: shut }, next));
+    if (where === "science3") return Object.assign({ k: where, el: function () { return $("techTree").classList.contains("visible") && $("trialStrip"); },
+      open: function () { openTree(); clearPulse(); } }, next);
     if (where === "renown1") return item(where, "building:monument", Object.assign({ enter: shut }, next));
     if (where === "renown2") return item(where, "building:royal_gallery", Object.assign({ vars: { city: city.name } }, next));
     if (where === "renown3") return item(where, "unit:warrior", next);
@@ -7874,7 +8292,32 @@
     done2: function (box) {
       box.appendChild(el("h2", null, T("lesson.plan_done.title")));
       box.appendChild(el("p", "lead", T("lesson.plan_done.body")));
-      cardFoot(box, [[T("lesson.keep"), function () { closeCard(); lessonDo("stop"); }], realGame()]);
+      cardFoot(box, [realGame(), [T("lesson.play_on"), function () { closeCard(); lessonDo("stop"); }]]);
+    },
+    // A practice day's cards are done, or they pay less still.
+    dayfull: function (box) {
+      var D = S.practiceDay || {}, quarter = D.level === 2;
+      function told() { closeCard(); lessonDo("told"); }
+      box.appendChild(el("h2", null, T(quarter ? "practice.quarter" : "practice.full")));
+      box.appendChild(el("p", "lead", T(quarter ? "practice.quarter_body" : "practice.full_body", { done: num(D.done), usual: num(D.usual) })));
+      var up = S.land && S.land.upkeep, short = up ? Math.ceil(up.fee) - Math.floor(up.gold) : 0;
+      var rows = waitingList().filter(function (x) { return x.kind || x.unit === "settler" || x.unit === "builder"; }).slice(0, 4);
+      if (short > 0) rows.unshift({ kind: "gold", name: T("practice.short", { gold: num(short) }), why: T("practice.short_why") });
+      if (rows.length) {
+        var g = el("div", "day-todo");
+        g.appendChild(el("h4", null, T("practice.before")));
+        rows.forEach(function (x) {
+          var b = el(x.go ? "button" : "div", "day-row" + (x.kind ? " y-" + x.kind : "")), words = el("span");
+          b.appendChild(nextSign(x));
+          words.appendChild(el("b", null, x.name));
+          if (x.why) words.appendChild(el("small", null, x.why));
+          b.appendChild(words);
+          if (x.go) b.onclick = function () { told(); x.go(); };
+          g.appendChild(b);
+        });
+        box.appendChild(g);
+      }
+      cardFoot(box, [[T("practice.go_on"), told], [T("lesson.next_day"), function () { told(); lessonDo("day"); }]]);
     },
     skip: function (box) {
       box.appendChild(el("h2", null, T("lesson.leave.title")));
@@ -7947,10 +8390,11 @@
         return g;
       }
       box.appendChild(el("h2", null, T(A.mode ? "advice.title" : "advice.ask")));
-      var about = el("p", "ask-about", T("advice.mode." + pick + "_body")), aims = null;
+      var about = el("p", "ask-about", about1(pick)), aims = null;
+      function about1(m) { return T("advice.mode." + m + (m === "full" && S.practice ? "_practice" : "_body")); }
       box.appendChild(choose(["full", "warn", "off"].map(function (m) { return { id: m, name: T("advice.mode." + m) }; }), pick, function (m) {
         pick = m;
-        about.textContent = T("advice.mode." + m + "_body");
+        about.textContent = about1(m);
         if (aims) aims.classList.toggle("idle", m !== "full");
       }));
       box.appendChild(about);
@@ -7965,6 +8409,22 @@
         if (aim && aim !== A.aim) send({ action: "advisor", what: "aim", aim: aim });
         send({ action: "advisor", what: "mode", mode: pick });
       }]]);
+    },
+    language: function (box) {
+      var L = S.rules.language || {}, list = el("div", "lang-list");
+      box.appendChild(el("h2", null, T("language.title")));
+      list.setAttribute("role", "radiogroup");
+      [["auto", T("language.auto")]].concat(Object.keys(L.all || {}).map(function (k) { return [k, L.all[k]]; })).forEach(function (r) {
+        var b = button("lang-b" + (r[0] === L.chosen ? " on" : ""), null, function () {
+          if (r[0] !== L.chosen) send({ action: "language", code: r[0] });
+        });
+        b.appendChild(el("span", null, r[1]));
+        if (r[0] !== "auto") b.lang = r[0];
+        b.setAttribute("role", "radio"); b.setAttribute("aria-checked", r[0] === L.chosen);
+        list.appendChild(b);
+      });
+      box.appendChild(list);
+      cardFoot(box, [[T("lesson.done"), closeCard]]);
     },
     // A bug report or an idea. What's typed is kept until it's sent.
     feedback: function (box) {
@@ -8025,7 +8485,7 @@
       function show(n) {
         helpPage = n;
         nav.querySelectorAll("button").forEach(function (b, i) { b.classList.toggle("on", i === n - 1); });
-        body.innerHTML = "<h2></h2>" + markup("help." + n + ".body");
+        body.innerHTML = "<h2></h2>" + markup("help." + n + (S.scienceTrial && S.scienceTrial.unlocks && text["help." + n + ".body_068"] != null ? ".body_068" : ".body"));
         body.firstChild.textContent = T("help." + n + ".title");
         if (n === 1) body.querySelectorAll("li").forEach(function (li, i) { li.className = "res"; li.insertBefore(dot(["prod", "food", "sci", "gold", "culture"][i]), li.firstChild); });
         explain(body);
@@ -8038,7 +8498,7 @@
       foot.appendChild(button("plain", T("help.lesson"), function () { startLesson(1, true); }));
       foot.appendChild(button("plain", T("help.plan"), function () { startLesson(2); }));
       var x = button("help-x", "\u00d7", closeCard);
-      x.setAttribute("aria-label", "Close");
+      x.setAttribute("aria-label", X("Close"));
       page.appendChild(body); page.appendChild(foot);
       box.appendChild(nav); box.appendChild(page); box.appendChild(x);
       show(helpPage);
@@ -8071,6 +8531,8 @@
     } else if (/^(done|choose|plan|skip)/.test(cardOpenNow || "") && !(L && cardOpenNow === "skip")) closeCard();
     if (!L && !cardOpenNow && S.status === "active" && S.tutorialSeen && S.advisor && !S.advisor.mode && !asked &&
         !document.querySelector(".overlay.visible")) { asked = true; showCard("ask"); }
+    if (S.practiceDay && S.practiceDay.tell && !cardOpenNow && !((S.empire || {}).popups || []).length &&
+        !document.querySelector(".overlay.visible")) showCard("dayfull");
     renderAdvisor();
     placeCoach();
   }
@@ -8107,12 +8569,24 @@
           day = button("plain", T("lesson.next_day"), function () { day.disabled = true; lessonDo("day"); });
       cards.setAttribute("data-tip", T("lesson.answer_tip"));
       day.setAttribute("data-tip", T("lesson.day_tip"));
-      bar.appendChild(cards); bar.appendChild(day);
+      var D = S.practiceDay;
+      if (D) {
+        var line = el("div", "practice-day");
+        line.appendChild(el("b", null, T("practice.day", { day: D.day })));
+        line.appendChild(el("span", null, T("practice.cards" + (D.level || ""), { done: num(D.done), usual: num(D.usual) })));
+        bar.appendChild(line);
+        if (D.level) { cards.className = "plain"; day.className = "go"; }      // a full day: on to the next
+      }
+      if (A && A.goal && !D.level && (A.moves || []).length) cards.className = "plain";      // the Advisor's move comes first
+      var acts2 = el("div", "practice-acts");
+      acts2.appendChild(cards); acts2.appendChild(day);
+      bar.appendChild(acts2);
       box.appendChild(bar);
       box.hidden = false;
     }
     if (!A || !A.mode || A.mode === "off") { dropMarks(); return; }
-    var main = (A.warn || [])[0] || (A.moves || [])[0] || null, list1 = !(A.warn || []).length && A.day1;
+    var main = (A.warn || [])[0] || (A.moves || [])[0] || null, list1 = !(A.warn || []).length && A.day1, G = A.goal;
+    if (!main && !list1 && G) main = nextCards();       // the walkthrough always has a next thing
     if (!main && !list1) { dropMarks(); return; }       // nothing worth saying: no card
     if (marks && !(A.hints || []).concat(main || []).some(function (m) { return moveKey(m) === marks.key; })) dropMarks();
     box.hidden = false;
@@ -8138,6 +8612,7 @@
     box.appendChild(card);
     if (advFold) { head.onclick = function (e) { if (!e.target.closest("button")) fold.click(); }; return; }
 
+    if (G) card.appendChild(goalBox(G));
     if (list1) {
       var top = el("div", "adv-day");
       top.appendChild(el("h3", null, title));
@@ -8160,13 +8635,37 @@
       var chips = aimChips(null, function (a) { send({ action: "advisor", what: "aim", aim: a }); });
       chips.firstChild.remove();                        // the title has asked already
       card.appendChild(chips);
-    } else acts.appendChild(button("go", T("advice.show"), function () { showMove(main); }));
+    } else if (main.wait) return;
+    else acts.appendChild(button("go", T("advice.show"), function () { showMove(main); }));
     acts.appendChild(button("plain", T(main.warn ? "advice.ignore" : "advice.later"), function () {
       dropMarks();
       send({ action: "advisor", what: main.warn ? "ignore" : "later", key: main.key });
     }));
     if (main.key) card.appendChild(acts);
     else if (main.kind !== "aim") { acts.lastChild.remove(); card.appendChild(acts); }
+  }
+
+  // The goal a practice game is on, how far along it is, and the one just reached.
+  function goalBox(G) {
+    var box = el("div", "adv-goal"), top = el("div", "adv-goal-top"), bar = el("u");
+    if (G.done) box.appendChild(el("div", "adv-goal-done", T("goal.done", { goal: T("goal." + G.done, { need: num(G.doneNeed) }) })));
+    top.appendChild(el("span", null, T("goal.step", { at: G.at, total: G.total })));
+    if (G.need > 1) top.appendChild(el("span", null, G.id === "trial" ? G.have + "%" : T("goal.count", { have: num(G.have), need: num(G.need) })));
+    box.appendChild(top);
+    box.appendChild(el("h3", null, T("goal." + G.id, { need: num(G.need) })));
+    box.appendChild(explain(el("p", null, T("goal." + (G.why || G.id) + "_why")), true));
+    if (G.need > 1) {
+      bar.appendChild(el("s")).style.width = Math.min(100, 100 * G.have / G.need) + "%";
+      box.appendChild(bar);
+    }
+    if (G.spy) box.appendChild(el("div", "adv-goal-extra", T("goal.spy")));
+    return box;
+  }
+  // Everything is busy: the next cards, or the next day, are the next move.
+  function nextCards() {
+    var full = (S.practiceDay || {}).level;
+    return { wait: true, kind: "wait", icon: full ? "gold" : "prod", title: T(full ? "goal.next_day" : "goal.cards"),
+             why: T(full ? "goal.next_day_why" : "goal.cards_why") + (allDone().why && !full ? " " + allDone().why.replace(/\.?$/, ".") : "") };
   }
 
   function showMove(m) {
@@ -8191,6 +8690,8 @@
       if (line && line.offsetWidth) { line.scrollIntoView({ block: "center" }); pulse(line, ts); }
       else openTree(w.tech);
     }
+    else if (w.prize) { prizeOpen = true; renderPrize(); }
+    else if (w.trial) { openTree(); pulse($("trialStrip").querySelector(".open") || $("trialStrip"), "#trialStrip .open"); }
     else if (w.race) guideTab("rivals");
     else if (w.spies) openEspionage();
     if (w.land && !landMode) setLandMode(true);
@@ -8230,6 +8731,8 @@
   function bindGuides() {
     $("helpBtn").onclick = function () { showCard("help"); };
     $("feedbackBtn").onclick = $("feedbackBtn2").onclick = openFeedback;
+    $("thumbBtn").onclick = $("resThumbBtn").onclick = function () { send({ action: "thumbs_up" }); };
+    $("langBtn").onclick = $("langBtn2").onclick = function () { closeWord(); showCard("language"); };
     $("adviceBtn").onclick = function () { closeWord(); showCard("ask"); };
     $("tutorialBtn2").onclick = function () { showCard("help"); };
     $("tutorial").onmousedown = function (e) { if (e.target === $("tutorial") && cardOpenNow === "help") closeCard(); };
@@ -8238,8 +8741,8 @@
     $("treeClose").onclick = closeTree;
     document.querySelectorAll(".tree-key .k").forEach(function (k) {
       var i = k.querySelector(".strategy-dot"), v = i && i.className.replace(/strategy-dot|\s/g, "");
-      if (!v) { k.innerHTML = ""; k.appendChild(bulb(true)); k.appendChild(document.createTextNode("Insight found")); k.appendChild(el("span", "long", "(cheaper)")); return; }
-      k.classList.add("pickable"); k.appendChild(el("span", "long", "path"));
+      if (!v) { k.innerHTML = ""; k.appendChild(bulb(true)); k.appendChild(document.createTextNode(X("Insight found"))); k.appendChild(el("span", "long", X("(cheaper)"))); return; }
+      k.classList.add("pickable"); k.appendChild(el("span", "long way", "path"));
       k.onclick = function () { var c = $("treeCanvas"), on = c.getAttribute("data-show") !== v; if (on) c.setAttribute("data-show", v); else c.removeAttribute("data-show"); document.querySelectorAll(".tree-key .k").forEach(function (o) { o.classList.toggle("on", on && o === k); }); };
     });
     window.addEventListener("resize", function () { if ($("techTree").className.indexOf("visible") !== -1) renderTechTree(); });
@@ -8265,13 +8768,21 @@
     $("techTree").onclick = function (e) { if (e.target === $("techTree")) closeTree(); };
     $("espionage").onclick = function (e) { if (e.target === $("espionage")) closeEspionage(); };
     $("espClose").onclick = closeEspionage;
+    // Noted before anything acts on it: is there something here for Escape to shut?
+    // If not, it leaves full screen or closes the window (_on_escape in __init__.py).
+    window.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      var lesson = S && S.lesson && S.status === "active", typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "");
+      RE.escUsed = !!(wordOpen || march || !$("news").hidden || typing || (!lesson &&
+        (document.querySelector(".overlay.visible") || pickSite || workCity || (panelOpen && S && S.status === "active"))));
+    }, true);
     document.addEventListener("keydown", function (e) {
       if (S && S.lesson && S.status === "active") return;      // a lesson is steered by its cards
       if (e.key === "Escape") {
         // Escape shuts whatever is on top; the side panel when nothing else is open.
         var over = document.querySelector(".overlay.visible") || pickSite || workCity;
         if (!over && panelOpen && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) setPanel(false);
-        if (cardOpenNow === "help" || cardOpenNow === "feedback") closeCard();
+        if (cardOpenNow === "help" || cardOpenNow === "feedback" || cardOpenNow === "language") closeCard();
         closeTree(); closeEspionage(); closeConfirm(); if (workCity) setWorkCity(null);
         if (pickSite) stopPlacing();
       }
@@ -8311,8 +8822,99 @@
   function segText(id) { return $(id).getAttribute("data-value"); }
 
   function computerLabel(level) {
-    var names = { easy: "Easy", normal: "Normal", hard: "Hard" };
+    var names = said({ easy: "Easy", normal: "Normal", hard: "Hard" });
     return T("lobby.computer_tag", { level: names[level] || level });
+  }
+
+  // -- what's new ------------------------------------------------------------------
+  // A full page once after an update (S.news, from updates.py), over whatever is
+  // open; again from the menu or the start page, with every earlier update behind it.
+  var newsNow = null, newsOld = false, newsDone = false;
+
+  function newsPart(r) {
+    var cols = el("div", "nw-cols"), n = 0;
+    ["new", "balance", "better"].forEach(function (part) {
+      if (!(r[part] || []).length) return;
+      var box = el("section", "hm-panel");
+      box.appendChild(el("h3", null, T("updates." + part)));
+      r[part].forEach(function (x) {
+        var row = el("div", part === "balance" ? "nw-row" : "nw-note");
+        if (part === "balance") {
+          row.appendChild(document.createTextNode(x[0]));
+          var v = el("span");
+          if (x[1]) { v.appendChild(document.createTextNode(x[1])); v.appendChild(el("i", null, "\u2192")); }
+          v.appendChild(el("b", null, x[2]));
+          row.appendChild(v);
+        } else {
+          row.appendChild(el("b", null, x[0]));
+          if (x[1]) row.appendChild(el("p", null, x[1]));
+        }
+        box.appendChild(row);
+      });
+      cols.appendChild(box);
+      n++;
+    });
+    cols.setAttribute("data-n", n);
+    return cols;
+  }
+
+  function newsList() { return (S.rules && S.rules.updates) || []; }
+
+  function renderNews() {
+    var body = $("newsBody"), all = newsList().filter(function (r) { return r.version !== newsNow.version; });
+    body.innerHTML = "";
+    if (newsOld) all.forEach(function (r) {
+      body.appendChild(el("h3", "nw-ver", T("updates.version", { version: r.version })));
+      body.appendChild(newsPart(r));
+    });
+    else body.appendChild(newsPart(newsNow));
+    $("news").classList.toggle("old", newsOld);
+    $("newsTitle").textContent = T(newsOld ? "updates.earlier" : "updates.title");
+    $("newsVer").textContent = newsOld ? "" : T("updates.version", { version: newsNow.version });
+    $("newsOld").textContent = T(newsOld ? "updates.back" : "updates.earlier");
+    $("newsOld").style.visibility = all.length ? "" : "hidden";
+    body.scrollTop = 0;
+    fitNews();
+  }
+
+  // Too much for the window: a smaller title first, and then the notes scroll.
+  function fitNews() {
+    var page = $("news").querySelector(".nw"), body = $("newsBody");
+    if ($("news").hidden) return;
+    page.classList.remove("tight");
+    if (newsOld || body.scrollHeight > body.clientHeight + 1) page.classList.add("tight");
+  }
+
+  function openNews(r) {
+    newsNow = r || newsList()[0];
+    if (!newsNow) return;
+    newsOld = false;
+    $("moreMenu").hidden = true;
+    $("news").hidden = false;
+    renderNews();
+    $("newsOk").focus({ preventScroll: true });
+  }
+
+  function closeNews() {
+    $("news").hidden = true;
+    if (S.news && !newsDone) { newsDone = true; send({ action: "news_seen" }); }
+  }
+
+  function bindNews() {
+    $("newsBtn").onclick = $("newsBtn2").onclick = function () { openNews(); };
+    $("newsOk").onclick = closeNews;
+    $("newsOld").onclick = function () { newsOld = !newsOld; renderNews(); };
+    window.addEventListener("resize", fitNews);
+    // Its own keys come first, and none reach the map or the cards underneath.
+    window.addEventListener("keydown", function (e) {
+      if ($("news").hidden) return;
+      e.stopPropagation();
+      if (e.key === "Escape") { if (newsOld) { newsOld = false; renderNews(); } else closeNews(); }
+      else if (e.key === "Tab") {
+        e.preventDefault();
+        (document.activeElement === $("newsOk") && $("newsOld").style.visibility === "" ? $("newsOld") : $("newsOk")).focus();
+      }
+    }, true);
   }
 
   // -- the start page ------------------------------------------------------------
@@ -8321,7 +8923,7 @@
   var lobbyAt = "hmHome", friends = 0, bots = 2, naming = false, lobbyBusy = false, addAt = -1;
 
   function myName() {
-    return ($("playerName").value || "").trim() || (S && S.name) || "Player";
+    return ($("playerName").value || "").trim() || (S && S.name) || X("Player");
   }
 
   function openLobby(id) {
@@ -8438,13 +9040,14 @@
       var kind = /^(science|renown|frontier)$/.test(g.reason) ? T("home." + g.reason) : "";
       row.appendChild(el("span", null, !g.won ? T("home.placed", { place: ordinal(g.rank), players: g.players }) :
                                        kind ? T("home.won_by", { victory: kind }) : T("home.won")));
-      var day = new Date(g.at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-      row.appendChild(el("span", null, g.country ? T("home.where", { country: g.country, day: day }) : day));
+      var day = new Date(g.at * 1000).toLocaleDateString({ en: "en-US", es: "es", zh: "zh-CN", de: "de" }[langNow()], { month: "short", day: "numeric" });
+      row.appendChild(el("span", null, g.country ? T("home.where", { country: X(g.country), day: day }) : day));
       box.appendChild(row);
     });
   }
 
   function bindHome() {
+    bindNews();
     document.querySelectorAll(".hm-back-btn").forEach(function (b) { b.onclick = function () { openLobby("hmHome"); }; });
     $("playPc").onclick = function () { friends = 0; bots = 2; syncNewGame(); openLobby("hmNew"); };
     $("playPpl").onclick = function () { friends = 1; bots = 0; syncNewGame(); openLobby("hmNew"); };
@@ -8875,6 +9478,8 @@
   }
 
   function ordinal(n) {
+    var lang = langNow();
+    if (lang !== "en") return n + (lang === "de" ? "." : lang === "es" ? ".\u00ba" : "");
     var s = ["th", "st", "nd", "rd"], v = n % 100;
     return n + (s[(v - 20) % 10] || s[v] || s[0]);
   }
@@ -8896,7 +9501,7 @@
     } else {
       title.textContent = T("results.over");
     }
-    $("resKicker").textContent = R.sandbox ? T("results.sandbox") : T("results.game", { code: R.code || "" });
+    $("resKicker").textContent = S.practice ? T("practice.bar_title") : R.sandbox ? T("results.sandbox") : T("results.game", { code: R.code || "" });
     var days = T("results.days", { days: R.daysPlayed, s: R.daysPlayed === 1 ? "" : "s" });
     var who = winner.you ? T("results.you_were") : T("results.player_was", { player: winner.name });
     var sub, close = closestVictory(winner);
@@ -8908,7 +9513,7 @@
     } else {
       sub = T(R.reason === "idle" ? "results.won_idle" : "results.won_time", rv);
     }
-    $("resSub").textContent = sub;
+    $("resSub").textContent = S.practice && winner && winner.you ? T("practice.won") : sub;
 
     var list = $("resStandings");
     list.innerHTML = "";
@@ -8916,10 +9521,10 @@
       var li = el("li", (r.you ? "you " : "") + (r.rank === 1 ? "first" : ""));
       li.appendChild(el("span", "place", ordinal(r.rank)));
       var box = el("div", "who");
-      var nm = el("b", null, r.name + (r.you ? " (you)" : ""));
+      var nm = el("b", null, r.name + (r.you ? " " + X("(you)") : ""));
       nm.style.color = colorForUid(r.uid) || "";
-      if (r.country) nm.appendChild(el("span", "country-tag", r.country));
-      if (r.simulated) nm.appendChild(el("span", "rival-flag", "simulated"));
+      if (r.country) nm.appendChild(el("span", "country-tag", X(r.country)));
+      if (r.simulated) nm.appendChild(el("span", "rival-flag", X("simulated")));
       if (r.computer) nm.appendChild(el("span", "rival-flag computer", computerLabel(r.computer)));
       if (r.debug) nm.appendChild(el("span", "rival-flag", "used debug tools"));
       box.appendChild(nm);
@@ -8931,7 +9536,7 @@
       li.appendChild(box);
       var best = closestVictory(r);
       var pts = el("span", "pts", best ? pctOf(best.value) + "%" : "");
-      pts.appendChild(el("small", null, best ? VICTORY_NAMES[best.kind].replace(" Victory", "") : ""));
+      pts.appendChild(el("small", null, best ? STRATEGY_LABEL[best.kind] : ""));
       pts.setAttribute("data-tip", T("results.closest_tip"));
       li.appendChild(pts);
       list.appendChild(li);
@@ -8940,10 +9545,10 @@
     var stats = $("resStats");
     stats.innerHTML = "";
     var m = R.me || {};
-    [["Reviews counted", m.reviews], ["Cities", m.cities], ["Total size", m.pop],
-     ["Techs", m.techs], ["Buildings", m.buildings], ["Insights", m.eurekas],
-     ["Culture", m.culture], ["Land tiles", m.land], ["Wonders", (m.wonders || []).length],
-     ["Natural wonders", m.naturalWonders], ["Villages", m.villages]
+    [[X("Reviews counted"), m.reviews], [X("Cities"), m.cities], [X("Total size"), m.pop],
+     [X("Techs"), m.techs], [X("Buildings"), m.buildings], [X("Insights"), m.eurekas],
+     [X("Culture"), m.culture], [X("Land tiles"), m.land], [X("Wonders"), (m.wonders || []).length],
+     [X("Natural wonders"), m.naturalWonders], [X("Villages"), m.villages]
     ].forEach(function (p) {
       var box = el("div", "res-stat");
       box.appendChild(el("b", null, String(p[1] == null ? 0 : p[1])));
@@ -8951,8 +9556,10 @@
       stats.appendChild(box);
     });
     if (m.wonders && m.wonders.length) {
-      stats.appendChild(el("div", "res-wonders", "Wonders built: " + m.wonders.join(", ")));
+      stats.appendChild(el("div", "res-wonders", X("Wonders built: {names}", { names: m.wonders.join(comma()) })));
     }
+
+    $("resThumb").hidden = !!(S.practice || S.rules.thumbed);
 
     var dbgBack = $("resDebugActive");
     if (S.debug && !dbgBack) {
@@ -9075,9 +9682,10 @@
       }
       S = payload;
       if (!S.rules) return;
-      if (newText) applyStaticText();
+      if (newText) { applyStaticText(); if (cardOpenNow === "language") showCard("language"); }
       closeConfirmIfStale();
       if (S.status !== "finished") viewFinalMap = false;
+      if (S.news && !newsDone && !S.lesson && $("news").hidden) openNews(S.news);
       if (S.status !== "active") quietGuides();
       if (S.status !== "none" && lobbyAt !== "hmHome") openLobby("hmHome");
       if (S.status === "none") { showScreen("lobby"); renderLobby(); welcome(); return; }
@@ -9112,11 +9720,17 @@
   var popupShown = null;
 
   function renderPopup() {
+    renderPrize();
     var box = $("discovery");
     var list = (S.empire && S.status === "active" && S.empire.popups) || [];
     var p = list[0];
     if (!p || document.querySelector(".overlay.visible:not(#discovery)")) {
       if (!p) { box.className = "overlay"; popupShown = null; }
+      return;
+    }
+    if (p.kind === "trial_phase" && p.phase === 1 && S.scienceTrial && S.scienceTrial.unlocks) {
+      box.className = "overlay";
+      if (trialChoice()) { prizeOpen = true; renderPrize(); } else closePopup();
       return;
     }
     var id = JSON.stringify(p);
@@ -9127,6 +9741,10 @@
     var icon = $("discoveryIcon");
     if (p.kind === "village") {
       icon.innerHTML = '<svg width="54" height="54" viewBox="0 0 18 18">' + villageSvg() + '</svg>';
+    } else if (p.kind === "trial_phase" && S.scienceTrial && S.scienceTrial.unlocks) {
+      icon.innerHTML = "";
+      var tp = modelPic("trial_" + p.pick + "2");
+      if (tp) { tp.className = "wide"; icon.appendChild(tp); }
     } else if (p.kind === "trial_phase") {
       icon.innerHTML = "";
       var tv = document.createElement("canvas"), tdpr = window.devicePixelRatio || 1;
@@ -9184,7 +9802,14 @@
                                      p.kind === "pillage" ? "popup.ok_pillage" :
                                      p.kind === "trial_phase" ? "popup.ok_trial" :
                                      p.kind === "spy" ? "popup.ok_spy" : "popup.ok");
-    if (p.kind === "trial_phase") {
+    if (p.kind === "trial_phase" && S.scienceTrial && S.scienceTrial.unlocks) {
+      $("discoveryKicker").textContent = S.scienceTrial.name;
+      $("discoveryTitle").textContent = T("trial.phase_complete", { phase: NUMERALS[p.phase] || p.phase });
+      $("discoveryAbout").textContent = T("trial.popup_2_" + p.pick);
+      $("discoveryBonus").textContent = "";
+      $("discoveryNote").textContent = T("trial.popup_next");
+      $("discoveryExtra").innerHTML = "";
+    } else if (p.kind === "trial_phase") {
       $("discoveryKicker").textContent = T("trial.popup_title");
       $("discoveryTitle").textContent = T("trial.popup_name", { phase: ["", "I", "II", "III"][p.phase] || p.phase });
       $("discoveryAbout").textContent = T("trial.popup_about");
@@ -9200,7 +9825,7 @@
       var lost = $("discoveryExtra");
       lost.innerHTML = "";
       if (p.damaged && p.damaged.length) {
-        lost.appendChild(el("li", null, T("volcano.popup_damaged", { buildings: p.damaged.join(", ") })));
+        lost.appendChild(el("li", null, T("volcano.popup_damaged", { buildings: p.damaged.join(comma()) })));
       }
       if (p.wonder) lost.appendChild(el("li", null, T("pillage.popup_wonder", { wonder: p.wonder })));
     } else if (p.kind === "flood") {
@@ -9220,7 +9845,7 @@
       var dmg = $("discoveryExtra");
       dmg.innerHTML = "";
       if (p.damaged && p.damaged.length) {
-        dmg.appendChild(el("li", null, T("volcano.popup_damaged", { buildings: p.damaged.join(", ") })));
+        dmg.appendChild(el("li", null, T("volcano.popup_damaged", { buildings: p.damaged.join(comma()) })));
       }
       if (p.ash) dmg.appendChild(el("li", null, T("volcano.popup_ash", { tiles: p.ash })));
     } else if (p.kind === "spy") {

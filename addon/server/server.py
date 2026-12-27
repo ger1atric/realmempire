@@ -44,7 +44,7 @@ DB_PATH = os.environ.get("REALM_EMPIRES_DB", "empires.db")
 ADMIN_TOKEN = os.environ.get("REALM_EMPIRES_ADMIN", "change-me")
 
 MIN_CLIENT_VERSION = "0.1.0"
-LATEST_CLIENT_VERSION = "0.67.0"
+LATEST_CLIENT_VERSION = "0.68.0"
 MIN_GAME_DAYS = 7    # 5-day games were dropped: their victories couldn't be balanced
 SCALED_MAPS_VERSION = "0.4.0"   # first client that reads map_w / map_h
 VICTORIES_VERSION = "0.6.0"     # first client that knows Renown, Frontier and taking tiles
@@ -421,6 +421,30 @@ def double_science_game(game):
     """0.66+ games: everything that earns or costs science is doubled
     (state.science_unit), so natural wonders pay whole points."""
     return version_tuple(game["made_with"]) >= (0, 66, 0)
+
+
+# When the 0.68 server went live.
+TRIAL_UNLOCKS_FROM = 1798389721
+TRIAL_UNLOCKS_EARLY = frozenset()     # games already running that were switched over to try it
+
+
+def trial_unlocks_game(game):
+    """0.68+ games: the Trial opens early, its phases unlock things, and the map
+    has Foxglove. Older games keep the Trial (and the map) they started with."""
+    return ("code" in game.keys() and game["code"] in TRIAL_UNLOCKS_EARLY) or (
+        version_tuple(game["made_with"]) >= (0, 68, 0) and (game["created_at"] or 0) >= TRIAL_UNLOCKS_FROM)
+
+
+FOXGLOVE_FEW = frozenset()            # ...and whose Foxglove was thinned out after it began
+
+
+def foxglove_few_game(game):
+    return "code" in game.keys() and game["code"] in FOXGLOVE_FEW
+
+
+def foxglove_spread_game(game):
+    """0.68+ games: Foxglove falls anywhere. The game switched over early keeps two by every start."""
+    return trial_unlocks_game(game) and not ("code" in game.keys() and game["code"] in TRIAL_UNLOCKS_EARLY)
 
 
 def wonder_ground_game(game):
@@ -1184,6 +1208,10 @@ def create():
                    cheap_works=(version_tuple(data.get("version")) >= (0, 63, 0)
                                 and time.time() >= CHEAP_WORKS_FROM),
                    double_science=version_tuple(data.get("version")) >= (0, 66, 0),
+                   trial_unlocks=(version_tuple(data.get("version")) >= (0, 68, 0)
+                                  and time.time() >= TRIAL_UNLOCKS_FROM),
+                   foxglove_spread=(version_tuple(data.get("version")) >= (0, 68, 0)
+                                    and time.time() >= TRIAL_UNLOCKS_FROM),
                    spy_missions=version_tuple(data.get("version")) >= (0, 45, 0),   # spy_missions_game
                    public=bool(data.get("public")),
                    host=data["uid"], players=_roster(conn, code))
@@ -1238,6 +1266,8 @@ def _lobby_response(conn, game, uid, slot):
                 science_rework=science_rework_game(game),
                 cheap_works=cheap_works_game(game),
                 double_science=double_science_game(game),
+                trial_unlocks=trial_unlocks_game(game), foxglove_spread=foxglove_spread_game(game),
+                foxglove_few=foxglove_few_game(game),
                 level_pace=level_pace_of(game),
                 spy_missions=spy_missions_game(game),
                 espionage=espionage_game(game),
@@ -1659,6 +1689,8 @@ def sync():
         science_rework=science_rework_game(game),
         cheap_works=cheap_works_game(game),
         double_science=double_science_game(game),
+        trial_unlocks=trial_unlocks_game(game), foxglove_spread=foxglove_spread_game(game),
+        foxglove_few=foxglove_few_game(game),
         level_pace=level_pace_of(game),
         spy_missions=spy_missions_game(game),
         pillage_results=pillage_results,
@@ -2266,7 +2298,8 @@ def _base_world(game):
     nature = wonder_land_game(game)
     lands = new_lands_game(game)
     ground = wonder_ground_game(game)
-    k = (game["seed"], game["map_w"], game["map_h"], game["max_players"], expanded, varied, rarity, volcanoes, borders, more, stock, nature, lands, ground)
+    glove = True if foxglove_spread_game(game) else "few" if foxglove_few_game(game) else "near" if trial_unlocks_game(game) else False
+    k = (game["seed"], game["map_w"], game["map_h"], game["max_players"], expanded, varied, rarity, volcanoes, borders, more, stock, nature, lands, ground, glove)
     if k not in _base_worlds:
         if len(_base_worlds) > 32:
             _base_worlds.clear()
@@ -2274,7 +2307,8 @@ def _base_world(game):
                                           players=game["max_players"], expanded_biomes=expanded,
                                           varied_terrain=varied, resource_rarity=rarity,
                                           volcanoes=volcanoes, border_rivers=borders, more_wonders=more,
-                                          more_resources=stock, wonder_land=nature, new_lands=lands, wonder_ground=ground)
+                                          more_resources=stock, wonder_land=nature, new_lands=lands, wonder_ground=ground,
+                                          foxglove=glove)
     return _base_worlds[k]
 
 
@@ -2376,6 +2410,7 @@ def _seat_bot(conn, game, level, baseline):
     e["science_rework"] = science_rework_game(game)
     e["cheap_works"] = cheap_works_game(game)
     e["double_science"] = double_science_game(game)
+    e["trial_unlocks"] = trial_unlocks_game(game)
     e["wonder_land"] = wonder_land_game(game)
     e["new_lands"] = new_lands_game(game)
     e["level_pace"] = level_pace_of(game)
@@ -2533,6 +2568,7 @@ def _step_bot(conn, game, uid, people_day):
     e["science_rework"] = science_rework_game(game)
     e["cheap_works"] = cheap_works_game(game)
     e["double_science"] = double_science_game(game)
+    e["trial_unlocks"] = trial_unlocks_game(game)
     e["wonder_land"] = wonder_land_game(game)
     e["new_lands"] = new_lands_game(game)
     e["level_pace"] = level_pace_of(game)

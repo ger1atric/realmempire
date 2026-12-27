@@ -33,7 +33,7 @@ _GAME_FLAGS = ("target_days", "wonder_sites", "unique_wonders", "spatial_buildin
                "province_frontier", "paired_provinces", "province_objectives",
                "territory_frontier", "survey_branch", "survey_before_carto",
                "tangible_eurekas", "challenging_eurekas", "random_eurekas",
-               "full_eureka_pools", "tiered_eurekas", "gold_land", "tile_production", "improvement_upgrades", "city_projects", "volcanoes", "prod_par", "no_peak_sites", "dear_techs", "trial_phases", "pillage", "works", "capital_boost", "wheel_steps", "rules_052", "half_past_day", "paced_lengths", "science_rework", "cheap_works", "double_science", "wonder_land", "new_lands", "spy_missions", "espionage", "eureka_seed", "frontier_target",
+               "full_eureka_pools", "tiered_eurekas", "gold_land", "tile_production", "improvement_upgrades", "city_projects", "volcanoes", "prod_par", "no_peak_sites", "dear_techs", "trial_phases", "pillage", "works", "capital_boost", "wheel_steps", "rules_052", "half_past_day", "paced_lengths", "science_rework", "cheap_works", "double_science", "trial_unlocks", "wonder_land", "new_lands", "spy_missions", "espionage", "eureka_seed", "frontier_target",
                "science_trial")
 
 
@@ -109,7 +109,7 @@ def sandbox_new(data, env, args):
     baseline = _num(args, "baseline", env["baseline"](), rules.BASELINE_FLOOR, 5000, int)
     seed = _num(args, "seed", random.randint(1, 2 ** 31 - 1), 1, 2 ** 31 - 1, int)
 
-    keep = {k: data.get(k) for k in ("uid", "name", "tutorial_seen", "advisor_mode")}
+    keep = {k: data.get(k) for k in ("uid", "name", "tutorial_seen", "news_seen", "advisor_mode")}
     data.clear()
     data.update(env["blank_save"]())
     data.update({k: v for k, v in keep.items() if v is not None})
@@ -117,6 +117,7 @@ def sandbox_new(data, env, args):
     map_w, map_h = mapgen.size_for_players(players, lands)
     data.update({
         "new_lands": lands, "wonder_ground": lands,
+        "foxglove_spread": lands,         # the practice game has two by the start
         "sandbox": True, "code": SANDBOX_CODE, "seed": seed, "slot": 0, "wonder_sites": True,
         "science_victory": True, "unique_wonders": True,
         "spatial_buildings": True, "expanded_biomes": True, "varied_terrain": True,
@@ -134,7 +135,7 @@ def sandbox_new(data, env, args):
         # Volcanoes, except in the practice game (it has enough to learn).
         "volcanoes": 0 if args.get("no_volcanoes") else rules.VOLCANO_LEVEL_ASH,
         "prod_par": True, "no_peak_sites": True, "dear_techs": True, "trial_phases": True,
-        "pillage": True, "works": True, "capital_boost": True, "wheel_steps": True, "rules_052": True, "half_past_day": True, "paced_lengths": True, "science_rework": True, "cheap_works": True, "double_science": True, "spy_missions": True,
+        "pillage": True, "works": True, "capital_boost": True, "wheel_steps": True, "rules_052": True, "half_past_day": True, "paced_lengths": True, "science_rework": True, "cheap_works": True, "double_science": True, "trial_unlocks": True, "spy_missions": True,
         "status": "active", "name": name, "target_days": days,
         "max_players": players, "map_w": map_w, "map_h": map_h,
     })
@@ -142,7 +143,7 @@ def sandbox_new(data, env, args):
     env["begin_empire"](data, baseline, name)
     world = _world(data, env)
     # The same targets a real game of this size gets (they used to be easier here).
-    targets = rules.game_targets(state.total_land(world), players, days, lands=lands)
+    targets = rules.game_targets(state.total_land(world), players, days, lands=lands, trial=lands)
     data["win_culture"], data["win_tiles"] = targets["renown"], targets["frontier"]
     data["empire"]["frontier_target"] = data["win_tiles"]
 
@@ -312,6 +313,9 @@ def _record_ai_land(data, e, world):
             times[k] = day
 
 
+PRACTICE_WAIT = 0.7         # how near a win the practice game's computer player gets
+
+
 def step_ai_rivals(data, env, extra_days=0):
     """Bring every sandbox opponent level with you. Safe to call often.
 
@@ -327,6 +331,9 @@ def step_ai_rivals(data, env, extra_days=0):
     me = data.get("empire")
     if not bots or not me or data.get("status") != "active":
         return []
+    if data.get("practice") and any(v >= PRACTICE_WAIT for r in env["standings"](data) if not r.get("you")
+                                    for v in (r.get("victories") or {}).values()):
+        return []                       # close behind you, but it never ends your lesson
     world = env["get_world"](data)
     paces = data.setdefault("sandbox_paces", {})
     base = float(max(me.get("baseline", 1), 1))
@@ -415,6 +422,50 @@ def book_pillage(data, uid, req):
     n = data["pillage_seq"] = int(data.get("pillage_seq") or 0) + 1
     pills.append({"id": "s%d" % n, "key": req["key"], "by": uid, "to": req["to"]})
     return True
+
+
+def spy_results(data, world):
+    """What the Spies that have arrived do in a sandbox, by the server's rules
+    (server._take_mission): the rival feels it at once, and the answer comes back
+    in the server's shape."""
+    out, bots, me = [], data.get("sandbox_bots") or {}, data["empire"]
+    works = state.works_game(me)
+    for uid in sorted(data.get("pending_spies") or {}):
+        e, m = bots.get(uid), (data.get("pending_spy_missions") or {}).get(uid) or {}
+        row = next((p for p in data.get("rivals") or [] if p["uid"] == uid), {})
+        target = next((t for t in state.spy_targets(row, works)
+                       if t["mission"] == m.get("mission") and t["site"] == m.get("site")), None)
+        if not e or not target:
+            out.append({"to": uid, "ok": False, "reason": "no_target"})
+            continue
+        n = data["spy_seq"] = int(data.get("spy_seq") or 0) + 1
+        op, res, city = {"id": "s%d" % n, "from": data["uid"]}, {"to": uid, "ok": True}, target["city"]
+        if (target["bureau"] and "pentagon" not in (me.get("wonders") or [])
+                and random.random() < rules.SPY_BUREAU_CATCH):
+            out.append({"to": uid, "ok": False, "reason": "caught", "city": city})
+            continue
+        if m["mission"] == "revolt":
+            tiles = state.revolt_tiles([k for k, t in world["tiles"].items() if t.get("owner") == uid], row, city)
+            op.update(kind="revolt", tech="%s|%s" % (city or "", ";".join(tiles)))
+            broken = state.revolt_damage_sites(row, city, {p["key"] for p in data.get("pillages") or []})
+            for k in broken:
+                book_pillage(data, data["uid"], {"key": k, "to": uid})
+            res.update(kind="revolt", city=city, tiles=len(tiles), buildings=len(broken))
+        elif m["mission"] == "work":
+            work = state.work_to_steal(state.public_works(e), row.get("cities"), target["kind"], city)
+            if not work:
+                out.append({"to": uid, "ok": False, "reason": "empty", "city": city, "kind": target["kind"]})
+                continue
+            op.update(kind="work", tech=work["id"])
+            res.update(kind="work", work=work)
+        else:
+            techs = list(e["techs"]["researched"])
+            op["kind"] = "trial" if rules.SCIENCE_FINAL_TECH in techs else "surcharge"
+            res.update(kind=op["kind"], their_techs=techs)
+        state.apply_spy_ops(e, [op], world)
+        _record_ai_land(data, e, world)
+        out.append(res)
+    return out
 
 
 def _prune_pillages(data):
@@ -795,7 +846,7 @@ def end_day(data, env, args):
     msgs = state.rollover(empire, world, land_target=data.get("win_tiles"),
                           keep_tiles=data.get("pending_tiles") or {})
     env["record_released"](data)
-    env["log"](data, f"Day {empire['day']} has started" + ("." if data.get("practice") else " (debug)."))
+    env["log"](data, env["texts"].t("game.day_started", day=empire["day"]) + ("" if data.get("practice") else " (debug)"))
     for m in msgs:
         env["log"](data, m)
     if data.get("sandbox") and args.get("rivals", True) and data.get("status") == "active":

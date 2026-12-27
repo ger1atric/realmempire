@@ -20,7 +20,7 @@ try:
 except ImportError:      # pragma: no cover - Anki ships requests
     requests = None
 
-VERSION = "0.67.0"
+VERSION = "0.68.0"
 DEFAULT_SERVER = "https://136-67-196-233.sslip.io"
 TIMEOUT = 12
 

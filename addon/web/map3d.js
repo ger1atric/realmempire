@@ -208,7 +208,15 @@ precision mediump float;void main(){}`;
 /* the finished picture onto the canvas */
 var TV=`#version 300 es
 void main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.);}`,TF=`#version 300 es
-precision highp float;uniform sampler2D uPic;out vec4 o;void main(){o=vec4(texelFetch(uPic,ivec2(gl_FragCoord.xy),0).rgb,1.);}`;
+precision highp float;uniform sampler2D uPic;uniform vec2 uTo;out vec4 o;void main(){o=vec4(texture(uPic,gl_FragCoord.xy/uTo).rgb,1.);}`;
+/* the same corner is stored once: the graphics card then works it out once */
+var pH=new Int32Array(1<<17),pV=new Uint32Array(1<<17);
+function pack(m){var n=m.n,u=new Uint32Array(m.buf,0,n*5),size=1<<17,i,j,k,h,e,c=0;while(size<n*2)size*=2;if(pH.length<size)pH=new Int32Array(size);else pH.fill(0);size=pH.length;if(pV.length<n*5)pV=new Uint32Array(n*5);var ix=new Uint32Array(n),M=size-1;
+ for(i=0,j=0;i<n;i++,j+=5){var a=u[j],b=u[j+1],d=u[j+2],f=u[j+3],g=u[j+4];h=Math.imul(a,0x9E3779B1)^Math.imul(b,0x85EBCA6B)^Math.imul(d,0xC2B2AE35)^Math.imul(f,0x27D4EB2F)^Math.imul(g,0x165667B1);h^=h>>>15;h=Math.imul(h,0x2C1B3C6D);h^=h>>>13;h&=M;
+  while(e=pH[h]){k=(e-1)*5;if(pV[k]===a&&pV[k+1]===b&&pV[k+2]===d&&pV[k+3]===f&&pV[k+4]===g)break;h=h+1&M}
+  if(e)ix[i]=e-1;else{k=c*5;pV[k]=a;pV[k+1]=b;pV[k+2]=d;pV[k+3]=f;pV[k+4]=g;ix[i]=c++;pH[h]=c}}
+ return{n:c,v:new Uint8Array(pV.buffer,0,c*20),i:ix}}
+M3.pack=pack;
 M3.create=function(canvas){
  var gl=canvas.getContext("webgl2",{antialias:false,alpha:false,depth:false,powerPreference:"high-performance"});if(!gl)return null;
  function prog(v,f){var p=gl.createProgram();[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].forEach(function(x){var s=gl.createShader(x[0]);gl.shaderSource(s,x[1]);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s)||"shader");gl.attachShader(p,s)});gl.linkProgram(p);
@@ -225,11 +233,13 @@ M3.create=function(canvas){
   gl.bindTexture(gl.TEXTURE_2D,ntex);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RG8,n,n);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,n,n,gl.RG,gl.UNSIGNED_BYTE,d);[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]].forEach(function(x){gl.texParameteri(gl.TEXTURE_2D,x[0],x[1])})})();
  /* the picture is drawn here with smooth edges, then put on the canvas. Not the canvas's own
     antialiasing: Anki 26.08's web engine then colours every pixel many times over, 10x slower */
- var pic=null;
- function room(){var w=canvas.width,h=canvas.height;if(pic&&pic.w===w&&pic.h===h)return;if(pic){gl.deleteFramebuffer(pic.f);gl.deleteFramebuffer(pic.g);gl.deleteRenderbuffer(pic.c);gl.deleteRenderbuffer(pic.d);gl.deleteTexture(pic.t)}
-  var n=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));pic={w:w,h:h,f:gl.createFramebuffer(),g:gl.createFramebuffer(),c:gl.createRenderbuffer(),d:gl.createRenderbuffer(),t:gl.createTexture()};
-  gl.bindRenderbuffer(gl.RENDERBUFFER,pic.c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.RGBA8,w,h);gl.bindRenderbuffer(gl.RENDERBUFFER,pic.d);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH_COMPONENT24,w,h);
+ var pic=null,pics=[null,null],straight=null;/* 1: a smaller one, for moving on a computer that can't keep up. straight: it can go onto the canvas without a copy between */
+ function room(k){var i=k<1?1:0,w=Math.round(canvas.width*k),h=Math.round(canvas.height*k);pic=pics[i];if(pic&&pic.w===w&&pic.h===h)return;if(pic){gl.deleteFramebuffer(pic.f);gl.deleteFramebuffer(pic.g);gl.deleteRenderbuffer(pic.c);gl.deleteRenderbuffer(pic.d);gl.deleteTexture(pic.t)}
+  var n=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));pic=pics[i]={w:w,h:h,f:gl.createFramebuffer(),g:gl.createFramebuffer(),c:gl.createRenderbuffer(),d:gl.createRenderbuffer(),t:gl.createTexture()};
+  gl.bindRenderbuffer(gl.RENDERBUFFER,pic.c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,i||straight===false?gl.RGBA8:gl.RGB8,w,h);gl.bindRenderbuffer(gl.RENDERBUFFER,pic.d);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH_COMPONENT24,w,h);
   gl.bindFramebuffer(gl.FRAMEBUFFER,pic.f);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,pic.c);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,pic.d);
+  if(!i&&straight===null){/* tried once: some computers' canvases are of another kind */gl.getError();gl.bindFramebuffer(gl.READ_FRAMEBUFFER,pic.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);straight=gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE&&gl.getError()===0;if(!straight){pic.w=0;return room(k)}}
+  if(!i&&straight)return;
   gl.bindTexture(gl.TEXTURE_2D,pic.t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(function(x){gl.texParameteri(gl.TEXTURE_2D,x[0],x[1])});
   gl.bindFramebuffer(gl.FRAMEBUFFER,pic.g);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pic.t,0)}
  /* the cloud pattern: CLOUD map units across, mirrored beyond */
@@ -245,11 +255,12 @@ M3.create=function(canvas){
  var R={gl:gl,sun:norm([-.62,.86,.42]),drawn:0,
   info:function(){var e=gl.getExtension("WEBGL_debug_renderer_info");return String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))},
   /* put a mesh in a layer under this id, replacing what was there; an empty mesh clears it. ball: [x,y,z,r] */
-  set:function(layer,id,m,ball){var L=layers[layer],old=L[id];if(/^(land|things|units)/.test(layer))shade0=null;
-   if(!m||!m.n){if(old){gl.deleteBuffer(old.b);gl.deleteVertexArray(old.va);delete L[id]}return}
+  set:function(layer,id,m,ball){var L=layers[layer],old=L[id];if(/^(land|things|units)/.test(layer)&&(!shadeM||!ball||seen(shadeM,ball)))shade0=null;/* out of the shadow picture's reach: it stays good */
+   if(!m||!m.n){if(old){gl.deleteBuffer(old.b);gl.deleteBuffer(old.x);gl.deleteVertexArray(old.va);delete L[id]}return}
    if(!old){old=L[id]={va:gl.createVertexArray(),b:gl.createBuffer()};gl.bindVertexArray(old.va);gl.bindBuffer(gl.ARRAY_BUFFER,old.b);
     gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.BYTE,false,20,12);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,20,16);gl.bindVertexArray(null)}
-   old.v=/^(land|things)/.test(layer)?m.volcanoLast():0;gl.bindBuffer(gl.ARRAY_BUFFER,old.b);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(m.buf,0,m.n*20),gl.STATIC_DRAW);old.n=m.n;old.ball=ball},
+   var x=m.x;if(x)old.v=m.v;else{old.v=/^(land|things)/.test(layer)?m.volcanoLast():0;x=pack(m)}gl.bindVertexArray(old.va);gl.bindBuffer(gl.ARRAY_BUFFER,old.b);gl.bufferData(gl.ARRAY_BUFFER,x.v,gl.STATIC_DRAW);if(!old.x)old.x=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,old.x);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,x.i,gl.STATIC_DRAW);gl.bindVertexArray(null);old.n=m.n;old.ball=ball},
+  sees:function(b){return seen(this.vp||this.matrices(),b)},
   level:{},/* block id -> 1 when its far mesh is the one to draw */
   clear:function(){for(var l in layers)for(var id in layers[l])this.set(l,id,null)},
   cam:{x:0,z:0,dist:17,pitch:.66,yaw:0,fov:.52},
@@ -263,15 +274,16 @@ M3.create=function(canvas){
   /* the point under a screen point (0..1) on the plane y=0 */
   ground:function(u,v){var d=this.ray(u,v);if(d[1]>-.02)return null;var k=-this.eye[1]/d[1];return[this.eye[0]+d[0]*k,this.eye[2]+d[2]*k]},
   /* bare: the land alone, without units or borders (the home card's picture) */
+  soft:1,/* less than 1: that much of the canvas's size, stretched */
   draw:function(bare){if(bare||this.wasBare)shade0=null;this.wasBare=bare;this.matrices();var c=this.cam,self=this,ext=c.dist*1.05,OT={land:1,things:1,small:1,water:1},s=this.sun;
    /* the shadows reach a little past the view, so they're only drawn again once the map has moved that far, zoomed or changed */
    var lv="",i;for(i in this.level)lv+=this.level[i];var st=ext*.12,E=ext*1.09,gx=Math.round(c.x/st),gz=Math.round((c.z-c.dist*.16)/st),key=[gx,gz,ext,lv].join(),lp=shadeM,again=key!==shade0;
    if(again){var ce=[gx*st,0,gz*st];lp=shadeM=mul(ortho(E,E*.95,1,60+E*2.4),look([ce[0]+s[0]*(30+E),s[1]*(30+E),ce[2]+s[2]*(30+E)],ce,[0,1,0]));shade0=key}
    if(!ctex)clouds();
    var part=0;/* 0 everything, 1 all but the volcanoes, 2 the volcanoes */
-   function one(q,m){var a=part===2?q.n-q.v:0,n=part===2?q.v:part?q.n-q.v:q.n;if(n&&seen(m,q.ball)){gl.bindVertexArray(q.va);gl.drawArrays(gl.TRIANGLES,a,n);self.drawn+=n/3}}
+   function one(q,m){var a=part===2?q.n-q.v:0,n=part===2?q.v:part?q.n-q.v:q.n;if(n&&seen(m,q.ball)){gl.bindVertexArray(q.va);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,a*4);self.drawn+=n/3}}
    function run(names,m){names.forEach(function(n){var L=layers[n],id;if(OT[n]){var F=layers[n+"F"],w=self.level,A=[];for(id in L)if(w[id]!==1)A.push(L[id]);for(id in F)if(w[id]===1)A.push(F[id]);/* nearest first: what they hide is never coloured in */A.forEach(function(q){q.away=Math.hypot(q.ball[0]-self.eye[0],q.ball[2]-self.eye[2])});A.sort(function(a,b){return a.away-b.away}).forEach(function(q){one(q,m)})}else for(id in L)one(L[id],m)})}
-   room();gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);if(again){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SZ,SZ);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(P.sh.p);gl.uniformMatrix4fv(P.sh.u.uLP,false,lp);
+   room(bare?1:this.soft);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);if(again){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SZ,SZ);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(P.sh.p);gl.uniformMatrix4fv(P.sh.u.uLP,false,lp);
    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);run(bare?["land","things"]:["land","things","units"],lp);gl.disable(gl.POLYGON_OFFSET_FILL)}this.drawn=0;
    var pw=pic.w,ph=pic.h;gl.bindFramebuffer(gl.FRAMEBUFFER,pic.f);gl.viewport(0,0,pw,ph);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ntex);gl.clearColor(.86,.90,.95,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -281,7 +293,7 @@ M3.create=function(canvas){
     gl.useProgram(P.vol.p);gl.uniform3fv(P.vol.u.uVol||P.vol.u["uVol[0]"],vol);part=2;pass(P.vol,["things","land"])}
    part=0;gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);pass(P.water,["water"]);
    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-2,-4);if(!bare)pass(P.bord,["borders"]);gl.disable(gl.POLYGON_OFFSET_FILL);pass(P.clo,["clouds"]);gl.depthMask(true);gl.bindVertexArray(null);
-   gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,pic.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,pic.g);gl.blitFramebuffer(0,0,pw,ph,0,0,pw,ph,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(P.put.p);gl.bindTexture(gl.TEXTURE_2D,pic.t);gl.uniform1i(P.put.u.uPic,0);gl.drawArrays(gl.TRIANGLES,0,3)}};
+   gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,pic.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,pic===pics[0]&&straight?null:pic.g);gl.blitFramebuffer(0,0,pw,ph,0,0,pw,ph,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(pic===pics[0]&&straight)return;gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(P.put.p);gl.uniform2f(P.put.u.uTo,canvas.width,canvas.height);gl.bindTexture(gl.TEXTURE_2D,pic.t);gl.uniform1i(P.put.u.uPic,0);gl.drawArrays(gl.TRIANGLES,0,3)}};
  return R};
 })();

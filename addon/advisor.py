@@ -32,6 +32,8 @@ _cache = {}
 
 def _the(name):
     """"a Library", "an Archive"."""
+    if texts.language() != "en":
+        return name
     return ("an " if name[:1].upper() in "AEIOU" else "a ") + name
 
 
@@ -44,13 +46,12 @@ def _why(key, short=""):
     """advice.why.<key> from text.md, else the thing's own short line."""
     if texts.data().get("advice.why." + key):
         return texts.t("advice.why." + key)
-    return (short.rstrip(".") + ".") if short else ""
+    return (short.rstrip(".\u3002") + ("\u3002" if texts.language() == "zh" else ".")) if short else ""
 
 
 def _the_wonder(name):
     """"the Colosseum", but "Big Ben" and "The Pentagon"."""
-    bare = name.startswith("The ") or name in ("Angkor Wat", "Big Ben", "Stanford University", "Kennedy Space Center")
-    return name if bare else "the " + name
+    return texts.the(name)
 
 
 def _tech_why(tid, empire):
@@ -75,7 +76,7 @@ def _known(empire, world, rivals):
         r["cities"] = [c for c in r.get("cities") or [] if mapgen.key(c["q"], c["r"]) in seen]
         r["units"] = []
         others.append(r)
-    return dict(world, tiles=tiles), others
+    return dict(world, tiles=tiles, foxglove=[k for k in world.get("foxglove") or () if k in seen]), others
 
 
 class _Plan:
@@ -86,8 +87,12 @@ class _Plan:
         self.world, self.others = _known(empire, world, rivals)
         self.e = copy.deepcopy(empire)
         self.e["popups"] = []
+        for c in self.e["cities"]:
+            c["prod_stored"] = 0.0      # saved production would finish an item as it's planned, leaving nothing to suggest
         self.e.pop("ai", None)
         self.bought = []
+        self.beside = None              # what that wonder has to stand next to
+        self.held = None                # a tile kept for the wonder a practice game is on
         self.view = ai.View(self.world, self.others, targets, fresh=fresh,
                             confirm=lambda k, info: self.bought.append((k, info["cost"])) or True)
         self.brain = ai.Brain(self.e, aim, block=False, level="easy")
@@ -139,7 +144,7 @@ def _unit_moves(plan, empire):
             name = (rules.IMPROVEMENTS.get(do) or {}).get("name")
             if name:
                 title = texts.t("advice.improve_here" if k == here else "advice.improve", item=_the(name))
-                why = texts.t("advice.improve_why")
+                why = _why("improve." + do) or texts.t("advice.improve_why")
             else:
                 title = texts.t("advice.builder_here" if k == here else "advice.builder_go")
                 why = _why("builder." + do) or texts.t("advice.improve_why")
@@ -196,6 +201,9 @@ def _build_moves(plan, empire, idle):
             continue
         kind, iid, site = item["kind"], item["id"], item.get("site") or item.get("tile")
         spec = _spec(kind, iid)
+        about = "%s.%s" % (kind, iid)
+        if iid == "settler" and texts.data().get("advice.why.unit.settler_%d" % len(empire["cities"])):
+            about += "_%d" % len(empire["cities"])
         name = spec.get("name") or iid
         cmd = {"action": "queue", "cityId": city["id"], "kind": kind, "id": iid}
         if site:
@@ -203,10 +211,30 @@ def _build_moves(plan, empire, idle):
         icon = {"settler": "land", "scout": "land"}.get(iid) or {"wonder": "renown"}.get(kind) or "prod"
         title = texts.t("advice.make" if kind == "project" else "advice.build",
                         item=name if kind == "project" else _the_wonder(name) if kind == "wonder" else _the(name), city=city["name"])
-        out.append(_move("build", icon, title, _why("%s.%s" % (kind, iid), spec.get("short") or ""), [cmd],
+        out.append(_move("build", icon, title, _why(about, spec.get("short") or ""), [cmd],
                          city=city["id"], item="%s:%s" % (kind, iid),
                          tiles=[site] if site else [], label=texts.t("advice.here", item=name) if site else ""))
     return out
+
+
+# What an idle city can always use, for when the planner has no idea for it.
+FALLBACK = {"science": ("library", "research_lab", "observatory", "hospital"),
+            "renown": ("monument", "royal_gallery", "amphitheater", "museum", "archive"),
+            "frontier": ("survey_office", "watchtower", "market", "bank")}
+FALLBACK_ANY = ("library", "granary", "workshop", "monument", "market", "hospital", "amphitheater", "watchtower")
+
+
+def _fill_idle(plan, idle, aim):
+    """Something for every idle city, so none is passed over without a word."""
+    projects = sorted(rules.PROJECTS, key=lambda p: p != {"renown": "festival", "frontier": "trade"}.get(aim, "scholarships"))
+    for city in plan.e["cities"]:
+        if city["id"] not in idle or city.get("queue"):
+            continue
+        for kind, iid in ([("building", b) for b in FALLBACK.get(aim, ()) + FALLBACK_ANY if b in rules.BUILDINGS]
+                          + [("project", p) for p in projects]
+                          + [("building", b) for b in rules.BUILDINGS] + [("unit", "builder"), ("unit", "scout")]):
+            if state.queue_item(plan.e, city, kind, iid, plan.world)[0]:
+                break
 
 
 def _first_use(plan, empire, first, goal):
@@ -217,8 +245,8 @@ def _first_use(plan, empire, first, goal):
         opens = next((i for i in wanted if _spec("building", i).get("tech") == t), None)
         if opens:
             item = _spec("building", opens)["name"]
-            return (texts.t("advice.unlocks", item="the " + item) if t == first else
-                    texts.t("advice.leads_to", tech=rules.TECHS[t]["name"], item="the " + item))
+            return (texts.t("advice.unlocks", item=texts.the(item)) if t == first else
+                    texts.t("advice.leads_to", tech=rules.TECHS[t]["name"], item=texts.the(item)))
     return ""
 
 
@@ -227,6 +255,8 @@ def _research_moves(plan, empire, aim, available):
     if empire.get("science_focus") == "trial" or not available:
         return []
     goal = planned.get("target") or planned.get("current")
+    if not tech.get("current") and not goal:
+        goal = min(available, key=lambda t: rules.TECHS[t].get("cost", 0))
     if not tech.get("current") and goal:
         first = planned.get("current") or goal
         name = rules.TECHS[first]["name"]
@@ -237,11 +267,71 @@ def _research_moves(plan, empire, aim, available):
                 why = texts.t("advice.on_the_way", goal=rules.TECHS[goal]["name"]) + " " + _tech_why(goal, empire)
         return [_move("research", "sci", texts.t("advice.research", tech=name), why.strip(),
                       [{"action": "research", "id": goal}], tech=first)]
-    if aim == "science" and not tech.get("target") and "literacy" in tech["researched"] \
+    if aim == "science" and not state.research_order(empire) and "literacy" in tech["researched"] \
             and rules.SCIENCE_FINAL_TECH not in tech["researched"] + [tech.get("current")]:
         final = rules.SCIENCE_FINAL_TECH
         return [_move("goal", "sci", texts.t("advice.goal", tech=rules.TECHS[final]["name"]),
-                      texts.t("advice.goal_why"), [{"action": "research", "id": final}], tech=final)]
+                      texts.t("advice.goal_why"), [{"action": "research", "id": final, "how": "add"}], tech=final)]
+    return []
+
+
+def _trial_moves(plan, empire, aim):
+    """0.68+ games: what Phase I should unlock, or research for the phase that's open."""
+    if not state.trial_unlocks(empire) or empire.get("mission_complete"):
+        return []
+    if state.trial_done(empire) >= 1 and not state.trial_pick(empire):
+        pick = aim if aim in rules.TRIAL_PICKS else "science"
+        return [_move("trial_pick", "sci", texts.t("advice.trial_pick"),
+                      texts.t("advice.trial_pick_why", item=texts.t("trial.%s_name" % pick)),
+                      [{"action": "trial_pick", "pick": pick}], prize=True)]
+    n = state.trial_done(empire) + 1
+    if (empire.get("science_focus") == "trial" or state.trial_entry(empire) is None
+            or empire["techs"].get("current") and state.phase_item(n) in state.research_order(empire)):
+        return []
+    return [_move("trial", "sci", texts.t("advice.trial", phase=state.PHASE_NUMERALS[n]), texts.t("advice.trial_why_%d" % n),
+                  [{"action": "science_focus", "on": True}], trial=True)]
+
+
+def _foxglove_moves(plan, empire):
+    """The next tile to buy for the Foxglove the trial waits for."""
+    before = len(plan.bought)
+    plan.brain._claim_foxglove(plan.view)
+    out = []
+    for k, _cost in plan.bought[before:]:
+        q, r = mapgen.unkey(k)
+        here = plan.world["tiles"][k].get("resource") == rules.TRIAL_RESOURCE
+        out.append(_move("site", "land", texts.t("advice.foxglove_here" if here else "advice.foxglove"),
+                         texts.t("advice.foxglove_why" if state.trial_done(empire) < 2 else "advice.foxglove_why_3"),
+                         [{"action": "claim_tile", "q": q, "r": r}], tiles=[k], label=texts.t("advice.land_label"), land=True))
+    del plan.bought[before:]
+    return out
+
+
+def _phase_moves(plan, empire, aim, idle, phase):
+    """What a goal about the trial still needs, first things first."""
+    if state.trial_done(empire) + 1 < phase:
+        phase = state.trial_done(empire) + 1
+    ready = _trial_moves(plan, empire, aim)
+    if ready or empire.get("science_focus") == "trial":
+        return ready
+    waits = {n["id"] for n in state.trial_need(empire) if not n["ok"]}
+    if "tech" in waits:
+        return _goal_research(empire, rules.TRIAL_OPEN_TECH if phase == 1 else rules.SCIENCE_FINAL_TECH)
+    if "renown" in waits and not state.temple_cities(empire):
+        _plan_item(plan, empire, idle, "building", "healing_temple")
+    if "frontier" in waits and not any(u["type"] == "settler" for u in empire.get("units") or []):
+        _plan_item(plan, empire, idle, "unit", "settler")
+    if "foxglove" in waits:
+        return _foxglove_moves(plan, empire)
+    if "science" in waits:
+        want = rules.TRIAL_NEEDS["science"] - len(state.apothecaries(empire))
+        spots = plan.brain._apothecary_spots(plan.world)
+        building = [u for u in empire.get("units") or [] if u["type"] == "builder"] or [
+            q for c in empire["cities"] for q in c.get("queue") or [] if q["id"] == "builder"]
+        if spots and not building:
+            _plan_item(plan, empire, idle, "unit", "builder")
+        if len(spots) < want:
+            return _foxglove_moves(plan, empire)
     return []
 
 
@@ -268,7 +358,7 @@ def _work_moves(plan, empire):
     return out
 
 
-def _land_moves(plan, empire, world, land_target, aim):
+def _land_moves(plan, empire, world, land_target, aim, most=TILES):
     """Land the planner would buy, less anything tonight's upkeep needs."""
     if not state.gold_land(empire):
         return []
@@ -277,11 +367,13 @@ def _land_moves(plan, empire, world, land_target, aim):
     held = state.land_count(empire["uid"], world) - state.structure_upkeep_discount(empire, world)
     keep, spent = [], 0.0
     for k, cost in plan.bought:
+        if k == plan.held:
+            continue
         spent += cost
         if gold - spent < state.upkeep_fee(max(0.0, held + len(keep) + 1), land_target, empire):
             break
         keep.append(k)
-    keep = keep[:TILES]
+    keep = keep[:most]
     if not keep:
         return []
     cmds = [{"action": "claim_tile", "q": q, "r": r} for q, r in map(mapgen.unkey, keep)]
@@ -344,8 +436,8 @@ def _signature(data, empire, world, mode, aim, rows):
     res = empire["resources"]
     return repr((id(data), empire.get("uid"), data.get("code"), data.get("seed"), mode, aim, empire.get("day"), empire.get("reviews_today"),
                  [int(res.get(k, 0)) for k in ("gold", "culture", "science")],
-                 empire["techs"].get("current"), empire["techs"].get("target"), len(empire["techs"]["researched"]),
-                 empire.get("science_focus"),
+                 empire["techs"].get("current"), empire["techs"].get("target"), empire["techs"].get("queue"), len(empire["techs"]["researched"]),
+                 empire.get("science_focus"), empire.get("trial_done"), empire.get("trial_pick"), empire.get("foxglove_tiles"),
                  [(c["id"], c["pop"], len(c.get("buildings") or []), [(q["kind"], q["id"]) for q in c.get("queue") or []])
                   for c in empire["cities"]],
                  [(u["id"], u["q"], u["r"], u.get("goal"), u.get("auto"), u.get("charges")) for u in empire.get("units") or []],
@@ -371,20 +463,42 @@ def advise(data, empire, world, rivals, fresh, rows, intel, land_target, targets
         try:
             plan = _Plan(empire, world, rivals, fresh, targets, aim or "science")
             idle = {c["id"] for c in state.idle_cities(empire)}
+            now = goal(data, empire, world, rows, targets) if data.get("practice") else {}
+            wonder = _wonder_moves(plan, empire, aim, idle) if now.get("id") == "wonder" else []
             units = _unit_moves(plan, empire)
             works = _work_moves(plan, empire) if aim == "renown" else []
             plan.brain.research()
             research = _research_moves(plan, empire, aim, state.available_techs(empire))
+            if state.trial_unlocks(empire):
+                trial = _trial_moves(plan, empire, aim)
+                if trial and (trial[0]["kind"] == "trial_pick" or plan.e.get("science_focus") == "trial"):
+                    research = trial
             plan.brain.refill(plan.view)
+            if data.get("practice"):
+                step = wonder + _goal_moves(plan, empire, now["id"], idle)
+                site = [m for m in step if m["kind"] == "site"]
+                research = [m for m in step if m not in site] or research
+                spy = _spy_moves(empire, rivals) if now["spy"] else []
+                if now["spy"] and rules.SPY_TECH in [empire["techs"].get("current")] + state.research_order(empire):
+                    research = []               # you've chosen it: the rest carries on after
+                _fill_idle(plan, idle, aim)
             build = _build_moves(plan, empire, idle)
-            land = _land_moves(plan, empire, world, land_target, aim)
+            land = _land_moves(plan, empire, world, land_target, aim, 12 if data.get("practice") else TILES)
         finally:
             random.setstate(dice)
         settle = [m for m in units if m["kind"] in ("found", "settle")]
         others = [m for m in units if m not in settle]
         ask = [_move("aim", "renown", texts.t("advice.pick_title"), texts.t("advice.pick_why"))] \
-            if not aim and (empire.get("day") or 1) >= AIM_DAY else []
-        moves = settle + ask + build + research + works + others + land
+            if not aim and ((empire.get("day") or 1) >= AIM_DAY or (data.get("practice") and len(empire["cities"]) > 1)) else []
+        if data.get("practice"):
+            land = site + land
+            for m in build + step:              # what the goal itself needs comes round sooner
+                kind, _, iid = (m["show"].get("item") or "").partition(":")
+                m["goal"] = m in step or kind == "wonder" or iid == GOAL_BUILDS.get(now["id"], now["id"] == "wonder" and plan.beside)
+        if aim == "frontier" and data.get("practice"):
+            land, research = [], land + research
+        moves = (settle + ask + build + research + works + others + land + spy if data.get("practice") else
+                 settle + ask + build + research + works + others + land)
     out = {"moves": moves, "warn": warn}
     _cache.update(sig=sig, out=out)
     return out
@@ -425,6 +539,290 @@ def pick(data, empire, moves):
     return [dict(m, key=_key(m))] if m else []
 
 
+# What a goal needs: something to build, or a technology.
+GOAL_BUILDS = {"library": "library", "libraries": "library", "monument": "monument",
+               "gallery": "royal_gallery", "survey": "survey_office", "market": "market"}
+
+# The wonders a practice game heads for, best first: ones the goals after it put to use.
+GOAL_WONDERS = {"science": ("great_library", "oracle_of_recall", "helix_institute"),
+                "renown": ("the_metronome", "hanging_gardens"),
+                "frontier": ("colossus", "hanging_gardens", "pyramid_of_retention")}
+# A goal that makes use of a wonder says so, once you have it.
+TRIAL_GOALS = {"phase1": 1, "phase2": 2, "trial": 3}
+GOAL_USES = {"libraries": "great_library", "oncology": "oracle_of_recall", "gallery": "the_metronome", "half": "colossus"}
+
+LAND_BUILDS = (("building", "market"), ("building", "bank"), ("building", "mint"), ("project", "trade"))
+
+
+def _goal_research(empire, tech, what=""):
+    """Research toward this technology, unless it's done or already on its way."""
+    techs = empire["techs"]
+    if not tech or tech in techs["researched"]:
+        return []
+    ahead = [t for t in [techs.get("current")] + state.research_order(empire) if t]
+    path = state.tech_path(empire, tech)
+    if tech in ahead or techs.get("current") in path:
+        return []
+    first, name = path[0], rules.TECHS[tech]["name"]
+    why = texts.t("advice.unlocks", item=what) if what else _tech_why(tech, empire)
+    if first != tech:
+        why = texts.t("advice.starts_with", tech=rules.TECHS[first]["name"]) + " " + why
+    return [_move("research", "sci", texts.t("advice.research_goal", tech=name), why,
+                  [{"action": "research", "id": tech}], tech=tech)]
+
+
+def _free(empire):
+    """Cities with room for something new: nothing to build, or only turning production into something."""
+    return [c["id"] for c in sorted(empire["cities"], key=lambda c: bool(c.get("queue")))
+            if not c.get("queue") or state.is_conversion(c["queue"][0]["kind"], c["queue"][0]["id"])]
+
+
+def _plan_item(plan, empire, idle, kind, iid, site_for=None):
+    """Put this in the plan for a city that's free. True if one took it."""
+    for cid in _free(empire):
+        city = next((c for c in plan.e["cities"] if c["id"] == cid), None)
+        if not city or (kind == "building" and iid in (city.get("buildings") or [])):
+            continue
+        was, city["queue"] = city.get("queue") or [], []
+        if state.queue_item(plan.e, city, kind, iid, plan.world, site_for and site_for(city))[0]:
+            idle.add(cid)
+            return True
+        city["queue"] = was
+    return False
+
+
+def _aim_wonders(empire, aim):
+    return [w for w in empire.get("wonders") or [] if aim in (rules.WONDERS.get(w) or {}).get("victories", ())]
+
+
+def _open_wonders(empire, aim):
+    """Wonders that suit this way to win and are still there to build, best first."""
+    taken = set(empire.get("wonders") or []) | set(empire.get("rival_wonders") or [])
+    first = GOAL_WONDERS.get(aim, ())
+    rest = [w for w, s in rules.WONDERS.items() if aim in s["victories"] and w not in first]
+    return [w for w in first + tuple(rest) if w not in taken and state.wonder_in_game(empire, w)]
+
+
+def _wonder_moves(plan, empire, aim, idle):
+    """The next step to a wonder that suits your way to win: its technology, what
+    it stands beside, a tile for it, or the wonder itself."""
+    queued = [q for c in empire["cities"] for q in c.get("queue") or []]
+    if any(q["kind"] == "wonder" for q in queued):
+        return []
+    owned, techs = set(state.all_buildings(empire)), empire["techs"]["researched"]
+    lo, hi = state.wonder_site_range(plan.e)
+    for wid in _open_wonders(empire, aim):
+        spec = rules.WONDERS[wid]
+        name = _the_wonder(spec["name"])
+        beside = (spec.get("placement") or {}).get("adjacent_building") or ()
+        if beside and not owned & set(beside):
+            if any(q["id"] in beside for q in queued):
+                return []
+            need = plan.beside = beside[0]
+            tech = state.item_tech(empire, "building", need)
+            if tech and tech not in techs:
+                return _goal_research(empire, tech, _the(_spec("building", need)["name"]))
+            if _plan_item(plan, empire, idle, "building", need):
+                return []
+            if any(state.building_site_options(plan.e, plan.world, c, need) for c in plan.e["cities"]):
+                return []                                       # as soon as a city is free
+            continue
+        sites = [c for c in plan.e["cities"] if state.wonder_site_options(plan.e, plan.world, c, wid)]
+        tile = None
+        if not sites:
+            tile = min(((info["cost"], k) for k, info in state.claimable_tiles(
+                plan.e, plan.world, plan.others, plan.view.fresh).items()
+                if not info["take"] and not plan.world["tiles"][k].get("natural_wonder")
+                and not plan.world["tiles"][k].get("improvement")
+                and any(lo <= mapgen.distance(mapgen.unkey(k), (c["q"], c["r"])) <= hi for c in plan.e["cities"])
+                and state.wonder_placement_matches(wid, plan.world["tiles"][k], plan.world, plan.e)), default=None)
+            if tile is None:
+                continue
+        tech = state.item_tech(empire, "wonder", wid)
+        known = not tech or tech in techs
+        if sites:
+            # Until a city is free for it, nothing else goes on its tile.
+            if not known or not _plan_item(plan, empire, idle, "wonder", wid,
+                                           lambda c: plan.brain._wonder_site(c, wid, plan.world)):
+                plan.held = plan.brain._wonder_site(sites[0], wid, plan.world)
+                plan.world["tiles"][plan.held]["owner"] = None
+            return [] if known else _goal_research(empire, tech, name)
+        if not known:
+            return _goal_research(empire, tech, name)
+        cost, k = tile
+        if empire["resources"].get("gold", 0.0) < cost:
+            return []
+        q, r = mapgen.unkey(k)
+        return [_move("site", "land", texts.t("advice.site", item=name),
+                      texts.t("advice.site_why", building=_the(rules.BUILDINGS[beside[0]]["name"])) if beside else "",
+                      [{"action": "claim_tile", "q": q, "r": r}], tiles=[k], label=texts.t("advice.land_label"), land=True)]
+    return []
+
+
+def _goal_moves(plan, empire, gid, idle):
+    """What the goal still needs: the research that opens it, as a move, or its
+    building put in the plan for a city with nothing to do."""
+    if gid in TRIAL_GOALS and state.trial_unlocks(empire):
+        return _phase_moves(plan, empire, plan.brain.strategy, idle, TRIAL_GOALS[gid])
+    if gid in ("half", "frontier"):             # land is won with gold
+        for city in plan.e["cities"]:
+            if city["id"] in idle:
+                was, city["queue"] = city.get("queue") or [], []
+                if not any(state.queue_item(plan.e, city, k, i, plan.world)[0] for k, i in LAND_BUILDS):
+                    city["queue"] = was
+    iid = GOAL_BUILDS.get(gid)
+    tech = "trade" if gid in ("half", "frontier") else ("rhetoric" if gid == "envoy" else rules.SCIENCE_FINAL_TECH if gid == "oncology" else
+            state.item_tech(empire, "building", iid) if iid else None)
+    if tech and tech not in empire["techs"]["researched"]:
+        return _goal_research(empire, tech, _the(_spec("building", iid)["name"]) if iid else "")
+    kind = "building"
+    if gid == "city3" and not any(u["type"] == "settler" for u in empire.get("units") or []):
+        kind, iid = "unit", "settler"
+    if iid and not any(q["id"] == iid for c in empire["cities"] for q in c.get("queue") or []):
+        for city in plan.e["cities"]:
+            if city["id"] in idle and iid not in (city.get("buildings") or []):
+                was, city["queue"] = city.get("queue") or [], []
+                if state.queue_item(plan.e, city, kind, iid, plan.world)[0]:
+                    break
+                city["queue"] = was
+    return []
+
+
+def _spy_moves(empire, rivals):
+    """The next step to a Spy mission: the technology, the Spy, their city, the mission."""
+    spies = [u for u in empire.get("units") or [] if u.get("type") == "spy"]
+    if any(u.get("mission") for u in spies):
+        return []
+    if spies:
+        u = spies[0]
+        for r in rivals:
+            to = next((t for t in state.spy_targets(r, state.works_game(empire), empire.get("explored") or ())
+                       if t["mission"] == "science"), None)
+            if to:
+                return [_move("spy", "sci", texts.t("advice.spy_send"), texts.t("advice.spy_send_why"),
+                              [{"action": "spy_mission", "uid": r["uid"], "mission": "science", "site": to["site"],
+                                "unitId": u["id"]}], spies=True)]
+        if u.get("auto") or not rivals:
+            return []
+        return [_move("spy", "land", texts.t("advice.spy_look"), texts.t("advice.spy_look_why", name=rivals[0].get("name") or ""),
+                      [{"action": "auto_explore", "unitId": u["id"], "on": True}],
+                      tiles=[mapgen.key(u["q"], u["r"])], label=rules.UNITS["spy"]["name"], unit=u["id"])]
+    if any(q["id"] == rules.SPY_PROJECT for c in empire["cities"] for q in c.get("queue") or []):
+        return []
+    if rules.SPY_TECH not in empire["techs"]["researched"]:
+        if empire.get("science_focus") == "trial":
+            return []                           # the trial comes first
+        return [dict(m, kind="spy") for m in _goal_research(empire, rules.SPY_TECH)]
+    city = next((c for c in empire["cities"] if c["id"] in _free(empire)[:1]), None)
+    if not city:
+        return []
+    return [_move("spy", "prod", texts.t("advice.spy_train", city=city["name"]), texts.t("advice.spy_train_why"),
+                  [{"action": "queue", "cityId": city["id"], "kind": "project", "id": rules.SPY_PROJECT}],
+                  city=city["id"], item="project:" + rules.SPY_PROJECT)]
+
+
+def _have(empire, building):
+    return sum(building in (c.get("buildings") or []) for c in empire["cities"])
+
+
+def _last_phase(empire):
+    """How much of Phase III is done, in percent."""
+    if empire.get("mission_complete"):
+        return 100
+    if state.trial_done(empire) < 2:
+        return 0
+    return int(100 * float((empire.get("trial") or {}).get("progress") or 0.0) / state.trial_phase_cost(empire, 3))
+
+
+def goals(data, empire, world, rows, targets):
+    """The practice game as a list of goals, first to last: [(id, have, need)].
+    The last one is the win."""
+    cities, aim = len(empire["cities"]), data.get("advisor_aim")
+    # 0.68+ games: Phase I is worth it whatever you're after; a science player needs Phase II too.
+    new, phase = state.trial_unlocks(empire), state.trial_done(empire)
+    first = [("phase1", int(phase >= 1 and bool(state.trial_pick(empire))), 1)] if new else []
+    each = max(1, min(3, cities))
+    out = [("city2", cities, 2), ("aim", int(aim in AIMS), 1), ("city3", cities, 3)]
+    # With every one that suits you taken, there's nothing to wait for.
+    wonder = ("wonder", int(bool(_aim_wonders(empire, aim) or not _open_wonders(empire, aim))), 1)
+    if aim == "science":
+        path = state.tech_path({"techs": {"researched": [], "current": None, "progress": 0.0, "banked": {}}},
+                               rules.SCIENCE_FINAL_TECH)
+        sci = state.science_status(empire)
+        out += [("library", _have(empire, "library"), 1)] + first + [wonder,
+                ("libraries", _have(empire, "library"), each)] + ([("phase2", int(phase >= 2), 1)] if new else []) + [
+                ("oncology", len(set(path) & set(empire["techs"]["researched"])), len(path)),
+                ("trial", _last_phase(empire) if new else int(100 * sci["project_fraction"]) if sci["unlocked"] else 0, 100)]
+    elif aim == "renown":
+        need = state.renown_target(targets.get("renown"), [r.get("renown") or 0 for r in rows if not r.get("you")])
+        out += [("monument", _have(empire, "monument"), min(2, each))] + first + [wonder,
+                ("gallery", int(bool(_have(empire, "royal_gallery") or empire.get("great_works"))), 1),
+                ("envoy", len(empire.get("cultural_missions") or []), 1),
+                ("renown", int(empire.get("renown") or 0), int(-(-need // 1)))]
+    elif aim == "frontier":
+        land, need = state.land_count(empire["uid"], world), int(targets.get("frontier") or 0)
+        out += [("survey", _have(empire, "survey_office"), 1)] + first + [wonder,
+                ("market", _have(empire, "market"), 1),
+                ("half", land, -(-need // 2)), ("frontier", land, need)]
+    return out
+
+
+def goal(data, empire, world, rows, targets):
+    """The goal a practice game is on. "done" names the last one reached, until
+    the next cards are answered. A goal once reached stays reached. "spy": the
+    extra one is open too, near the end: nothing waits for it."""
+    rows = goals(data, empire, world, rows, targets)
+    log = data.setdefault("practice_goals", {"past": []})
+    turn = [empire.get("day") or 1, empire.get("reviews_today", 0)]
+    if log.get("turn") != turn:
+        log.update(turn=turn, done=None)
+    for gid, have, need in rows[:-1]:
+        if have >= need and gid not in log["past"]:
+            log["past"].append(gid)
+            log["done"] = gid
+    at = next((i for i, r in enumerate(rows) if r[0] not in log["past"]), len(rows) - 1)
+    gid, have, need = rows[at]
+    # Without a way to win yet, the rest can't be counted: as many as each of them has.
+    total = len(rows) if data.get("advisor_aim") in AIMS else 9 if state.trial_unlocks(empire) else 8
+    done = next((r for r in rows if r[0] == log.get("done")), None)
+    return {"id": gid, "at": at + 1, "total": total, "have": min(have, need), "need": need,
+            "why": gid + "_used" if GOAL_USES.get(gid) in (empire.get("wonders") or []) else gid,
+            "done": done and done[0], "doneNeed": done[2] if done else 0,
+            "spy": bool(state.spy_missions(empire) and len(rows) > 3 and at >= len(rows) - 2
+                        and not log.get("spied") and not log.get("no_spy"))}
+
+
+NEW_AHEAD = 3               # how many turns' wait something new skips
+
+
+def practice_pick(data, empire, moves):
+    """The one suggestion for now in a practice game. There's always one while
+    something waits on you. One you leave alone goes to the back of the line each
+    time you answer cards, so you hear about something else next."""
+    log = data.get("practice_log")
+    if not isinstance(log, dict):
+        log = data["practice_log"] = {"seen": {}, "skip": []}
+    day, bought = empire.get("day") or 1, empire.get("tiles_bought", 0)
+    if log.get("day") != day:
+        log.update(day=day, skip=[], bought=bought)
+    turn, keys = [day, empire.get("reviews_today", 0)], [_key(m) for m in moves]
+    if log.get("turn") != turn:
+        if log.get("last") in keys:
+            log["n"] = log.get("n", 0) + 1
+            log["seen"][log["last"]] = log["n"]             # the one heard longest ago comes next
+        log.update(turn=turn, last=None)
+    # Dealt with: starts afresh. Something new goes near the front of the line, not
+    # ahead of everything, or a run of new things would keep the old ones waiting for good.
+    log["seen"] = {k: log["seen"].get(k, log.get("n", 0) - NEW_AHEAD) for k in keys}
+    left = [m for m in moves if _key(m) not in log["skip"]
+            and not (m["kind"] == "land" and bought > log.get("bought", 0)              # land once a day,
+                     and data.get("advisor_aim") != "frontier")]                       # unless it's the plan
+    m = (next((x for x in left if _key(x) == log.get("last")), None)
+         or min(left, key=lambda x: log["seen"][_key(x)] - NEW_AHEAD * bool(x.get("goal")), default=None))
+    log["last"] = _key(m) if m else None
+    return [dict(m, key=log["last"])] if m else []
+
+
 def first_day(empire):
     """The first day's list, for a player's first look at a real game."""
     techs = empire["techs"]
@@ -443,6 +841,11 @@ def command(data, cmd):
         data["advisor_mode"] = cmd["mode"]
     elif what == "aim" and cmd.get("aim") in AIMS:
         data["advisor_aim"] = cmd["aim"]
+    elif what in ("later", "ignore") and str(cmd.get("key") or "").startswith("spy:") and data.get("practice"):
+        data.setdefault("practice_goals", {"past": []})["no_spy"] = True        # it was only ever an extra
+        _cache.clear()
+    elif what in ("later", "ignore") and cmd.get("key") and data.get("practice"):
+        data.setdefault("practice_log", {"seen": {}, "skip": []})["skip"].append(str(cmd["key"]))
     elif what == "ignore" and cmd.get("key"):
         data["advisor_ignored"] = ((data.get("advisor_ignored") or []) + [str(cmd["key"])])[-20:]
     elif what == "later" and cmd.get("key") and isinstance(data.get("advisor_log"), dict):

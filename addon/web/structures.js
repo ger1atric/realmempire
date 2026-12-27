@@ -635,6 +635,17 @@
     // before a shaded hall and its doorway, exhibition banners hung between
     // them, a stone beam across the capitals and the pediment resting on it,
     // a gilt plaque in its face.
+    // A Healing temple: steps, four columns and a pediment with a green cross.
+    healing_temple: function (c, x, y, s) {
+      R(c, x, y + s*.375, s*.72, s*.05, SHADOW);
+      R(c, x, y + s*.33, s*.64, s*.045, STONE);
+      R(c, x, y + s*.15, s*.44, s*.31, PAGE);
+      R(c, x, y + s*.21, s*.12, s*.19, DARK);
+      [-0.25, -0.13, 0.13, 0.25].forEach(function (f) { R(c, x + f * s, y + s*.15, s*.055, s*.31, PAPER); });
+      R(c, x, y - s*.03, s*.64, s*.05, STONE);
+      P(c, [[x - s*.35, y - s*.055], [x, y - s*.27], [x + s*.35, y - s*.055]], TILE);
+      thin(c, function () { R(c, x, y - s*.12, s*.035, s*.1, PAPER); R(c, x, y - s*.12, s*.1, s*.035, PAPER); });
+    },
     museum: function (c, x, y, s) {
       scaled(c, x, y + s*.42, 1.05, function () {
         R(c, x, y + s*.395, s*.68, s*.045, SHADOW);                       // steps

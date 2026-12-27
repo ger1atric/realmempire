@@ -93,11 +93,19 @@
   var queue = [], current = null, last = null, gone = false;
   var NAMES = { science: "Science", wonders: "Wonders", renown: "Renown", frontier: "Frontier" };
   var TEXT = {};
+  function names() {
+    var out = {};
+    Object.keys(NAMES).forEach(function (k) { out[k] = TEXT["= " + (k === "science" ? "Science|victory" : NAMES[k])] || NAMES[k]; });
+    return out;
+  }
 
   // Text comes from text.md, sent by the add-on with each update.
   function tx(key, vars) {
     var s = TEXT[key];
     if (s == null) return "[" + key + "]";
+    s = s.replace(/\{([a-zA-Z_][a-zA-Z0-9_]*):([^|{}]*)\|([^{}]*)\}/g, function (m, k, one, many) {     // {count:tile|tiles}
+      return !vars || vars[k] == null ? m : /^(1|y|)$/.test(String(vars[k])) ? one : many;
+    });
     return s.replace(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g, function (m, k) {
       return vars && vars[k] != null ? vars[k] : m;
     });
@@ -320,10 +328,10 @@
     }
     if (s.race && s.race.mine) {
       var g = section(tx("review.race"));
-      var mineName = NAMES[s.race.mine.kind];
+      var mineName = names()[s.race.mine.kind];
       if (mineName) row(g, tx("review.you"), mineName + " " + s.race.mine.pct + "%");
       if (s.race.leader && s.race.leader.kind) {
-        var leaderName = NAMES[s.race.leader.kind];
+        var leaderName = names()[s.race.leader.kind];
         if (leaderName) row(g, s.race.leader.name, leaderName + " " + s.race.leader.pct + "%",
                             s.race.leader.pct > s.race.mine.pct ? "warn" : "");
       }
@@ -333,7 +341,7 @@
     picker.appendChild(el("span", null, tx("review.move")));
     ["top-left", "top-right", "bottom-left", "bottom-right"].forEach(function (c) {
       var box = el("span", "corner" + (c === where ? " on" : ""));
-      box.title = tx("review.corner_tip", { corner: c.replace("-", " ") });
+      box.title = tx("review.corner_tip", { corner: TEXT["= " + c.replace("-", " ")] || c.replace("-", " ") });
       var dot = el("i");
       dot.style[c.indexOf("top") === 0 ? "top" : "bottom"] = "1px";
       dot.style[c.indexOf("left") !== -1 ? "left" : "right"] = "1px";
@@ -356,7 +364,7 @@
     panel.style.display = "none";            // nothing to hover for; the pill says it all
     pill.innerHTML = "";
     pill.className = "pill over" + (o.won ? " won" : "");
-    var name = NAMES[o.reason];
+    var name = names()[o.reason];
     var text = o.won ? (name ? tx("review.over_won", { victory: name }) : tx("review.over_won_plain"))
                      : (name ? tx("review.over_lost", { player: o.winner, victory: name })
                              : tx("review.over_lost_plain", { player: o.winner }));

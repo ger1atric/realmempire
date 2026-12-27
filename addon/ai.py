@@ -8,6 +8,7 @@ Pure game logic: no Anki, no Flask, no database. A Brain plays one empire, given
 View of the game: the map, what the other players show publicly, and a way to ask
 whether a tile it bought really went through.
 """
+import functools
 import math
 import random
 
@@ -189,6 +190,7 @@ def public_player(empire, world, rivals=()):
     """Everything the brain reads about another player. The server builds the same
     shape from what clients sync, so the brain never sees anything a person couldn't."""
     built, building = state.wonder_tiles(empire)
+    land = state.land_count(empire["uid"], world)
     frontier_target = empire.get("frontier_target")
     provinces = (state.frontier_provinces(empire, world, rivals)
                  if empire.get("province_frontier") else [])
@@ -209,14 +211,14 @@ def public_player(empire, world, rivals=()):
         "art": [{"id": w["id"], "name": w["name"]} for w in empire.get("great_works") or []
                 if w.get("kind") == "art"],
         "espionage": rules.SPY_TECH in set((empire.get("techs") or {}).get("researched") or []),
-        "land": state.land_count(empire["uid"], world),
-        "frontier_land": state.frontier_land(empire, world),
+        "land": land,
+        "frontier_land": state.frontier_land(empire, world, land),
         "wonder_progress": state.wonder_status(empire)["progress"],
         "science_progress": state.science_status(empire)["progress"],
         "frontier_provinces": sum(p["secured"] for p in provinces),
         "frontier_ready": ((state.province_frontier_ready(empire, world, frontier_target, rivals)
                             if empire.get("province_frontier") else
-                            state.frontier_ready(empire, world, frontier_target))
+                            state.frontier_ready(empire, world, frontier_target, land))
                            if frontier_target else True),
         "dormant": False,
     }
@@ -327,11 +329,13 @@ def play_reviews(brain, view, upto, limit=None):
     done = 0
     while e.get("reviews_today", 0) < upto and (limit is None or done < limit):
         n = min(slice_size(e), upto - e.get("reviews_today", 0))
+        state.remember_ticks(True)
         for _ in range(n):
             y = synthetic_review(e.get("reviews_today", 0), e["baseline"],
                                  state.review_effects(e, view.world))
             state.count_review(e, view.world, y)
             brain.research()
+        state.remember_ticks(False)
         done += n
         brain.turn(view)
         me = public_player(e, view.world, view.others)
@@ -381,10 +385,10 @@ def _at(k, unit=None):
             "helped_wonder": (unit or {}).get("helped_wonder", False)}
 
 
-def city_spot(e, world, near, lo=3, hi=5, nature_weight=0.0):
+def city_spot(e, world, near, lo=3, hi=5, nature_weight=0.0, foxglove=()):
     """Best open place for a new city a few tiles from `near`: the most free land
     around it (plus `nature_weight` for each tile by a natural wonder, which pays
-    renown when worked)."""
+    renown when worked, and FOXGLOVE_PULL for each of these open Foxglove tiles)."""
     best = None
     reach = state.unit_reach(e, world) if e.get("new_lands") else None    # islands need boats
     for dq in range(-hi, hi + 1):
@@ -405,6 +409,7 @@ def city_spot(e, world, near, lo=3, hi=5, nature_weight=0.0):
                 land += nature_weight * sum(
                     1 for tq, tr in mapgen.workable_tiles(q, r, 2)
                     if state.tile_renown(world["tiles"].get(mapgen.key(tq, tr)) or {"q": tq, "r": tr}) > 0)
+            land += FOXGLOVE_PULL * sum(1 for f in foxglove if mapgen.distance((q, r), f) <= 2)
             if best is None or land > best[0]:
                 best = (land, q, r)
     return (best[1], best[2]) if best else None
@@ -483,6 +488,9 @@ class Brain:
         if wishes:
             self.e["tile_weights"] = wishes
         self.e["bot_boost"], self.e["bot_review_boost"] = bot_boosts(self.e, self.mem.get("level"))
+        if state.trial_unlocks(self.e):
+            state.note_foxglove(self.e, view.world)
+            self._trial_pick()
         self.refill(view)
         if state.mint_status(self.e):
             state.mint_gold(self.e)      # culture into gold for land (0.39+ games)
@@ -491,6 +499,8 @@ class Brain:
             self._run_experiments(view)
         if self.strategy == "renown" and state.works_game(self.e):
             self._buy_works(view)
+        if state.trial_unlocks(self.e):
+            self._claim_foxglove(view)
         self.spend(view)
         self.work_scouts(view)
         self.work_warriors(view)
@@ -501,6 +511,65 @@ class Brain:
         self._art_spies(view)
         self._bureau(view)
         self.use_spy(view)
+
+    # -- the clinical trial (0.68+ games) --------------------------------------
+    def _trial_pick(self):
+        """Phase I is done: choose what it unlocks."""
+        if state.trial_done(self.e) >= 1 and not state.trial_pick(self.e):
+            state.choose_trial_pick(self.e, self._best_pick())
+
+    def _best_pick(self):
+        return self.strategy if self.strategy in rules.TRIAL_PICKS else "science"
+
+    def _foxglove_wanted(self):
+        """Foxglove tiles this player wants to own: for its Apothecaries, and one for
+        the last phase of a Science victory."""
+        e = self.e
+        if state.trial_pick(e) == "science":
+            return rules.TRIAL_NEEDS["science"]
+        return int(self.strategy == "science" and state.trial_done(e) >= 1)
+
+    def _claim_foxglove(self, view):
+        """Buy the nearest Foxglove tile, or the land on the way to it."""
+        e, world = self.e, view.world
+        if int(e.get("foxglove_tiles") or 0) >= self._foxglove_wanted():
+            return
+        price = state.claim_cost(e)
+        if state.land_budget(e) < price:
+            return
+        spots = [k for k in world.get("foxglove") or () if world["tiles"][k].get("owner") is None]
+        opts = {k: v for k, v in state.claimable_tiles(e, world, view.others, view.fresh).items()
+                if not v["take"] and k not in view.refused}
+        best = None
+        for s in spots:
+            for k, info in opts.items():
+                d = mapgen.distance(mapgen.unkey(k), mapgen.unkey(s))
+                if d <= 3:
+                    row = (d, info["cost"], k)
+                    if best is None or row < best:
+                        best = row
+        if best and best[1] <= state.land_budget(e) and self._claim(view, best[2], why="site"):
+            state.note_foxglove(e, world)
+            for c in e["cities"]:
+                state.reassign_worked(e, world, c)
+
+    def _foxglove_open(self, world):
+        """Where a Science player still short of Foxglove could settle beside some."""
+        e = self.e
+        if self.strategy != "science" or not state.trial_unlocks(e):
+            return ()
+        tiles = [(mapgen.unkey(k), world["tiles"][k].get("owner")) for k in world.get("foxglove") or ()]
+        reach = sum(1 for at, owner in tiles if owner == e["uid"] or (owner is None and any(
+            mapgen.distance(at, (c["q"], c["r"])) <= 3 for c in e["cities"])))
+        return () if reach >= rules.TRIAL_NEEDS["science"] else [at for at, owner in tiles if owner is None]
+
+    def _apothecary_spots(self, world):
+        """Foxglove tiles of ours still waiting for an Apothecary."""
+        if state.trial_pick(self.e) != "science":
+            return []
+        return [k for k in world.get("foxglove") or ()
+                if world["tiles"][k].get("owner") == self.e["uid"]
+                and world["tiles"][k].get("improvement") != "apothecary"]
 
     def _on_an_island(self):
         """0.64+ games: most of the world is over the water, so Sailing comes early."""
@@ -1590,6 +1659,12 @@ class Brain:
                     if state.check_help(e, world, _at(k, u))[0]:
                         return k, "help"
 
+        # The trial's Apothecaries: Phase II waits for them.
+        glove = [k for k in self._apothecary_spots(world)
+                 if state.check_improve(e, world, _at(k, u), "apothecary")[0]]
+        if glove:
+            return min(glove, key=lambda k: (mapgen.distance((u["q"], u["r"]), mapgen.unkey(k)), k)), "apothecary"
+
         # Renown players put Heritage Sites beside their wonders first.
         heritage = self._heritage_jobs(world, u)
         if heritage:
@@ -1667,9 +1742,9 @@ class Brain:
                     if best is None or (rank, -dist) > best[0]:
                         best = ((rank, -dist), k, "upgrade")
                 for imp, spec in rules.IMPROVEMENTS.items():
-                    if spec.get("renown"):
-                        continue        # Heritage Sites: see above
-                    if imp == "fishing" and state.travel_level(e) < 2:
+                    if spec.get("renown") or spec.get("resource"):
+                        continue        # Heritage Sites and Apothecaries: see above
+                    if t["terrain"] == "coast" and state.travel_level(e) < 2:
                         continue        # no boats yet to get there
                     if t["terrain"] in spec["terrain"] and state.check_improve(e, world, _at(k, u), imp)[0]:
                         rank = 2 if k in worked else 0.5
@@ -1691,7 +1766,8 @@ class Brain:
                 return          # still on its way, and the spot is still free
         spot = (paired_city_spot(e, world, (u["q"], u["r"])) if e.get("paired_provinces")
                 else city_spot(e, world, (u["q"], u["r"]), lo=3, hi=6,
-                               nature_weight=3.0 if self.strategy == "renown" else 0.0))
+                               nature_weight=3.0 if self.strategy == "renown" else 0.0,
+                               foxglove=self._foxglove_open(world)))
         if not spot:
             return
         u["plan"] = list(spot)
@@ -2151,7 +2227,15 @@ SWITCH_BELOW = 0.65        # ...if it would end the game short of this much of i
 SWITCH_LEAD = 0.25          # ...and this much further along another
 PLAN_SKIP_TECHS = {"satellites", "cryptography"}
 PLAN_SKIP_BUILDINGS = {"satellite", "intel_bureau"}     # _bureau looks after the second
+# (0.68+) how keen players who don't need the trial are on it: mean and spread, as logs.
+TRIAL_LEAN = {"renown": (0.2, 0.9), "frontier": (-1.1, 0.9)}
+FOXGLOVE_PULL = 5.0         # (0.68+) open land a Foxglove tile is worth to a Science player settling a city
 FEE_SHARE = 0.6             # of its daily gold a Frontier player lets land upkeep take before its last push
+
+
+@functools.lru_cache(maxsize=8192)
+def _taste(uid, seed, iid, spread):
+    return math.exp(random.Random("%s:%s:taste:%s" % (uid, seed, iid)).gauss(0.0, spread))
 
 
 def modern(e):
@@ -2190,8 +2274,8 @@ class Planner(Brain):
 
     def taste(self, iid):
         """How this player leans on one item: the same all game."""
-        lean = math.exp(self._rng("taste:%s" % iid).gauss(0.0, TASTE.get(self.mem.get("level"), 0.25)))
-        return lean * self.like(iid)
+        return _taste(self.e.get("uid"), self.e.get("eureka_seed"), iid,
+                      TASTE.get(self.mem.get("level"), 0.25)) * self.like(iid)
 
     def like(self, iid):
         return float(self.style["like"].get(iid, 1.0))
@@ -2352,6 +2436,10 @@ class Planner(Brain):
             use = max(0.0, min(rules.MINT_CULTURE_PER_DAY, idle))
             keep = w["culture"] if self.strategy == "renown" else 0.05
             out += use * max(0.0, rules.MINT_GOLD_PER_CULTURE_PAR * w["gold"] - keep) * d
+        if bid == "healing_temple" and self._temple_site(c):
+            mult = 1.0 + state.empire_effects(e).get("renown_mult", 0.0)
+            out += (pop / float(rules.TEMPLE_PEOPLE) + (rules.TEMPLE_WINGS if state.trial_done(e) >= 2 else 0)) \
+                * self._ticks() * mult * w["renown"] * d
         if fx.get("treasury_bonus"):
             out += self._room_for_gold(fx["treasury_bonus"] * rules.BANK_TREASURY_MULT_PAR) * w["gold"]
         if fx.get("stock_interest"):
@@ -2537,10 +2625,18 @@ class Planner(Brain):
         want_spy = bool(threat and threat[0] in ("science", "renown", "frontier") and e.get("espionage")
                         and rules.SPY_TECH not in done)
         goal = self.mem.get("goal")
+        if state.trial_unlocks(e):
+            if e.get("science_focus") == "trial" and state.trial_entry(e) is not None and not want_spy:
+                return
+            seen = (state.trial_done(e), state.trial_entry(e) is not None)
+            if tuple(self.mem.get("trial_seen") or ()) != seen:
+                self.mem["trial_seen"] = list(seen)
+                goal = None         # a phase opened or closed: weigh it against the tree
+                self.mem["goal"] = None
         if (goal and goal not in done and self.mem.get("known") == len(done) and tech["current"]
                 and (not want_spy or goal == rules.SPY_TECH)):
             return
-        if self.strategy == "science" and final in done:
+        if self.strategy == "science" and final in done and not state.trial_unlocks(e):
             if e.get("science_focus") != "trial" and state.trial_entry(e) is not None:
                 state.set_science_focus(e, True)
             if state.trial_entry(e) is not None:
@@ -2549,6 +2645,11 @@ class Planner(Brain):
         goal = rules.SPY_TECH if want_spy else self._best_tech()
         if not goal:
             return
+        if goal == "trial":
+            state.set_science_focus(e, True)
+            return
+        if e.get("science_focus") == "trial":
+            state.set_science_focus(e, False)
         self.mem["goal"] = goal
         if tech.get("target") != goal and tech["current"] != goal:
             state.research_towards(e, goal)
@@ -2587,8 +2688,95 @@ class Planner(Brain):
             row = (gain / spent, t)
             if best is None or row > best:
                 best = row
+        if state.trial_unlocks(e) and state.trial_entry(e) is not None:
+            left = max(1.0, state.item_cost(e, "project", rules.SCIENCE_PROJECT)
+                       - float(state.trial_entry(e).get("progress") or 0.0)) / unit
+            worth = self._trial_gain(round(d - left / pace, 1)) + (left if self.strategy == "science" else 0.0)
+            if state.trial_done(e) >= 2:
+                worth = 1e9 if self.strategy == "science" else 0.0      # the last phase wins the game
+            if worth > 0 and (best is None or (worth / left, "trial") > best):
+                best = (worth / left, "trial")
         self._gains = {}
         return best[1] if best else None
+
+    # -- the clinical trial (0.68+ games) ------------------------------------------------
+    def _pick_gain(self, pick, d):
+        """What Phase I's unlock would bring over d days."""
+        e, w = self.e, self.w
+        if d <= 0.3:
+            return 0.0
+        unit, ticks = state.science_unit(e), self._ticks()
+        if pick == "science":
+            near = self._foxglove_near()
+            tile = rules.RESOURCES["foxglove"]["science"] + rules.IMPROVEMENTS["apothecary"]["science"]
+            out = min(2, near) * tile * unit * ticks * (d - 0.8) * w["sci"] - 25 * w["prod"]
+        elif pick == "renown":
+            pop = max([int(c.get("pop", 1)) for c in e["cities"]] or [1])
+            mult = 1.0 + state.empire_effects(e).get("renown_mult", 0.0)
+            cost = state.item_cost(e, "building", "healing_temple") or 0.0
+            pop += min(4.0, 0.7 * d)            # its city goes on growing
+            out = pop / float(rules.TEMPLE_PEOPLE) * ticks * mult * max(0.0, d - 0.7) * w["renown"] - 0.4 * cost * self.spot
+        else:
+            more = max(0, self._settler_target() + 1 - int(self.mem.get("founded") or len(e["cities"]) - 1))
+            # Land is what a Frontier player wins by; the others only get its yields.
+            mine = self.strategy == "frontier"
+            each = state.claim_cost(e) if mine else 0.0
+            out = more * (rules.DOCTOR_TILES - 2) * (each + (3.0 if mine else 1.0) * max(0.0, d - 2.0)) * w["gold"]
+        return max(0.0, out) * self.taste("pick:" + pick)
+
+    def _foxglove_near(self):
+        """Foxglove we own or could reach by buying land."""
+        e, world = self.e, self._world
+        return sum(1 for k in world.get("foxglove") or ()
+                   if world["tiles"][k].get("owner") == e["uid"] or (
+                       world["tiles"][k].get("owner") is None and any(
+                           mapgen.distance(mapgen.unkey(k), (c["q"], c["r"])) <= 3 for c in e["cities"])))
+
+    def _trial_gain(self, d):
+        """What finishing the phase being run brings over d days."""
+        e, w, done = self.e, self.w, state.trial_done(self.e)
+        if done == 0:
+            return max(self._pick_gain(p, d) for p in rules.TRIAL_PICKS) * self._trial_lean()
+        if d <= 0.3 or done >= 2:
+            return 0.0
+        pick, ticks = state.trial_pick(e), self._ticks()
+        if pick == "science":
+            out = 4 * rules.STATION_SCIENCE * state.science_unit(e) * len(state.apothecaries(e)) * ticks * d * w["sci"]
+        elif pick == "renown":
+            pops = sorted((int(c.get("pop", 1)) for c in e["cities"]), reverse=True)
+            mult = 1.0 + state.empire_effects(e).get("renown_mult", 0.0)
+            second = ((pops[1] + 1) / float(rules.TEMPLE_PEOPLE) + rules.TEMPLE_WINGS) * max(0.0, d - 0.8) if len(pops) > 1 else 0.0
+            out = (rules.TEMPLE_WINGS * d + second) * ticks * mult * w["renown"]
+        else:
+            citizen = ticks * (1.6 * w["prod"] + 0.7 * w["gold"])
+            more = max(0, self._settler_target() - self.mem["made"]) + sum(u["type"] == "settler" for u in e["units"])
+            out = more * (rules.DOCTOR_POP - 1) * citizen * max(0.0, d - 1.0)
+        return out * self._trial_lean()
+
+    def _trial_lean(self):
+        """How keen this player is on the trial for what it unlocks. Science players
+        need it anyway; the rest differ, so some games they leave it alone."""
+        if self.strategy == "science":
+            return self.taste("trial")
+        return math.exp(self._rng("trial").gauss(*TRIAL_LEAN[self.strategy]))
+
+    def _best_pick(self):
+        self._worth()
+        d = self.days_left()
+        if self.strategy == "science" and self._foxglove_near() >= 2:
+            return "science"
+        if self.strategy == "renown" and self._pick_gain("renown", d) > 0:
+            return "renown"
+        return max(sorted(rules.TRIAL_PICKS), key=lambda p: self._pick_gain(p, d))
+
+    def _temple_site(self, c):
+        """Whether this is the city for the next Healing temple: the biggest without one."""
+        e = self.e
+        most = 2 if state.trial_done(e) >= 2 else 1
+        have = state.temple_cities(e)
+        if len(have) >= most or any(q["id"] == "healing_temple" for x in e["cities"] for q in x.get("queue") or []):
+            return False
+        return c is max((x for x in e["cities"] if x not in have), key=lambda x: int(x.get("pop", 1)), default=None)
 
     def _gain_of(self, t, d):
         cache = self.__dict__.setdefault("_gains", {})
@@ -2737,7 +2925,8 @@ class Planner(Brain):
             elif (spot := city_spot(e, world, (u["q"], u["r"]))) and state.found_city(e, world, *spot)[0]:
                 e["units"].remove(u)
         self._worth()
-        if self.strategy == "science" and e.get("science_focus") != "trial" and state.trial_entry(e) is not None:
+        if (self.strategy == "science" and e.get("science_focus") != "trial" and not state.trial_unlocks(e)
+                and state.trial_entry(e) is not None):
             state.set_science_focus(e, True)
         best_seen = []
         for idx, c in enumerate(e["cities"]):
@@ -2793,7 +2982,7 @@ class Planner(Brain):
         if idx:
             return False
         want = max(BUILDERS[self.strategy] + (1 if len(e["cities"]) >= 4 else 0), self._heritage_builders(world),
-                   self._repair_builders(world)) + self._upgrade_builders()
+                   self._repair_builders(world), self._apothecary_builders(world)) + self._upgrade_builders()
         if USE_BUILDERS and c["pop"] >= 2 and mem["made"] >= 1 and mem.get("builders", 0) < want and d > 1.0:
             if state.queue_item(e, c, "unit", "builder")[0]:
                 mem["builders"] = mem.get("builders", 0) + 1
@@ -2803,6 +2992,12 @@ class Planner(Brain):
                 mem["warriors"] = mem.get("warriors", 0) + 1
                 return True
         return False
+
+    def _apothecary_builders(self, world):
+        """One more Builder when Foxglove of ours waits and nobody has the charges for it."""
+        spots = len(self._apothecary_spots(world))
+        charges = sum(u.get("charges", 0) for u in self.e["units"] if u["type"] == "builder")
+        return self.mem.get("builders", 0) + (1 if spots > charges else 0) if spots else 0
 
     def _warrior_max(self):
         return self.style.get("warriors", WARRIORS.get(self.strategy, 0))

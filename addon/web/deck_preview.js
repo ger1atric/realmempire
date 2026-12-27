@@ -35,11 +35,16 @@
     ".start .top{margin-bottom:0}.start .top svg{display:none}",
     ".play{position:absolute;right:16px;top:50%;height:34px;margin-top:-17px;padding:0 20px;border-radius:9px;background:#f2f3f5;color:#0b0c0e;",
     "  font-size:13px;font-weight:600;line-height:34px;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:background .12s}.card:hover .play{background:#fff}",
+    // Now and then: a thumbs up on AnkiWeb.
+    ".ask{box-sizing:border-box;display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;margin:10px auto 0;padding:5px 6px 5px 12px;",
+    "  border-radius:10px;background-color:var(--bg);border:1px solid var(--edge);color:var(--fg2);font:12.5px/20px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}",
+    ".ask svg{flex:none;width:15px;height:15px;color:var(--fg3)}.ask button{all:unset;cursor:pointer;border-radius:6px;padding:0 6px;font-weight:600;color:var(--fg)}",
+    ".ask button:hover{background:var(--hov)}.ask button:focus-visible{outline:2px solid var(--acc)}.ask .x{width:20px;padding:0;text-align:center;font-weight:400;color:var(--fg3)}",
     "@container (max-width:560px){.words{width:auto;right:18px}.start .words{right:100px}.map{opacity:.45}}",
     "@media (prefers-reduced-motion:reduce){.map,.top svg{transition:none}}"
   ].join("\n");
 
-  var host = null, card = null;
+  var host = null, card = null, ask = null;
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -65,6 +70,8 @@
     card.style.borderRadius = s.borderTopLeftRadius;
     card.style.boxShadow = s.boxShadow;
     if (blur) card.style.webkitBackdropFilter = card.style.backdropFilter = blur;
+    if (!ask) return;
+    ["backgroundColor", "backgroundImage", "border", "webkitBackdropFilter", "backdropFilter"].forEach(function (k) { ask.style[k] = card.style[k]; });
   }
 
   function line(l) {
@@ -80,7 +87,7 @@
   // data: readout.card(), plus accent, dark (null: ask the page) and map (a picture)
   function mount(data, target) {
     if (host) host.remove();
-    host = card = null;
+    host = card = ask = null;
     var slot = document.querySelector(target);
     if (!data || !slot) return;
     host = el("realm-empires-card");
@@ -110,6 +117,15 @@
     card.setAttribute("aria-label", data.open + ": " + words.innerText);
     card.onclick = open;
     card.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); open(); } };
+    if (data.ask) {
+      ask = root.appendChild(el("div", "ask"));
+      ask.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7.500 11v9H4v-9zM7.500 11l4-8c1.700 0 2.700 1.300 2.400 2.900L13.200 9.500h5.100a2 2 0 0 1 2 2.400l-1.300 6.500a2 2 0 0 1-2 1.600H7.500"/></svg>';
+      ask.appendChild(el("span", null, data.ask.text));
+      ask.appendChild(el("button", null, data.ask.button)).onclick = function () { window.pycmd("realm_empires:thumb:up"); };
+      var x = ask.appendChild(el("button", "x", "\u00d7"));
+      x.setAttribute("aria-label", data.ask.close);
+      x.onclick = function () { window.pycmd("realm_empires:thumb:no"); };
+    }
     slot.appendChild(host);
     match();
     requestAnimationFrame(match);        // Elemental puts its cards together as the page loads

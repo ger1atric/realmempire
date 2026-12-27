@@ -174,7 +174,9 @@ def _build_forecast(empire, world, effects, whole=False):
     tech = empire.get("techs") or {}
     e = dict(empire, techs=dict(tech, researched=list(tech.get("researched") or []),
                                 banked=dict(tech.get("banked") or {})),
-             resources=dict(empire.get("resources") or {}, science=0.0))
+             resources=dict(empire.get("resources") or {}, science=0.0),
+             trial=dict(empire["trial"]) if isinstance(empire.get("trial"), dict) else None,      # the list may move on to a phase
+             popups=list(empire.get("popups") or []))
     science_rate = science_per_scale(empire, effects) + _tile_science_rate(empire, world, effects)
     science = 0.0
     science_need = _science_to_next(e)
@@ -295,7 +297,7 @@ def builds(empire, world):
 def _tile_science_rate(empire, world, effects):
     """Science the worked tiles pay (0.64+: beside some natural wonders), as an
     amount per unit of review scale, to add to science_per_scale."""
-    if not world or not empire.get("wonder_land"):
+    if not world or not (empire.get("wonder_land") or state.trial_unlocks(empire)):
         return 0.0
     tick = sum(state.tile_tick_yields(empire, world, c).get("science", 0.0) for c in empire.get("cities") or [])
     scale = _scale(empire, 0, effects)
@@ -313,7 +315,7 @@ def research(empire, world=None):
             left = _reviews_for(cost - entry.get("progress", 0.0),
                                 science_per_scale(empire, effects) + _tile_science_rate(empire, world, effects),
                                 empire, effects)
-            return {"name": rules.PROJECTS[entry["id"]]["name"],
+            return {"name": state.trial_name(empire),
                     "left": max(1, left) if left is not None else None}
     tech = empire.get("techs") or {}
     tid = tech.get("current")
@@ -385,7 +387,7 @@ def race(rows, empire):
     candidates = [(progress, r) for progress, r in candidates if progress]
     if candidates:
         progress, lead = max(candidates, key=lambda item: item[0]["pct"])
-        out["leader"] = dict(progress, name=lead.get("name") or "Player")
+        out["leader"] = dict(progress, name=lead.get("name") or texts.x("Player"))
     return out
 
 
@@ -458,7 +460,10 @@ def _science_left(empire):
     for t in state.tech_path(empire, rules.SCIENCE_FINAL_TECH):
         paid = tech.get("progress", 0.0) if t == tech.get("current") else banked.get(t, 0.0)
         left += max(0.0, state.current_tech_cost(empire, t) - float(paid or 0.0))
-    if state.science_trial(empire) and not empire.get("mission_complete"):
+    if state.trial_unlocks(empire) and not empire.get("mission_complete"):
+        left += sum(state.trial_phase_cost(empire, n) for n in range(state.trial_done(empire) + 1, rules.TRIAL_PHASES + 1))
+        left = max(0.0, left - float((empire.get("trial") or {}).get("progress") or 0.0))
+    elif state.science_trial(empire) and not empire.get("mission_complete"):
         entry = state.trial_entry(empire)
         cost = (state.queued_item_cost(empire, entry) if entry else
                 state.item_cost(empire, "project", rules.SCIENCE_PROJECT)) or 0.0
@@ -514,7 +519,7 @@ def near_win(empire, world, rows, targets, land_target, per_tick_out):
             return {"kind": kind, "text": texts.t("review.head_win_land_ready")}
         if earn is None:      # no gold coming in from reviews: say what's missing
             return {"kind": kind, "text": texts.t("review.head_win_land_hold",
-                                                  needs=", ".join(([_reviews_text(upkeep)] if upkeep else [])
+                                                  needs=texts.comma().join(([_reviews_text(upkeep)] if upkeep else [])
                                                                   + [texts.t("review.gold", gold=int(round(gold)))]))}
         return {"kind": kind, "text": texts.t("review.head_win_tonight", reviews=_reviews_text(max(upkeep, earn)))}
     if kind == "science":

@@ -21,5 +21,9 @@ Set it to false to turn it off.
 older computers. A computer that can't draw the 3D map gets the flat one by itself.
 Close and reopen the game window after changing it.
 
+**language** - "auto" follows Anki's language; "en", "es", "zh" or "de" picks English,
+Spanish, Chinese (Simplified) or German. You can also change it in the game's menu, under
+Language.
+
 **Game text** isn't a setting here: every word players see is in `text.md` in the
 add-on folder. Edit it with any text editor.

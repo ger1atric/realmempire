@@ -34,7 +34,12 @@
           <div><b data-text="practice.title"></b><p data-text="practice.hint"></p></div>
           <button id="practiceBtn2" class="hm-btn s" data-text="practice.button"></button>
         </div>
-        <button id="feedbackBtn2" class="hm-btn s plain hm-fb" data-text="feedback.title"></button>
+        <div class="hm-foot">
+          <button id="langBtn2" class="hm-btn s plain hm-fb" data-text="language.title"></button>
+          <button id="newsBtn2" class="hm-btn s plain hm-fb" data-text="updates.title"></button>
+          <button id="feedbackBtn2" class="hm-btn s plain hm-fb" data-text="feedback.title"></button>
+          <button id="thumbBtn" class="hm-btn s plain hm-fb" data-text="thumb.button"></button>
+        </div>
         <section id="sandboxSection" class="hm-panel sandbox-section" hidden>
         <h2>Sandbox test game <span class="debug-tag">debug</span></h2>
         <p class="field-hint" data-text="lobby.sandbox_hint"></p>
@@ -116,6 +121,7 @@
         <button id="resHome" class="primary">Back to home</button>
         <button id="resMap" class="ghost">Look at the final map</button>
       </div>
+      <p id="resThumb" class="res-thumb" hidden><span data-text="thumb.ask"></span><button id="resThumbBtn" class="ghost small" data-text="thumb.button"></button></p>
     </div>
   </div>
 
@@ -135,7 +141,9 @@
       <button id="moreBtn" class="p-ib" aria-label="More"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg></button>
       <div id="moreMenu" class="more-menu" hidden>
         <button id="helpBtn">How to play</button>
+        <button id="newsBtn" data-text="updates.title"></button>
         <button id="feedbackBtn" data-text="feedback.title"></button>
+        <button id="langBtn" data-text="language.title"></button>
         <button id="adviceBtn">Advisor</button>
         <button id="debugBtn" class="debug-btn" hidden>Debug</button>
         <button id="leaveBtn">Leave game</button>
@@ -201,7 +209,7 @@
         <h2>Tech tree</h2>
         <div class="tree-key">
           <span class="k eur">Insight found</span>
-          <span class="k"><i class="strategy-dot science"></i>Science</span>
+          <span class="k"><i class="strategy-dot science"></i>Science|victory</span>
           <span class="k"><i class="strategy-dot renown"></i>Renown</span>
           <span class="k"><i class="strategy-dot frontier"></i>Frontier</span>
         </div>
@@ -211,12 +219,15 @@
         </div>
         <button id="treeClose" class="ghost small">Close</button>
       </div>
+      <div id="trialStrip" class="trial-strip" hidden></div>
       <div id="treeScroll" class="tree-scroll">
         <div id="treeCanvas" class="tree-canvas"></div>
       </div>
       <div id="treeInfo" class="tree-foot"></div>
     </div>
   </div>
+
+  <div id="prize" class="overlay"><div id="prizeCard" class="pz-in" role="dialog" aria-modal="true"></div></div>
 
   <div id="discovery" class="overlay">
     <div id="discoveryCard" class="discovery-card" role="dialog" aria-modal="true">
@@ -259,6 +270,17 @@
     </div>
   </div>
 
+  <div id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsTitle">
+    <div class="hm-map"></div>
+    <div class="hm">
+      <main class="nw">
+        <div class="nw-hero"><span class="lobby-logo"></span><div><h1 id="newsTitle"></h1><p id="newsVer"></p></div></div>
+        <div id="newsBody"></div>
+        <div class="nw-foot"><button id="newsOld" class="hm-btn"></button><button id="newsOk" class="hm-btn main" data-text="updates.continue"></button></div>
+      </main>
+    </div>
+  </div>
+
   <div id="tip" class="floating-tip"></div>
 </div>
 
@@ -266,9 +288,9 @@
 <script>/*__TERRAIN__*/</script>
 <script>/*__STRUCTURES__*/</script>
 <script>/*__PICTURES__*/</script>
-<script>/*__MAP3D__*/</script>
-<script>/*__MODELS3D__*/</script>
-<script>/*__WONDERS3D__*/</script>
-<script>/*__CITIES3D__*/</script>
-<script>/*__WORLD3D__*/</script>
+<script id="srcMAP3D">/*__MAP3D__*/</script>
+<script id="srcMODELS3D">/*__MODELS3D__*/</script>
+<script id="srcWONDERS3D">/*__WONDERS3D__*/</script>
+<script id="srcCITIES3D">/*__CITIES3D__*/</script>
+<script id="srcWORLD3D">/*__WORLD3D__*/</script>
 <script>/*__APP__*/</script>
