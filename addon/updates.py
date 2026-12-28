@@ -9,6 +9,31 @@ Units have no daily limit on moves: write about their speed, never "moves a day"
 """
 
 RELEASES = [
+    {"version": "0.70.0", "new": [
+        ("Three things for every country", "In new games, each of the 20 countries has its own unit, its own building or improvement, and a power."),
+        ("A start that suits your country", "In new games, you begin on land your country does well on."),
+    ], "balance": [
+        ("City growth and unit costs in new games", "", "Differ by country"),
+        ("Library science in new games", "", "15% more"),
+        ("Foxglove in new games", "", "More of it"),
+        ("Research in new 10- and 14-day games", "", "5% slower"),
+    ], "better": [
+        ("Smarter computer players", "They use their country's strengths."),
+        ("Bug fixes", ""),
+    ]},
+    {"version": "0.69.0", "new": [
+        ("Choose your country", "20 countries, each with its own capital and a special building, unit or improvement."),
+        ("Free during the beta", "As a thank-you for testing, every country is free for now, and the ones you unlock are yours for life."),
+        ("Why some countries will cost money", "Every add-on I've made so far has been free, including features in Elemental that others charge for. Realm Empires is free to play too, but running its server costs money. After the beta, 12 of the 20 countries will be $0.99 each, or $9.99 for all. That helps cover the server and supports further development."),
+        ("Looping map", "In new games, go off the east edge and arrive in the west."),
+        ("Strategy view", "A flat map that's lighter on weaker devices. Find it in Settings."),
+        ("Improved natural wonders", "In new games, their bonuses have been revised to add more depth and strategy."),
+    ], "balance": [], "better": [
+        ("Settings page", "Every option in one place, in the game's menu."),
+        ("While you review", "See when a unit has nothing to do."),
+        ("UI improvements", "Builders show the charges they have left, and technologies show everything they improve."),
+        ("Bug fixes", ""),
+    ]},
     {"version": "0.68.0", "new": [
         ("Medical Breakthroughs", "Adds more strategy to all three paths to victory. Its three phases are spread across the tech tree: Phase I, after Writing, unlocks a science, renown or land bonus. Phase II strengthens it. Phase III, after Chemistry, wins by science. Replaces the Global Clinical Trial in new games."),
         ("Research queue", "Line up technologies in the order you want."),

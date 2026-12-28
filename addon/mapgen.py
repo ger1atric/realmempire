@@ -33,7 +33,13 @@ MAP_SIDE_BY_PLAYERS = {2: 26, 3: 31, 4: 36, 5: 40, 6: 44}
 MAP_SIDE_NEW_LANDS = {2: 30, 3: 35, 4: 41, 5: 46, 6: 50}
 
 
-def size_for_players(players, new_lands=False):
+# 0.69+ games: about as many tiles, but wider, and joined east to west (LOOP).
+MAP_SIZE_LOOP = {2: (40, 24), 3: (48, 26), 4: (56, 30), 5: (64, 34), 6: (68, 36)}
+
+
+def size_for_players(players, new_lands=False, loop=False):
+    if loop:
+        return MAP_SIZE_LOOP[max(2, min(int(players or 2), 6))]
     sides = MAP_SIDE_NEW_LANDS if new_lands else MAP_SIDE_BY_PLAYERS
     side = sides[max(2, min(int(players or 2), max(sides)))]
     return side, side
@@ -65,8 +71,25 @@ def unkey(k):
     return int(q), int(r)
 
 
+# A looping map (0.69+) joins its east and west sides. Its tiles' q carries the map's
+# width: LOOP x width is added to it, so everything that works from two tiles alone
+# (neighbors, distance) knows where the join is. No older map has a q near LOOP.
+LOOP = 1000
+
+
+def on_map(q, r):
+    """The tile really at (q, r): on a looping map, past one side is the other side."""
+    if q < 500:
+        return q, r
+    width = (q + 500) // LOOP
+    col = q - LOOP * width + (r - (r & 1)) // 2
+    return (q, r) if 0 <= col < width else (q - col + col % width, r)
+
+
 def neighbors(q, r):
-    return [(q + dq, r + dr) for dq, dr in NEIGHBORS]
+    if q < 500:
+        return [(q + dq, r + dr) for dq, dr in NEIGHBORS]
+    return [on_map(q + dq, r + dr) for dq, dr in NEIGHBORS]
 
 
 @functools.lru_cache(maxsize=65536)
@@ -78,7 +101,12 @@ def neighbor_keys(k):
 def distance(a, b):
     (q1, r1), (q2, r2) = a, b
     dq, dr = q1 - q2, r1 - r2
-    return (abs(dq) + abs(dq + dr) + abs(dr)) // 2
+    d = (abs(dq) + abs(dq + dr) + abs(dr)) // 2
+    if q1 < 500:
+        return d
+    width = (q1 + 500) // LOOP
+    dq += width if dq + dr / 2.0 < 0 else -width        # the other way round
+    return min(d, (abs(dq) + abs(dq + dr) + abs(dr)) // 2)
 
 
 # ---------------------------------------------------------------------------
@@ -88,8 +116,16 @@ def distance(a, b):
 class _Noise:
     """Seeded multi-octave value noise over a coarse lattice."""
 
-    def __init__(self, seed, octaves=3, scale=1.0):
-        self.octaves = []
+    def __init__(self, seed, octaves=3, scale=1.0, loop=0):
+        """loop: how many times as wide as tall the map is, when its sides join."""
+        self.octaves, self.loop = [], loop
+        if loop:
+            for o in range(octaves):
+                rng = random.Random(seed * 977 + o * 131)
+                rows = max(2, int(round(2 ** (o + 2) * scale / loop ** .5)))
+                cols = max(3, int(round(rows * loop)))
+                self.octaves.append(((cols, rows), [[rng.random() for _ in range(cols)] for _ in range(rows + 1)], 0.5 ** o))
+            return
         for o in range(octaves):
             rng = random.Random(seed * 977 + o * 131)
             # scale 1.0 reproduces the original lattice exactly
@@ -104,6 +140,17 @@ class _Noise:
     def at(self, x, y):
         """x, y in [0, 1]."""
         total, norm = 0.0, 0.0
+        if self.loop:
+            for (cols, rows), grid, amp in self.octaves:
+                gx, gy = x * cols, min(max(y, 0.0), 1.0) * rows
+                x0, y0 = math.floor(gx), min(int(gy), rows - 1)
+                tx, ty = self._smooth(gx - x0), self._smooth(gy - y0)
+                a, b = x0 % cols, (x0 + 1) % cols
+                top = grid[y0][a] * (1 - tx) + grid[y0][b] * tx
+                bot = grid[y0 + 1][a] * (1 - tx) + grid[y0 + 1][b] * tx
+                total += (top * (1 - ty) + bot * ty) * amp
+                norm += amp
+            return total / norm
         for size, grid, amp in self.octaves:
             gx, gy = x * (size - 1), y * (size - 1)
             x0, y0 = int(gx), int(gy)
@@ -123,7 +170,7 @@ class _Noise:
 def generate(seed, width=DEFAULT_W, height=DEFAULT_H, players=2, expanded_biomes=False,
              varied_terrain=False, resource_rarity=False, volcanoes=False, border_rivers=False,
              more_wonders=False, more_resources=False, wonder_land=False, new_lands=False,
-             wonder_ground=False, foxglove=False):
+             wonder_ground=False, foxglove=False, wonder_craft=False, countries=None):
     """Build a map from its seed. Every flag must match how the game was made:
     changing what a seed produces would reshape matches already in progress.
 
@@ -140,9 +187,13 @@ def generate(seed, width=DEFAULT_W, height=DEFAULT_H, players=2, expanded_biomes
     are mixed in (_add_resources).
     wonder_land (0.64+ games): the same map, but tiles beside a natural wonder pay
     by rules.WONDER_LAND (state.wonder_land_bonus).
+    wonder_craft (0.69+ games): the same map, but by rules.WONDER_CRAFT.
     wonder_ground (0.66+ games): natural wonders stand in land like the real
     place's (rules.WONDER_GROUND), and a river runs through the Grand Canyon.
     foxglove (0.68+ games): Foxglove tiles, spread anywhere; "near" puts two of them by every start (_place_foxglove).
+    countries (0.70+ games): the country in each seat (None for an empty one). The land is
+    the same, but each starts where it suits them (rules.HOMELANDS).
+    A new_lands map wider than it is tall (0.69+ games) joins east to west: see LOOP.
     new_lands (0.64+ games): seas, gulfs and islands anywhere on the map, bending
     ranges with passes, forest on their windy side and desert behind (see NEW LANDS).
     """
@@ -151,21 +202,24 @@ def generate(seed, width=DEFAULT_W, height=DEFAULT_H, players=2, expanded_biomes
     side = max(width, height)
     # Elevation keeps its broad shape so bigger maps are still one main
     # continent rather than a scatter of islands; extra octaves add local detail.
+    loop = width / float(height) if new_lands and width > height else 0
+    if loop:
+        side = math.sqrt(width * height)
     extra = 0 if side <= 24 else (1 if side <= 36 else 2)
-    elev_n = _Noise(seed, 4 + extra)
+    elev_n = _Noise(seed, 4 + extra, loop=loop)
     # Moisture scales with the map, so deserts and forests stay a sensible
     # number of tiles across instead of stretching into huge single blobs.
-    moist_n = _Noise(seed + 7919, 3, scale=1.0 if legacy else side / 24.0)
-    ridge_n = None if legacy else _Noise(seed + 104729, 2, scale=side / 10.0)
+    moist_n = _Noise(seed + 7919, 3, scale=1.0 if legacy else side / 24.0, loop=loop)
+    ridge_n = None if legacy else _Noise(seed + 104729, 2, scale=side / 10.0, loop=loop)
 
     raw = []
-    coastline = _Coastline(seed, players) if new_lands else None
+    coastline = (_LoopCoastline(seed, players, loop) if loop else _Coastline(seed, players)) if new_lands else None
     for row in range(height):
         for col in range(width):
             # offset -> axial
-            q = col - (row - (row & 1)) // 2
+            q = col - (row - (row & 1)) // 2 + (LOOP * width if loop else 0)
             r = row
-            nx, ny = col / (width - 1.0), row / (height - 1.0)
+            nx, ny = col / (float(width) if loop else width - 1.0), row / (height - 1.0)
 
             elev = elev_n.at(nx, ny)
             # Pull elevation down near the border so the landmass is a continent.
@@ -179,7 +233,7 @@ def generate(seed, width=DEFAULT_W, height=DEFAULT_H, players=2, expanded_biomes
                 "polar": abs(ny - 0.5) * 2.0,
             }
             if coastline:
-                entry["polar"] += .5 * (coastline.rim.at(ny, nx) - .5)     # the cold reaches unevenly
+                entry["polar"] += .5 * ((coastline.rim.at(nx, ny) if loop else coastline.rim.at(ny, nx)) - .5)     # the cold reaches unevenly
             if ridge_n is not None:
                 # Ridged noise peaks along lines, so mountains form chains.
                 entry["ridge"] = 1.0 - abs(2.0 * ridge_n.at(nx, ny) - 1.0)
@@ -229,7 +283,7 @@ def generate(seed, width=DEFAULT_W, height=DEFAULT_H, players=2, expanded_biomes
     if legacy:
         starts = _pick_starts(tiles, rng, players, width, height)
     elif new_lands:
-        starts = _pick_starts_new_lands(tiles, players)
+        starts = (_suited_starts(tiles, players, countries, seed) if countries and any(countries) else None) or _pick_starts_new_lands(tiles, players)
         _join_starts(tiles, starts)
     else:
         starts = _pick_starts_scaled(tiles, players)
@@ -250,21 +304,27 @@ def generate(seed, width=DEFAULT_W, height=DEFAULT_H, players=2, expanded_biomes
         for t in tiles.values():
             if t["near_wonder"] or t["natural_wonder"]:
                 t["wonder_land"] = True
+                if wonder_craft:
+                    t["wonder_craft"] = True
+        if wonder_craft:
+            world["wonder_craft"] = True
+    if countries and new_lands:
+        world["countries"] = list(countries)
     if volcanoes:
         place_volcanoes(world, players, int(volcanoes))
     if new_lands:
         _set_floods(world)
     if foxglove:
         _place_foxglove(world, random.Random(seed + 2971215073), foxglove in ("near", "few"),
-                        rules.FOXGLOVE_FEW_PER if foxglove == "few" else rules.FOXGLOVE_LAND_PER)
+                        rules.FOXGLOVE_FEW_PER if foxglove == "few" else rules.FOXGLOVE_LAND_PER, plenty=bool(countries))
     return world
 
 
-def _place_foxglove(world, rng, near_starts=False, land_per=rules.FOXGLOVE_LAND_PER):
+def _place_foxglove(world, rng, near_starts=False, land_per=rules.FOXGLOVE_LAND_PER, plenty=False):
     """0.68+ maps: Foxglove tiles well apart, wherever they fall, so some players
     have to go and find theirs. `near_starts`: FOXGLOVE_NEAR in reach of every
     start first, the same for everyone, then one more for every `land_per` land tiles
-    (a bigger number leaves out the last of them and moves none). Placed last, from its own
+    (`plenty`: 0.70+ maps, where more of it is spread; a bigger number leaves out the last of them and moves none). Placed last, from its own
     stream, so the rest of the map is as it would be without them."""
     tiles, starts = world["tiles"], [tuple(s) for s in world["starts"]]
     spec = rules.RESOURCES["foxglove"]
@@ -297,9 +357,10 @@ def _place_foxglove(world, rng, near_starts=False, land_per=rules.FOXGLOVE_LAND_
                 put(k)
                 have += 1
     land = sum(1 for t in tiles.values() if rules.is_land(t["terrain"]))
+    base, per = rules.FOXGLOVE_SPREAD_070 if plenty else (rules.FOXGLOVE_SPREAD_BASE, rules.FOXGLOVE_SPREAD_PER)
     more = (round(land / float(land_per)) if near_starts
-            else rules.FOXGLOVE_SPREAD_BASE + round(land / float(rules.FOXGLOVE_SPREAD_PER)))
-    clear, gap = (rules.FOXGLOVE_REACH + 1, rules.FOXGLOVE_GAP) if near_starts else (0, rules.FOXGLOVE_SPREAD_GAP)
+            else base + round(land / float(per)))
+    clear, gap = (rules.FOXGLOVE_REACH + 1, rules.FOXGLOVE_GAP) if near_starts else (0, rules.FOXGLOVE_SPREAD_GAP_070 if plenty else rules.FOXGLOVE_SPREAD_GAP)
     for k in order:
         if more <= 0:
             break
@@ -554,7 +615,7 @@ def _dig_lakes(tiles, rng, land_per_lake=LAKE_LAND_PER_LAKE):
     def near_sea(d):
         """Every place closer than d to the sea."""
         steps = [(q, r) for q in range(1 - d, d) for r in range(1 - d, d) if distance((0, 0), (q, r)) < d]
-        return {(q + a, r + b) for q, r in sea for a, b in steps}
+        return {on_map(q + a, r + b) for q, r in sea for a, b in steps}
     shore, beside = near_sea(LAKE_FROM_SEA), near_sea(2)
     options = [t for t in land if t["elev"] <= lowland and t["terrain"] not in ("mountain", "hills")
                and (t["q"], t["r"]) not in shore]
@@ -568,7 +629,7 @@ def _dig_lakes(tiles, rng, land_per_lake=LAKE_LAND_PER_LAKE):
             continue
 
         def touches_other(q, r):
-            return any((q + dq, r + dr) in dug for dq, dr in NEIGHBORS) or (q, r) in dug
+            return any(n in dug for n in neighbors(q, r)) or (q, r) in dug
         if touches_other(start["q"], start["r"]):
             continue
         size = rng.randint(*LAKE_SIZE)
@@ -577,15 +638,14 @@ def _dig_lakes(tiles, rng, land_per_lake=LAKE_LAND_PER_LAKE):
             inside = set(lake)
             edge = {}
             for q, r in lake:
-                for dq, dr in NEIGHBORS:
-                    nq, nr = q + dq, r + dr
+                for nq, nr in neighbors(q, r):
                     if (nq, nr) in inside or (nq, nr) in edge:
                         continue
                     t = tiles.get(key(nq, nr))
                     if (t is None or not rules.is_land(t["terrain"]) or t["terrain"] == "mountain"
                             or (nq, nr) in beside or touches_other(nq, nr)):
                         continue
-                    touching = sum((nq + a, nr + b) in inside for a, b in NEIGHBORS)
+                    touching = sum(n in inside for n in neighbors(nq, nr))
                     edge[(nq, nr)] = touching + rng.random() * LAKE_ROUGHNESS
             if not edge:
                 break
@@ -1036,7 +1096,7 @@ def _wonder_group(world, wid, spec, order, near_main, clear, wonders):
             if not fits(k, step) or tiles[k]["terrain"] not in spec["terrain"]:
                 continue
             for shape in shapes:
-                group = [key(q + a, r + b) for a, b in shape]
+                group = [key(*on_map(q + a, r + b)) for a, b in shape]
                 right = sum(1 for g in group if (tiles.get(g) or {}).get("terrain") in spec["terrain"])
                 if right < (len(group) if step < 2 else (len(group) + 1) // 2) or not all(fits(g, step) for g in group):
                     continue
@@ -1339,10 +1399,16 @@ def place_volcanoes(world, players=2, level=2):
         return [key(*n) for n in neighbors(*unkey(k))
                 if key(*n) in tiles and rules.is_land(tiles[key(*n)]["terrain"])]
 
-    for terrain in ("mountain", "hills"):       # hills only if a map has no free mountain
+    homes = [s for s, c in zip(starts, world.get("countries") or ())
+             if any(row[0] == "volcano" for row in rules.HOMELANDS.get(c) or ())]
+    # The first stands near whoever's land should have one (0.70+ maps).
+    rounds = [("mountain", homes), ("hills", homes)] if homes else []
+    for terrain, near in rounds + [("mountain", None), ("hills", None)]:       # hills only if a map has no free mountain
         for k in order:
-            if len(volcanoes) >= count:
+            if len(volcanoes) >= (1 if near else count):
                 break
+            if near and not any(distance(unkey(k), s) <= 5 for s in near):
+                continue
             t = tiles[k]
             pos = unkey(k)
             if (t["terrain"] != terrain or t["natural_wonder"] or t["near_wonder"] or t["village"]
@@ -1374,7 +1440,7 @@ def workable_tiles(center_q, center_r, radius=rules.CITY_WORK_RADIUS):
     out = []
     for dq in range(-radius, radius + 1):
         for dr in range(max(-radius, -dq - radius), min(radius, -dq + radius) + 1):
-            out.append((center_q + dq, center_r + dr))
+            out.append(on_map(center_q + dq, center_r + dr))
     return out
 
 
@@ -1452,6 +1518,55 @@ class _Coastline:
         return e
 
 
+class _LoopCoastline:
+    """The same for a map whose sides join: ice and sea to the north and south, and one
+    or two oceans that run from one to the other, so there is a world to sail round."""
+
+    def __init__(self, seed, players, wide):
+        rng = random.Random(seed * 5 + 27644437)
+        self.wide = wide
+        self.bend = _Noise(seed + 31337, 3, loop=wide)
+        self.rim = _Noise(seed + 49999, 2, scale=1.6, loop=wide)
+        small = int(players or 2) <= 3
+        first = rng.uniform(-.03, .03)         # the main ocean lies where the sides join
+        self.oceans = [(first, rng.uniform(.10, .13), rng.uniform(0, 6.28))]
+        if not small or rng.random() < .5:
+            self.oceans.append((first + rng.uniform(.38, .62), rng.uniform(.06, .10), rng.uniform(0, 6.28)))
+        self.seas = [(rng.random(), rng.uniform(.28, .72), rng.uniform(.10, .16), rng.random() < SEA_ISLAND_CHANCE)
+                     for _ in range(max(1, rng.choice(SEAS) - small))]
+        self.gulfs = [(rng.randrange(2), rng.random(), rng.uniform(.30, .50), rng.uniform(.035, .06))
+                      for _ in range(rng.choice(GULFS))]
+        self.isles = [(rng.random(), rng.uniform(.13, .87), rng.uniform(.035, .06))
+                      for _ in range(rng.randint(*OFFSHORE) + 3)]
+
+    def _across(self, a, b):
+        """How far apart two places are, the short way round, in map heights."""
+        return abs((a - b + .5) % 1.0 - .5) * self.wide
+
+    def shape(self, elev, nx, ny):
+        wob = self.bend.at(nx, ny) - .5
+        rim = min(ny, 1 - ny)
+        e = elev * .60 + .30 * min(1.0, max(0.0, rim * 2.6 + wob * .55) * 1.7) + wob * .35
+        e -= .60 * _bump(max(0.0, rim - .05 - .20 * (self.rim.at(nx, ny) - .5)), .042)
+        for x, w, turn in self.oceans:
+            e -= .72 * _bump(self._across(nx, x + .10 * math.sin(ny * 5 + turn) / self.wide) + wob * .3, w * self.wide)
+        for x, y, w, isle in self.seas:
+            d = math.hypot(self._across(nx, x), ny - y)
+            e -= .85 * _bump(d + wob * .28, w)
+            if isle:
+                e += 1.1 * _bump(d, .05)
+        for side, at, depth, w in self.gulfs:
+            inward = 1 - ny if side else ny
+            if inward < depth:
+                e -= .70 * _bump(self._across(nx, at) - abs(wob) * .4 * inward / depth, w + .04 * (1 - inward / depth))
+        for x, y, w in self.isles:
+            if e < .30:                                  # only where there's sea to stand in
+                e += .75 * _bump(math.hypot(self._across(nx, x), ny - y), w)
+        if rim < .04:                                    # the ice: water all along the top and bottom
+            e -= .9
+        return e
+
+
 def _raise_bent_ranges(raw, rng):
     """Ranges that bend, swell and thin out, broken by passes; then the climate:
     wet where the wind meets a range, dry behind it."""
@@ -1460,6 +1575,8 @@ def _raise_bent_ranges(raw, rng):
     if not land:
         return
     n, side = len(land) / (1.0 - P_OCEAN), max(t["col"] for t in raw) + 1
+    if raw[0]["q"] >= 500:
+        side = int(len(raw) ** .5)               # a looping map is wider than tall
     want_m = round(n * P_MOUNTAIN)
     want_h = round(n * P_HILLS * P_HILL_OF_HIGH)
     want_hl = round(n * P_HILLS * (1.0 - P_HILL_OF_HIGH))
@@ -1473,10 +1590,10 @@ def _raise_bent_ranges(raw, rng):
     def at(x, y):
         r = y / 1.5
         q = x / 3 ** .5 - r / 2
-        return min(((round(q) + i, round(r) + j) for i in (-1, 0, 1) for j in (-1, 0, 1)),
-                   key=lambda k: ((xy(k)[0] - x) ** 2 + (xy(k)[1] - y) ** 2, k))
+        return on_map(*min(((round(q) + i, round(r) + j) for i in (-1, 0, 1) for j in (-1, 0, 1)),
+                           key=lambda k: ((xy(k)[0] - x) ** 2 + (xy(k)[1] - y) ** 2, k)))
 
-    inland = [k for k in land if all(is_land((k[0] + a, k[1] + b)) for a, b in NEIGHBORS)]
+    inland = [k for k in land if all(is_land(n) for n in neighbors(*k))]
     peaks, passes, middles = set(), set(), []
     for go in range(300):
         if len(peaks) >= want_m:
@@ -1500,8 +1617,7 @@ def _raise_bent_ranges(raw, rng):
             else:
                 run += 1
                 peaks.add(here)
-                for a, b in NEIGHBORS:
-                    beside = (here[0] + a, here[1] + b)
+                for beside in neighbors(*here):
                     if is_land(beside) and 2 <= run < gap and rng.random() < .10 + .32 * swell:
                         peaks.add(beside)
             if len(peaks) >= want_m:
@@ -1510,7 +1626,7 @@ def _raise_bent_ranges(raw, rng):
             x, y = x + math.cos(angle) * 1.72, y + math.sin(angle) * 1.72
     for k in sorted(passes):        # a pass is open ground with peaks on two sides and a way through
         peaks.discard(k)
-        ring = [(k[0] + a, k[1] + b) in peaks for a, b in NEIGHBORS]
+        ring = [n in peaks for n in neighbors(*k)]
         if sum(ring[i] != ring[i - 1] for i in range(6)) < 4:
             passes.discard(k)
     for k in peaks:
@@ -1521,8 +1637,7 @@ def _raise_bent_ranges(raw, rng):
     while frontier:
         nxt = []
         for q, r in frontier:
-            for dq, dr in NEIGHBORS:
-                k = (q + dq, r + dr)
+            for k in neighbors(q, r):
                 if is_land(k) and k not in dist:
                     dist[k] = dist[(q, r)] + 1
                     nxt.append(k)
@@ -1538,11 +1653,11 @@ def _raise_bent_ranges(raw, rng):
     for (q, r), t in by.items():
         t["moist"] = .62 * t["moist"] + .19
         for d in range(1, 7):
-            if (q - wind * d, r) in peaks or (q - wind * d, r + 1) in peaks:
+            if on_map(q - wind * d, r) in peaks or on_map(q - wind * d, r + 1) in peaks:
                 t["moist"] -= RAIN_SHADOW * (1 - d / 8.0)
                 break
         for d in range(1, 5):
-            if (q + wind * d, r) in peaks:
+            if on_map(q + wind * d, r) in peaks:
                 t["moist"] += WINDWARD_RAIN * (1 - d / 6.0)
                 break
     for t in raw:
@@ -1552,9 +1667,11 @@ def _raise_bent_ranges(raw, rng):
 def _widen_shallows(tiles, seed):
     """Shallow water reaches a tile further out along some coasts, so islands
     near them can be reached with Sailing alone."""
-    shelf = _Noise(seed + 15485863, 2, scale=2.0)
     width = max(t["col"] for t in tiles.values()) or 1
     height = max(t["row"] for t in tiles.values()) or 1
+    loop = min(t["q"] for t in tiles.values()) >= 500
+    shelf = _Noise(seed + 15485863, 2, scale=2.0, loop=(width + 1.0) / (height + 1) if loop else 0)
+    width += loop
     out = [k for k, t in tiles.items() if t["terrain"] == "ocean"
            and any(tiles.get(key(*n), {}).get("terrain") == "coast" for n in neighbors(t["q"], t["r"]))
            and shelf.at(t["col"] / width, t["row"] / height) > .54]
@@ -1598,6 +1715,130 @@ def _pick_starts_new_lands(tiles, players):
     order = random.Random(len(tiles) * 31 + sum(q * 7 + r for q, r in starts))
     order.shuffle(starts)           # which seat gets which land is luck, not join order
     return [list(s) for s in starts]
+
+
+def _homeland(tiles, k):
+    """What lies around a spot, for rules.HOMELANDS: tiles its city could work count
+    whole and the ring beyond half."""
+    out = {}
+    q, r = unkey(k)
+    kinds, goods = set(), set()
+
+    def add(what, n):
+        out[what] = out.get(what, 0.0) + n
+
+    for pos in workable_tiles(q, r, rules.CITY_WORK_RADIUS + 1):
+        t = tiles.get(key(*pos))
+        if not t:
+            continue
+        far = distance((q, r), pos)
+        n = 1.0 if far <= rules.CITY_WORK_RADIUS else 0.5
+        terrain = t["terrain"]
+        add(terrain, n)
+        if terrain in ("coast", "ocean"):
+            add("water", n if terrain == "coast" else 0.0)
+            if far == 1 and terrain == "coast":
+                out["port"] = 1.0
+        else:
+            kinds.add(terrain)
+        if terrain in ("grassland", "plains"):
+            add("open", n)
+        if terrain in ("hills", "mountain"):
+            add("peaks", n)
+        if terrain in ("highland", "savanna", "badlands"):
+            add("dry", n)
+        if t["river"] and terrain not in ("coast", "ocean"):
+            add("river", n)
+            if terrain in rules.FLOODPLAIN:
+                add("flood", n)
+            if terrain == "desert":
+                add("nile", n)
+        if t["resource"] and n == 1.0:
+            goods.add(t["resource"])
+    out["kinds"], out["goods"] = float(len(kinds)), float(len(goods))
+    return out
+
+
+def _suited(has, country):
+    want = rules.HOMELANDS.get(country) or ()
+    return sum(w * min(1.0, has.get(what, 0.0) / n) for what, w, n in want) / (sum(w for _what, w, _n in want) or 1.0)
+
+
+def suits(tiles, k, country):
+    """0 to 1: how well the land around a spot suits a country (rules.HOMELANDS)."""
+    return _suited(_homeland(tiles, k), country) if country in rules.HOMELANDS else 0.0
+
+
+def _land_worth(tiles, k):
+    """What starting here has been worth (rules.LAND_WORTH)."""
+    q, r = unkey(k)
+    each, out = rules.LAND_WORTH, 0.0
+    for pos in workable_tiles(q, r, rules.CITY_WORK_RADIUS):
+        t = tiles.get(key(*pos))
+        if t:
+            out += each.get(t["terrain"], 0.0) + (each["resource"] if t["resource"] else 0.0)
+            if t["river"] and t["terrain"] not in ("coast", "ocean"):
+                out += each["river"]
+    for pos in workable_tiles(q, r, 6):
+        t = tiles.get(key(*pos))
+        if t and t["terrain"] not in ("coast", "ocean"):
+            out += each["land"]
+    return out
+
+
+def _suited_starts(tiles, players, countries, seed):
+    """0.70+ maps: a start for each seat on land like its country's own, spread over the
+    lands and as far apart as ever. Empty seats just take good ground."""
+    seats_of = list(countries)[:players] + [None] * max(0, players - len(countries))
+    plain = _pick_starts_new_lands(tiles, players)
+    if len(plain) < players:
+        return None
+    group_of, groups = landmasses(tiles)
+    room, scores, worths = {}, [], []
+    for s in plain:
+        k = key(*s)
+        room[group_of[k]] = room.get(group_of[k], 0) + 1
+        scores.append(_score_start(tiles, tiles[k]))
+        worths.append(_land_worth(tiles, k))
+    usual, fair = sum(scores) / len(scores), sum(worths) / len(worths)
+    floors = [rules.HOMELAND_FLOOR.get(c, rules.HOMELAND_FLOOR_USUAL) * usual for c in seats_of]
+    spots = []
+    for g in room:
+        for k in groups[g]:
+            score = _score_start(tiles, tiles[k])
+            if score >= min(floors):
+                spots.append((k, unkey(k), g, score, _land_worth(tiles, k) - fair, _homeland(tiles, k)))
+    lists = []
+    for c, floor in zip(seats_of, floors):
+        rows = [(round(rules.HOMELAND_WEIGHT * _suited(has, c) - max(0.0, abs(rich - rules.HOMELAND_TILT.get(c, 0.0)) - rules.LAND_WORTH_SLACK), 4), k, pos, g)
+                for k, pos, g, score, rich, has in spots if score >= floor]
+        rows.sort(key=lambda p: (-p[0], p[1]))
+        lists.append(rows)
+    gaps = {g: max(6, int(math.sqrt(len(groups[g]) / float(n)) * 0.9)) for g, n in room.items()}
+    rng = random.Random(seed * 13 + 86028121)
+    best = None
+    for less in range(0, 6):
+        for _ in range(24):
+            order = list(range(players))
+            rng.shuffle(order)
+            left, taken, total = dict(room), {}, []
+            for i in order:
+                for value, _k, pos, g in lists[i]:
+                    gap = max(4, gaps[g] - less)
+                    if left[g] > 0 and all(distance(pos, p) >= (gap if h == g else min(gap, 8)) for p, h in taken.values()):
+                        taken[i] = (pos, g)
+                        left[g] -= 1
+                        total.append(value)
+                        break
+                else:
+                    break
+            if len(total) == players:
+                worth = sum(total) + players * min(total)
+                if best is None or worth > best[0]:
+                    best = (worth, [list(taken[i][0]) for i in range(players)])
+        if best:
+            return best[1]
+    return None
 
 
 def _join_starts(tiles, starts):

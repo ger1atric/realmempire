@@ -35,7 +35,7 @@
           <button id="practiceBtn2" class="hm-btn s" data-text="practice.button"></button>
         </div>
         <div class="hm-foot">
-          <button id="langBtn2" class="hm-btn s plain hm-fb" data-text="language.title"></button>
+          <button id="settingsBtn2" class="hm-btn s plain hm-fb" data-text="settings.title"></button>
           <button id="newsBtn2" class="hm-btn s plain hm-fb" data-text="updates.title"></button>
           <button id="feedbackBtn2" class="hm-btn s plain hm-fb" data-text="feedback.title"></button>
           <button id="thumbBtn" class="hm-btn s plain hm-fb" data-text="thumb.button"></button>
@@ -72,6 +72,7 @@
             <div class="hm-r"><div><h3 data-text="new.computers"></h3><p data-text="new.computers_sub"></p></div><div class="hm-step" data-k="bots"><button aria-label="Fewer">&minus;</button><b>0</b><button aria-label="More">+</button></div></div>
             <div class="hm-r" id="rowLevel"><div><h3 data-text="new.level"></h3><p id="levelHint"></p></div><div class="seg" id="botLevel" data-value="normal"><button data-v="easy" data-text="new.easy"></button><button data-v="normal" class="on" data-text="new.normal"></button><button data-v="hard" data-text="new.hard"></button></div></div>
             <div class="hm-r"><div><h3 data-text="new.length"></h3><p id="lengthHint"></p></div><div class="seg" id="gameDays" data-value="7"><button data-v="7" class="on" data-text="new.short"></button><button data-v="10" data-text="new.medium"></button><button data-v="14" data-text="new.long"></button></div></div>
+            <div class="hm-r" id="rowLand"><div><h3 data-text="land.yours"></h3><p id="landHint"></p></div><button id="landPickBtn" class="hm-btn s"></button></div>
             <div class="hm-r" id="rowOpen"><div><h3 data-text="new.who"></h3><p id="openHint"></p></div><div class="seg" id="gameVisibility" data-value="private"><button data-v="private" class="on" data-text="new.invite"></button><button data-v="public" data-text="new.anyone"></button></div></div>
           </section>
           <aside class="hm-panel hm-side"><h3 data-text="new.players"></h3><div class="hm-seats" id="newSeats"></div><p id="createSummary"></p><button id="createBtn" class="hm-btn main"></button></aside>
@@ -109,6 +110,17 @@
     </div>
   </div>
 
+  <div id="lands" class="screen">
+    <div class="hm-map"></div>
+    <div class="hm">
+      <main class="hm-page"><div class="hm-wrap ld-wrap">
+        <div class="hm-top ld-top"><button id="landBack" class="hm-btn hm-back-btn" aria-label="Back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button><h2 id="landTitle"></h2><button id="landRandom" class="hm-btn" data-text="land.random"></button></div>
+        <div class="ld-body"><div class="ld-grid" id="landGrid"></div><aside class="hm-panel ld-side" id="landSide"></aside></div>
+      </div></main>
+      <div id="landAsk" class="ld-over" hidden></div>
+    </div>
+  </div>
+
   <div id="results" class="screen">
     <div class="lobby-card results-card">
       <div class="results-kicker" id="resKicker"></div>
@@ -141,10 +153,10 @@
       <button id="moreBtn" class="p-ib" aria-label="More"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg></button>
       <div id="moreMenu" class="more-menu" hidden>
         <button id="helpBtn">How to play</button>
+        <button id="landsBtn" data-text="land.countries"></button>
+        <button id="settingsBtn" data-text="settings.title"></button>
         <button id="newsBtn" data-text="updates.title"></button>
         <button id="feedbackBtn" data-text="feedback.title"></button>
-        <button id="langBtn" data-text="language.title"></button>
-        <button id="adviceBtn">Advisor</button>
         <button id="debugBtn" class="debug-btn" hidden>Debug</button>
         <button id="leaveBtn">Leave game</button>
       </div>
@@ -229,6 +241,8 @@
 
   <div id="prize" class="overlay"><div id="prizeCard" class="pz-in" role="dialog" aria-modal="true"></div></div>
 
+  <div id="kit" class="overlay"><div id="kitCard" class="kt" role="dialog" aria-modal="true"></div></div>
+
   <div id="discovery" class="overlay">
     <div id="discoveryCard" class="discovery-card" role="dialog" aria-modal="true">
       <div id="discoveryIcon" class="discovery-icon"></div>
@@ -267,6 +281,16 @@
         <button id="confirmCancel" class="ghost">Stay</button>
         <button id="confirmOk" class="danger"></button>
       </div>
+    </div>
+  </div>
+
+  <div id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="hm-map"></div>
+    <div class="hm">
+      <main class="hm-page"><div class="hm-wrap st">
+        <div class="hm-top"><button id="setBack" class="hm-btn" aria-label="Back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button><h2 id="setTitle" data-text="settings.title"></h2></div>
+        <div id="setBody"></div>
+      </div></main>
     </div>
   </div>
 

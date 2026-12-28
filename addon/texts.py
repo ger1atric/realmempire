@@ -251,6 +251,14 @@ def apply_to_rules(entries):
         if beside:
             spec["land_near"] = beside
             spec["land_desc"] = fill(" ".join((entries.get("natural.land") or "").split()), {"bonus": beside})
+        # 0.69+ games (rules.WONDER_CRAFT): the bonus, and what to say on a tile beside it.
+        craft = " ".join((entries.get("naturalcraft." + item_id) or "").split())
+        if craft:
+            land = rules.WONDER_CRAFT.get(item_id) or {}
+            worked = "give" in land or "park" in land
+            spec["craft_desc"] = (fill(" ".join((entries.get("natural.land") or "").split()), {"bonus": craft})
+                                  if worked else craft)
+            spec["craft_near"] = craft if worked else " ".join((entries.get("naturalbeside." + item_id) or "").split())
         unit = spec.get("unit")
         spec["unit_desc"] = (fill(" ".join((entries.get("naturalunit." + unit["kind"]) or "").split()), unit)
                              if unit else "")

@@ -32,7 +32,7 @@ def _pool_goal_met(eid, game, session, buildings):
     kind, value = rules.EUREKA_POOL_GOALS[eid]
     cities = game.get("cities") or []
     units = game.get("units") or []
-    improvements = list((game.get("improvements") or {}).values())
+    improvements = [rules.counts_as(i) for i in (game.get("improvements") or {}).values()]
     researched = (game.get("techs") or {}).get("researched") or []
     if kind == "pace":
         return game.get("reviews_today", 0) >= rules.eureka_target(game, eid)
@@ -57,7 +57,7 @@ def _pool_goal_met(eid, game, session, buildings):
     if kind == "cities":
         return len(cities) >= value
     if kind == "claims":
-        return game.get("tiles_bought", 0) >= value
+        return game.get("tiles_bought", 0) + game.get("free_claimed", 0) >= value
     if kind == "explored":
         return explored_count(game) >= value
     if kind == "resource":

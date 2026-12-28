@@ -7,12 +7,14 @@ simulated headlessly. Persistence lives in __init__.py, sync in net.py.
 # Importable both as an add-on package and standalone (headless tests).
 try:
     from . import countries
+    from . import kits
     from . import mapgen
     from . import rules
     from . import texts
     from . import yields
 except ImportError:
     import countries  # noqa: F401
+    import kits  # noqa: F401
     import mapgen  # noqa: F401
     import rules  # noqa: F401
     import texts  # noqa: F401
@@ -208,10 +210,207 @@ def nonbuilding_effects(empire):
         _found_effects(empire)))
 
 
+# -- what a country does its own way (0.69+ games, rules.SPECIALS) ----------------
+
+# Countries with something that waits for a technology: {country: the technology}.
+_LATE = {land: x["from"] for land, own in rules.KITS.items() for x in own if "from" in x}
+
+
+def specials(empire):
+    """Everything this empire's country does its own way: one thing in 0.69 games and for
+    the simplest countries, three (rules.KITS) for the others since 0.70."""
+    if not (empire or {}).get("country_craft"):
+        return ()
+    land = empire.get("country")
+    if empire.get("country_kit") and land in rules.KITS:
+        own, done = rules.KITS[land], (empire.get("techs") or {}).get("researched") or ()
+        if land in _LATE and _LATE[land] not in done:
+            return [x for x in own if "from" not in x]
+        return own
+    return (rules.SPECIALS[land],) if land in rules.SPECIALS else ()
+
+
+def special(empire, what=None):
+    """The entry for this empire's country in games that have them, else {}.
+    `what`: the one with that id. Without: its building if it has one, else its first."""
+    own = specials(empire)
+    if what is None:
+        return next((x for x in own if x["kind"] == "building"), own[0] if own else {})
+    return next((x for x in own if x["id"] == what), {})
+
+
+def special_item(empire, kind, item_id):
+    """The special standing in for this building, unit or improvement here, else {}."""
+    return next((x for x in specials(empire) if x["kind"] == kind and x.get("base") == item_id), {})
+
+
+def item_name(empire, kind, item_id):
+    """What this empire calls an item: its country's own name for its special one."""
+    spec = special_item(empire, kind, item_id)
+    if spec:
+        return texts.t("special.%s.name" % spec["id"])
+    return ((rules.IMPROVEMENTS if kind == "improvement" else _table(kind)).get(item_id) or {}).get("name", item_id)
+
+
+def special_words(spec, part="desc"):
+    """What a special does: "desc" on its own (the country picker), "extra" to go
+    after the usual text of the item it stands in for ("" if that says it all)."""
+    key = "special.%s.%s" % ((spec or {}).get("text") or (spec or {}).get("id"), part)
+    if not spec or not texts.data().get(key):
+        return ""
+    more = {"cut": round(100 * spec.get("wonder_cut", 0)), "rate_pct": round(200 * spec.get("rate", 0), 1)}
+    more["rate_pct"] = int(more["rate_pct"]) if more["rate_pct"] == int(more["rate_pct"]) else more["rate_pct"]
+    return texts.t(key, **dict(rules.IMPROVEMENTS.get(spec.get("base")) or {}, **dict(spec, **dict(more, **kits.words(spec)))))
+
+
+def special_site(empire, city):
+    """The tile this city's special building stands on, or None without one."""
+    spec = special(empire)
+    if not spec or spec["kind"] != "building" or spec["base"] not in (city.get("buildings") or []):
+        return None
+    k = city.get("special_site")
+    return k if k and (empire.get("building_tiles") or {}).get(k) == spec["base"] else None
+
+
+def beside_count(empire, world, k):
+    """How many of the six tiles around k this empire's special building counts."""
+    spec, tiles = special(empire), (world or {}).get("tiles") or {}
+    near = [n for n in mapgen.neighbor_keys(k) if n in tiles]
+    if "river_prod" in spec:
+        return sum(1 for n in near if rules.is_land(tiles[n]["terrain"]) and rules.river_tile(tiles[n]))
+    if "wood_prod" in spec:
+        return min(spec.get("most", 6), sum(1 for n in near if tiles[n]["terrain"] in ("forest", "tundra")))
+    if "peak_renown" in spec:
+        return min(spec["most"], sum(1 for n in near if tiles[n]["terrain"] == "mountain"))
+    if "farm_prod" in spec:
+        return sum(1 for n in near if rules.counts_as(tiles[n].get("improvement")) == "farm"
+                   and tiles[n].get("owner") == empire["uid"])
+    if "camp_gold" in spec:
+        return sum(1 for n in near if tiles[n].get("improvement") == "camp" and tiles[n].get("owner") == empire["uid"])
+    if "land_culture" in spec:
+        return len({tiles[n]["terrain"] for n in near}) // spec.get("kinds", 1)
+    if "rate" in spec:
+        placed = empire.get("building_tiles") or {}
+        return sum(1 for n in near if n in placed)
+    return 0
+
+
+def resource_kinds(empire, world):
+    """The different resources on this empire's land."""
+    tiles = (world or {}).get("tiles") or {}
+    return {tiles[k]["resource"] for k in _owned(empire["uid"], world) if tiles[k].get("resource")}
+
+
+def road_partners(empire, city):
+    """How many of your other cities a road joins to this one."""
+    cities = {mapgen.key(c["q"], c["r"]) for c in empire.get("cities") or []}
+    start = mapgen.key(city["q"], city["r"])
+    way = set(empire.get("roads") or []) | cities
+    seen, todo = {start}, [start]
+    while todo:
+        for n in mapgen.neighbor_keys(todo.pop()):
+            if n in way and n not in seen:
+                seen.add(n)
+                todo.append(n)
+    return len(seen & cities) - 1
+
+
+def special_city_yields(empire, world, city):
+    """What this city's special building adds to one payout of its tiles, and in 0.70 games
+    its country's power and what its units left there (kits.city_yields)."""
+    out = _building_yields(empire, world, city)
+    for res, n in kits.city_yields(empire, world, city).items():
+        out[res] = out.get(res, 0) + n
+    return out
+
+
+def _building_yields(empire, world, city):
+    spec = special(empire)
+    if not spec or spec["kind"] != "building" or spec["base"] not in (city.get("buildings") or []):
+        return {}
+    k, out = special_site(empire, city), {}
+    for key, res in (("river_prod", "prod"), ("wood_prod", "prod"), ("peak_renown", "renown"),
+                     ("camp_gold", "gold"), ("land_culture", "culture")):
+        if key in spec and k:
+            out[res] = spec[key] * beside_count(empire, world, k)
+    if "science" in spec:
+        out["science"] = spec["science"] if city_works(empire, city, "writing") else 0
+    if "resource_gold" in spec:
+        out["gold"] = spec["resource_gold"] * min(spec.get("most", 99), len(resource_kinds(empire, world)))
+    if "road_gold" in spec:
+        out["gold"] = spec["road_gold"] * road_partners(empire, city)
+    return out
+
+
+def _join_by_road(empire, world, city):
+    """A new Caravanserai: a road to the nearest of your cities not on one yet."""
+    others = sorted((c for c in empire.get("cities") or [] if c is not city),
+                    key=lambda c: mapgen.distance((c["q"], c["r"]), (city["q"], city["r"])))
+    roads = empire.setdefault("roads", [])
+    for c in others:
+        path = find_path(world, set(world["tiles"]), (city["q"], city["r"]), (c["q"], c["r"]), roads) if world else None
+        if not path or any(not rules.is_land(world["tiles"][mapgen.key(*p)]["terrain"]) for p in path):
+            continue
+        new = [mapgen.key(*p) for p in path[1:-1] if mapgen.key(*p) not in roads]
+        roads.extend(new)
+        if new:
+            return
+
+
+def begin_country(empire):
+    """What a country starts the game with, once."""
+    own = specials(empire)
+    if not own or empire.get("country_begun"):
+        return
+    empire["country_begun"] = True
+    done = empire["techs"]["researched"]
+    for spec in own:
+        done.extend(t for t in spec.get("techs") or () if t not in done)
+
+
+def note_resources(empire, world, found=()):
+    """A Voyageur's finds: gold for each new kind of resource among the tiles just
+    seen. Returns messages. What the start showed doesn't count."""
+    spec = special(empire, "voyageur")
+    if not spec:
+        return []
+    tiles = world["tiles"]
+    seen = empire.get("resources_seen")
+    if seen is None:
+        seen = empire["resources_seen"] = sorted({tiles[k]["resource"] for k in empire.get("explored") or []
+                                                  if k in tiles and tiles[k].get("resource")})
+    msgs = []
+    for k in sorted(found):
+        res = (tiles.get(k) or {}).get("resource")
+        if res and res not in seen:
+            seen.append(res)
+            empire["resources"]["gold"] = empire["resources"].get("gold", 0.0) + spec["find_gold"]
+            today = empire.setdefault("today", {x: 0.0 for x in RESOURCES})
+            today["gold"] = today.get("gold", 0.0) + spec["find_gold"]
+            cap_gold(empire)
+            msgs.append(texts.t("special.voyageur.found", resource=texts.small(res), gold=spec["find_gold"]))
+    return msgs
+
+
+def set_improvement(world, k, imp):
+    t = world["tiles"][k]
+    t["improvement"] = imp
+    if imp == "terrace":
+        t["peaks"] = peaks_beside(world, k)
+    if imp == "national_park":
+        kits.mark_wild(world, k)
+
+
+def peaks_beside(world, k):
+    return sum(1 for n in mapgen.neighbor_keys(k) if (world["tiles"].get(n) or {}).get("terrain") == "mountain")
+
+
 def _found_effects(empire):
     """The natural wonders whose bonus comes from having found them: every one,
     or in 0.64+ games only those that don't pay the land beside them instead."""
     found = empire.get("natural_wonders") or ()
+    if empire.get("wonder_craft"):          # 0.69+: Monument Valley's is in _angkor_rules
+        return [w for w in found if w not in rules.WONDER_CRAFT and w not in rules.WONDER_FOUND]
     return [w for w in found if w not in rules.WONDER_LAND] if empire.get("wonder_land") else found
 
 
@@ -226,6 +425,9 @@ def _angkor_rules(empire, effects):
     for key in (("streak_insurance", "daily_renown", "streak_renown") if cheap_works(empire)
                 else ("works_discount",)):
         effects.pop(key, None)
+    if (empire or {}).get("wonder_craft") and "skyreach_spire" in (empire.get("natural_wonders") or ()):
+        effects["claim_discount"] = (effects.get("claim_discount", 0.0)
+                                     + rules.WONDER_FOUND["skyreach_spire"]["claim_discount"])
     return effects
 
 
@@ -294,7 +496,7 @@ def city_building_science(city, empire=None):
             continue                     # its science comes from gold (run_experiments)
         if b in (city.get("buildings") or []):
             base, per = city_science_rates(empire, b)
-            total += base + per * pop
+            total += base + per * pop + (by_wonder(city, b).get("science") or 0) * science_unit(empire)
     return total
 
 
@@ -306,16 +508,82 @@ def science_per_review_flat(empire):
     return tenth / (rules.DAY_WORK_UNITS * rules.MOVE_TICK_FRACTION * science_speed(empire)) if tenth else 0.0
 
 
+def library_rates(empire):
+    """(base, per citizen) science per correct answer a Library adds in this game."""
+    if (empire or {}).get("country_kit"):
+        return rules.LIBRARY_SCIENCE_070
+    return rules.LIBRARY_SCIENCE_BASE, rules.LIBRARY_SCIENCE_PER_POP
+
+
 def library_science(city, empire=None):
     """Science per correct answer this city's Library adds (library_growth games)."""
     if "library" not in (city.get("buildings") or []):
         return 0.0
-    return rules.LIBRARY_SCIENCE_BASE + rules.LIBRARY_SCIENCE_PER_POP * int(city.get("pop", 1))
+    base, per = library_rates(empire)
+    return ((base + per * int(city.get("pop", 1)))
+            * wonder_boost(city, "library"))
+
+
+# -- buildings beside a natural wonder (0.69+ games) ---------------------------
+
+def beside_wonder(tile, building):
+    """rules.WONDER_CRAFT's entry for the natural wonder this tile touches, if
+    this building is better there; {} if not."""
+    if not tile or not tile.get("wonder_craft") or tile.get("natural_wonder"):
+        return {}
+    spec = rules.WONDER_CRAFT.get(tile.get("near_wonder")) or {}
+    return spec if building in (spec.get("building") or ()) else {}
+
+
+def by_wonder(city, building):
+    """The same for a building this city has finished (city["by_wonder"], noted
+    when it was built: a city can't see the map)."""
+    wid = (city.get("by_wonder") or {}).get(building)
+    return (rules.WONDER_CRAFT.get(wid) or {}) if wid else {}
+
+
+def wonder_boost(city, building):
+    """How many times its usual amount this city's building makes."""
+    return 1.0 + (by_wonder(city, building).get("boost") or 0.0)
+
+
+def _note_wonder(city, building, tile):
+    spots = dict(city.get("by_wonder") or {})
+    spots.pop(building, None)
+    if beside_wonder(tile, building):
+        spots[building] = tile["near_wonder"]
+    if spots or "by_wonder" in city:
+        city["by_wonder"] = spots
+
+
+def wonder_sites(empire, world, city, building):
+    """Tiles where this building would be better for standing beside a natural wonder."""
+    if not world or not world.get("wonder_craft"):
+        return []
+    return [k for k, t in _beside_wonders(world)
+            if beside_wonder(t, building) and check_building_site(empire, world, city, k, building)[0]]
+
+
+def wonder_near(world, city, building, reach):
+    """Is there a natural wonder this near the city that would make the building better?"""
+    return bool(world and world.get("wonder_craft")) and any(
+        beside_wonder(t, building) and mapgen.distance(mapgen.unkey(k), (city["q"], city["r"])) <= reach
+        for k, t in _beside_wonders(world))
+
+
+def _beside_wonders(world):
+    """(key, tile) of every tile touching a natural wonder. Which ones never changes."""
+    keys = world.get("_beside_wonders")
+    if keys is None:
+        keys = world["_beside_wonders"] = [k for k, t in world["tiles"].items()
+                                           if t.get("near_wonder") and not t.get("natural_wonder")]
+    return [(k, world["tiles"][k]) for k in keys if k in world["tiles"]]     # the Advisor's map has only what's explored
 
 
 def city_building_effect(city, key):
     """Additive value of one effect on the buildings in this city."""
     return sum(rules.BUILDINGS.get(b, {}).get("effect", {}).get(key, 0.0)
+               * (wonder_boost(city, b) if key in ("local_food_mult", "gold_mult") else 1.0)
                for b in city.get("buildings", []))
 
 
@@ -404,7 +672,8 @@ def found_city(empire, world, q, r, name=None):
         "q": q, "r": r,
         "pop": (rules.TILE_CAPITAL_START_POP if tile_production(empire) and capital
                 else 2 if empire.get("paired_provinces") else
-                rules.DOCTOR_POP if doctors(empire) and trial_done(empire) >= 2 else 1),
+                rules.DOCTOR_POP if doctors(empire) and trial_done(empire) >= 2 else 1)
+               + (rules.WONDER_CRAFT.get(tile.get("near_wonder")) or {}).get("newcomers", 0) * bool(tile.get("wonder_craft")),
         "food_stored": 0.0,
         "prod_stored": 0.0,
         "buildings": [],
@@ -435,6 +704,8 @@ def found_city(empire, world, q, r, name=None):
             empire["trial_cities"] = int(empire.get("trial_cities") or 0) + 1
     else:
         claim_tiles(empire, world, city)
+    kits.first_polder(empire, world, city)
+    kits.colony(empire, world, city)
     reassign_worked(empire, world, city)
     return True, texts.t("msg.city_founded", city=city["name"])
 
@@ -493,6 +764,8 @@ def nearest_own_city(empire, k):
     """The city of yours nearest tile k (the earlier-founded one on a tie)."""
     q, r = mapgen.unkey(k)
     best = far = None
+    if q >= 500:                                # a looping map
+        return min(empire.get("cities") or (), key=lambda c: mapgen.distance((q, r), (c["q"], c["r"])), default=None)
     for c in empire.get("cities") or ():        # mapgen.distance, written out: this runs for every tile you own
         dq, dr = q - c["q"], r - c["r"]
         d = abs(dq) + abs(dq + dr) + abs(dr)
@@ -552,10 +825,11 @@ def work_candidates(empire, world, city, include_taken=False):
     if city.get("tile_focus") in TILE_FOCUS:
         weights[city["tile_focus"]] *= TILE_FOCUS_WEIGHT
     taken = {} if include_taken else worked_elsewhere(empire, city)
+    alone = kits.idle_camps(empire, world, None)        # Russia: these work by themselves
     for k in sorted(city_reach(empire, world, city)):
         q, r = mapgen.unkey(k)
         if ((q, r) == (city["q"], city["r"]) or k in built or k in building
-                or k in placed or k in placing or k in taken):
+                or k in placed or k in placing or k in taken or k in alone):
             continue
         t = world["tiles"].get(k)
         if not t or t.get("owner") != empire["uid"]:
@@ -674,16 +948,16 @@ def natural_tile_bonus(t):
 def wonder_land_bonus(t):
     """0.64+ games: what a tile beside a natural wonder adds (rules.WONDER_LAND).
     The page works it out the same way (wonderLand in app.js)."""
-    spec = rules.WONDER_LAND.get(t["near_wonder"])
-    if spec is None:
+    spec = rules.wonder_land(t).get(t["near_wonder"])
+    if not spec:
         return {}               # it rewards finding it
     if spec.get("double"):
         return rules.tile_yields(t["terrain"], None, None, t.get("yield_var"))
     if (("terrain" in spec and t["terrain"] not in spec["terrain"])
-            or ("improvement" in spec and t.get("improvement") not in spec["improvement"])
+            or ("improvement" in spec and rules.counts_as(t.get("improvement")) not in spec["improvement"])
             or (spec.get("standing") and t.get("chopped"))):
         return {}
-    return spec["give"]
+    return spec.get("give") or {}
 
 
 def tile_science(t, stations=()):
@@ -760,6 +1034,21 @@ def temple_renown(empire, city):
     return int(city.get("pop", 1)) // rules.TEMPLE_PEOPLE + (rules.TEMPLE_WINGS if trial_done(empire) >= 2 else 0)
 
 
+def on_foxglove(empire, tile):
+    """Foxglove an Apothecary could stand on: the suggested spots leave it for last."""
+    return trial_unlocks(empire) and (tile or {}).get("resource") == rules.TRIAL_RESOURCE
+
+
+def open_foxglove(empire, world):
+    """Your Foxglove tiles that hold an Apothecary or still could (no building, wonder or city on them)."""
+    built, building = wonder_tiles(empire)
+    placed, placing = building_tiles(empire)
+    shut = set(built) | set(building) | set(placed) | set(placing) | {
+        mapgen.key(c["q"], c["r"]) for c in empire.get("cities") or ()}
+    return [k for k in world.get("foxglove") or ()
+            if world["tiles"][k].get("owner") == empire["uid"] and k not in shut]
+
+
 def trial_phase_cost(empire, phase=None):
     """Science the given phase (the one being run) costs."""
     phase = phase or min(rules.TRIAL_PHASES, trial_done(empire) + 1)
@@ -811,6 +1100,9 @@ def improvement_spec(empire, imp):
     spec = rules.IMPROVEMENTS.get(imp)
     if spec and imp == "heritage" and works_game(empire):
         spec = dict(spec, renown=rules.HERITAGE_RENOWN_049)
+    own = special(empire, "polder") if imp == "polder" else {}
+    if "food" in own:
+        spec = dict(spec, food=own["food"], prod=own["prod"])
     return spec
 
 
@@ -856,6 +1148,16 @@ def tile_output(t, effects=None, empire=None):
     if bonus and t.get("improvement") in rules.IMPROVEMENTS:
         for k in craft_kinds(t, rules.IMPROVEMENTS[t["improvement"]], empire):
             out[k] += bonus
+    if t.get("improvement") == "terrace":
+        out["prod"] += t.get("peaks") or 0
+    if (empire or {}).get("country_kit"):
+        kits.add_tile(out, t, empire)
+    if t.get("improvement") and (empire or {}).get("country_craft"):
+        spec = special(empire, "stepwell")
+        if spec and rules.counts_as(t["improvement"]) == "farm":
+            placed = empire.get("building_tiles") or {}
+            if any(placed.get(n) == "aqueduct" for n in mapgen.neighbor_keys(mapgen.key(t["q"], t["r"]))):
+                out["prod"] += spec["farm_prod"]
     if t.get("ashfall"):
         for k in ("food", "prod", "gold"):        # ash falling today (0.48+)
             out[k] *= rules.ASH_FALL_MULT
@@ -879,7 +1181,7 @@ def tile_wonder_bonus(t, wonder_keys=(), works=False):
     near = park = 0.0
     if t.get("wonder_land") and not t.get("natural_wonder"):
         near += 0 if t.get("chopped") else natural_tile_bonus(t).get("culture", 0)
-        park = (rules.WONDER_LAND.get(t["near_wonder"]) or {}).get("park", 0)
+        park = (rules.wonder_land(t).get(t["near_wonder"]) or {}).get("park", 0)
     elif t.get("natural_wonder") or t.get("near_wonder"):
         near += rules.NATURE_TILE_CULTURE
     if wonder_keys:
@@ -890,7 +1192,7 @@ def tile_wonder_bonus(t, wonder_keys=(), works=False):
     if t.get("improvement") == "heritage" and improved:
         site = rules.HERITAGE_RENOWN_049 if works else rules.IMPROVEMENTS["heritage"]["renown"]
     if t.get("improvement") == "national_park" and improved:
-        site = rules.IMPROVEMENTS["national_park"]["renown"] + park
+        site = rules.IMPROVEMENTS["national_park"]["renown"] + park + (t.get("wild") or {}).get("renown", 0)
     if works and not improved:
         return near, 0.0
     return 0.0, near + site
@@ -912,7 +1214,7 @@ def heritage_spot(empire, world, k, imp="heritage"):
         return False
     if works_game(empire):
         if imp == "national_park":
-            return bool(t.get("near_wonder"))
+            return bool(t.get("near_wonder")) or kits.wild_spot(empire, world, k)
         if imp != "heritage":
             return False
     elif imp != "heritage":
@@ -950,21 +1252,24 @@ def city_tile_yields(empire, world, city):
     wonder_keys = set(empire.get("wonder_tiles") or {})
     stations = station_tiles(empire)
     renown = wonder_culture = science = 0.0
+    double = kits.doubled(empire)
     centre = world["tiles"].get(mapgen.key(city["q"], city["r"]))
     if centre:
         cy = rules.tile_yields(centre["terrain"], centre["resource"], None,
                                centre.get("yield_var"))
         out["food"] += max(cy["food"], 2)   # city centre guarantees 2 food
         out["prod"] += max(cy["prod"], 1) + palace_prod(empire, city)
-    for k in city.get("worked", []):
+    alone = kits.idle_camps(empire, world, city)
+    for k in list(city.get("worked", [])) + alone if alone else city.get("worked", []):
         t = world["tiles"].get(k)
         if not t:
             continue
         if t.get("owner") not in (None, empire["uid"]):
             continue          # taken by another player since it was assigned
         y = tile_output(t, effects, empire)
+        twice = 2 if double and t.get("resource") == double else 1
         for res in out:
-            out[res] += y[res]
+            out[res] += y[res] * twice
         if pays_nothing(t):
             continue
         if rules.river_tile(t):
@@ -972,13 +1277,17 @@ def city_tile_yields(empire, world, city):
             out["food"] += effects.get("river_food", 0)
         c_near, r_near = tile_wonder_bonus(t, wonder_keys, works_game(empire))
         renown += r_near
-        science += tile_science(t, stations)
+        science += tile_science(t, stations) * twice
         wonder_culture += c_near
+    own = special_city_yields(empire, world, city) if empire.get("country_craft") else {}
+    out["prod"] += own.get("prod", 0)
+    out["gold"] += own.get("gold", 0)
+    renown += own.get("renown", 0)
     out["food"] *= 1.0 + city_building_effect(city, "local_food_mult")
     out["gold"] *= 1.0 + city_building_effect(city, "gold_mult")
     out["renown"] = renown
-    out["science"] = science * science_unit(empire)             # beside some natural wonders (0.64+)
-    out["culture"] = wonder_culture      # beside wonders, unimproved (Works games)
+    out["science"] = science * science_unit(empire) + own.get("science", 0)      # beside some natural wonders (0.64+)
+    out["culture"] = wonder_culture + own.get("culture", 0)      # beside wonders, unimproved (Works games)
     return out
 
 
@@ -1012,13 +1321,15 @@ def tile_tick_yields(empire, world, city):
         # on review yields; here tiles are where food and production come from.
         food_mult *= 1.0 + effects.get("food_mult", 0.0)
         prod_mult *= 1.0 + effects.get("prod_mult", 0.0)
-    return {"food": ty["food"] * food_mult,
-            "prod": ty["prod"] * prod_mult * city_production_multiplier(city),
-            "gold": ty["gold"] * gold_mult,
-            "renown": ty["renown"],
-            "science": ty["science"],
-            # Culture buildings' share of the production, and tiles beside wonders.
-            "culture": tile_culture(empire, city, ty["prod"]) + ty.get("culture", 0.0)}
+    out = {"food": ty["food"] * food_mult,
+           "prod": ty["prod"] * prod_mult * city_production_multiplier(city),
+           "gold": ty["gold"] * gold_mult,
+           "renown": ty["renown"],
+           "science": ty["science"],
+           # Culture buildings' share of the production, and tiles beside wonders.
+           "culture": tile_culture(empire, city, ty["prod"]) + ty.get("culture", 0.0)}
+    more = kits.city_boost(empire, city)               # Turkey
+    return {k: v * more for k, v in out.items()} if more != 1.0 else out
 
 
 def tile_culture(empire, city, tile_prod):
@@ -1137,7 +1448,7 @@ def _tick_yields(empire, world, city):
         return tile_tick_yields(empire, world, city)
     sig = (tuple(city.get("worked") or ()), city.get("pop"), len(city.get("buildings") or ()),
            len((empire.get("techs") or {}).get("researched") or ()), len(empire.get("wonders") or ()),
-           len(empire.get("natural_wonders") or ()), len(empire["cities"]), trial_done(empire), empire.get("day"))
+           len(empire.get("natural_wonders") or ()), len(empire["cities"]), trial_done(empire), empire.get("day"), kits.sig(empire))
     k = (id(empire), city["id"])
     hit = kept.get(k)
     if hit is None or hit[0] != sig:
@@ -1166,7 +1477,7 @@ def pay_tiles(empire, world, share, prod_share=None):
         if whole:
             got = {k: _whole(c, k, v) for k, v in got.items()}
         c["food_stored"] = c.get("food_stored", 0.0) + got["food"]
-        c["prod_stored"] = c.get("prod_stored", 0.0) + got["prod"]
+        c["prod_stored"] = c.get("prod_stored", 0.0) + got["prod"] - kits.put_away(empire, got["prod"])
         empire["resources"]["gold"] = empire["resources"].get("gold", 0.0) + got["gold"]
         cap_gold(empire)
         if got["culture"]:
@@ -1182,6 +1493,7 @@ def pay_tiles(empire, world, share, prod_share=None):
             msgs.extend(apply_science(empire, empire["resources"].get("science", 0.0) + got["science"]))
         msgs.extend(advance_queue(empire, world, c, c["prod_stored"]))
         msgs.extend(_check_growth(empire, world, c))
+    kits.unload(empire)                # India: what the treasury had no room for
     pay_works(empire, prod_share)      # 0.49+: Works earn Renown at the production pace
     pay_interest(empire, share)        # 0.56.4: a Stock Exchange, at the gold pace
     return msgs
@@ -1318,7 +1630,7 @@ def city_local_production(city, empire=None):
 
 def city_production_multiplier(city):
     """Production bonuses belonging only to this city, such as its Workshop."""
-    return 1.0 + sum(rules.BUILDINGS.get(b, {}).get("effect", {}).get("local_prod_mult", 0.0)
+    return 1.0 + sum(rules.BUILDINGS.get(b, {}).get("effect", {}).get("local_prod_mult", 0.0) * wonder_boost(city, b)
                      for b in city.get("buildings", []))
 
 
@@ -1333,7 +1645,11 @@ def building_culture_rate(empire, building):
 
 def city_culture_rate(city, empire=None):
     """Share of this city's review production that also comes out as culture."""
-    return sum(building_culture_rate(empire, b) for b in city.get("buildings", []))
+    rate = sum(building_culture_rate(empire, b) * wonder_boost(city, b) for b in city.get("buildings", []))
+    spec = special(empire, "forum")
+    if spec and special_site(empire, city):
+        rate += spec["rate"] * beside_count(empire, {"tiles": empire["building_tiles"]}, special_site(empire, city))
+    return rate
 
 
 def food_to_grow(pop, empire=None):
@@ -1345,6 +1661,7 @@ def food_to_grow(pop, empire=None):
         need *= (1.0 + rules.GROWTH_STEEP_RATE) ** (pop - rules.GROWTH_STEEP_FROM)
     if empire:
         need *= 1.0 - min(0.75, empire_effects(empire).get("growth_food_cut", 0.0))
+        need *= rules.country_pace(empire, "growth")
     return int(round(need))
 
 
@@ -1367,7 +1684,9 @@ def item_cost(empire, kind, item_id):
     spec = _table(kind).get(item_id)
     if not spec:
         return None
-    cost = float(spec["cost"])
+    cost = float(special_item(empire, kind, item_id).get("cost") or spec["cost"]) if empire.get("country_kit") else float(spec["cost"])
+    if kind == "building":
+        cost *= kits.kaizen(empire, item_id)
     if kind == "building" and item_id == "research_lab" and lab_trades_gold(empire):
         cost = float(rules.LAB_COST_REWORK)
     if kind == "unit" and item_id == "settler" and empire.get("prod_par"):
@@ -1383,6 +1702,8 @@ def item_cost(empire, kind, item_id):
         else:
             cost += rules.SETTLER_COST_PER_EXTRA_CITY * max(0, len(empire.get("cities", [])) - 1)
         cost *= 1.0 - min(0.75, empire_effects(empire).get("settler_discount", 0.0))
+    if kind == "unit" and empire.get("country_kit") and special_item(empire, "unit", item_id):
+        cost *= rules.country_pace(empire, "unit")
     if kind == "wonder":
         days = empire.get("target_days") or rules.WONDER_COST_BASE_DAYS
         cost *= days / float(rules.WONDER_COST_BASE_DAYS)
@@ -1432,7 +1753,18 @@ def settlers_held(empire):
 
 def queued_item_cost(empire, entry):
     """Cost of a queued item; a Settler keeps the price shown when queued."""
-    return float(entry.get("locked_cost", item_cost(empire, entry["kind"], entry["id"])))
+    cost = float(entry.get("locked_cost", item_cost(empire, entry["kind"], entry["id"])))
+    if entry["kind"] == "wonder" and entry.get("site") and by_obelisk(empire, entry["site"]):
+        cost = float(round(cost * (1.0 - special(empire)["wonder_cut"])))
+    return cost
+
+
+def by_obelisk(empire, k):
+    """Egypt: a wonder on this tile would stand beside one of its Obelisks."""
+    if not special(empire, "obelisk"):
+        return False
+    placed = empire.get("building_tiles") or {}
+    return any(placed.get(n) == "monument" for n in mapgen.neighbor_keys(k))
 
 
 def original_wonders(empire):
@@ -1639,6 +1971,8 @@ def check_claim(empire, world, k, rivals=(), fresh=(), ignore_cost=False, known=
             mapgen.distance((q, r), (c["q"], c["r"])) <= rules.SURVEY_CLAIM_RADIUS
             for c in empire["cities"]):
         cost = float(math.floor(cost * (1.0 - rules.SURVEY_CLAIM_DISCOUNT) + 0.5))
+    if not taking and empire.get("free_claims"):
+        cost = 0.0                  # a Land Office's (rules.SPECIALS)
     have = land_budget(empire)
     if not ignore_cost and have < cost:
         return False, texts.t("claim.cant_afford_gold" if gold_land(empire) else "claim.cant_afford",
@@ -1672,7 +2006,12 @@ def claim_tile(empire, world, k, rivals=(), fresh=()):
         gold_paid = (cost - culture_paid) * (rules.LAND_GOLD_PER_CULTURE or 0.0)
     res["culture"] = res.get("culture", 0.0) - culture_paid
     res["gold"] = res.get("gold", 0.0) - gold_paid
-    empire["tiles_bought"] = empire.get("tiles_bought", 0) + 1
+    free = bool(not owner and empire.get("free_claims"))
+    if free:
+        empire["free_claims"] -= 1         # and the next one costs no more for it
+        empire["free_claimed"] = empire.get("free_claimed", 0) + 1
+    else:
+        empire["tiles_bought"] = empire.get("tiles_bought", 0) + 1
     world["tiles"][k]["owner"] = empire["uid"]
     if k in (empire.get("lapsed") or []):
         empire["lapsed"].remove(k)
@@ -1682,9 +2021,9 @@ def claim_tile(empire, world, k, rivals=(), fresh=()):
         name = next((p.get("name") for p in rivals or () if p.get("uid") == owner), None) or texts.x("another player")
         msg = texts.t("claim.took", player=name, cost=round(cost), currency=texts.x(land_currency(empire)))
     else:
-        msg = texts.t("claim.claimed", cost=round(cost), currency=texts.x(land_currency(empire)))
+        msg = texts.t("special.land_office.claimed", left=empire["free_claims"]) if free else texts.t("claim.claimed", cost=round(cost), currency=texts.x(land_currency(empire)))
     return True, msg, {"key": k, "from": owner, "cost": cost, "t": int(time.time()),
-                       "culture": culture_paid, "gold": gold_paid}
+                       "culture": culture_paid, "gold": gold_paid, "free": free}
 
 
 def fortify_cost(empire):
@@ -1748,7 +2087,11 @@ def refund_claim(empire, info):
     culture = info.get("culture", info.get("cost")) or 0.0
     empire["resources"]["culture"] = empire["resources"].get("culture", 0.0) + culture
     empire["resources"]["gold"] = empire["resources"].get("gold", 0.0) + (info.get("gold") or 0.0)
-    empire["tiles_bought"] = max(0, empire.get("tiles_bought", 0) - 1)
+    if info.get("free"):
+        empire["free_claims"] = int(empire.get("free_claims") or 0) + 1
+        empire["free_claimed"] = max(0, empire.get("free_claimed", 0) - 1)
+    else:
+        empire["tiles_bought"] = max(0, empire.get("tiles_bought", 0) - 1)
 
 
 def claimable_tiles(empire, world, rivals=(), fresh=()):
@@ -1865,7 +2208,7 @@ def apply_tile_changes(world, players):
             t = world["tiles"].get(k)
             if (t is not None and not t.get("improvement") and imp in rules.IMPROVEMENTS
                     and t["terrain"] in rules.IMPROVEMENTS[imp]["terrain"]):
-                t["improvement"] = imp
+                set_improvement(world, k, imp)
     for p in players:
         for k in p.get("upgraded") or []:
             t = world["tiles"].get(k)
@@ -1945,10 +2288,13 @@ def _settle_ash(world, day):
                 t["ash_soil"] = True
 
 
-def _eruption_safe(players):
-    """City centres and wonders never burn."""
+def _eruption_safe(players, world=None):
+    """City centres and wonders never burn, nor does Mexico's land in 0.70 games."""
     safe = set()
     for p in players:
+        if world and (p.get("fireproof") or special(p, "fire_mountains")):
+            safe.update(k for v in world["volcanoes"] for k in volcano_zone(world, v)
+                        if world["tiles"][k].get("owner") == p.get("uid"))
         safe.update(mapgen.key(c["q"], c["r"]) for c in p.get("cities") or [] if "q" in c)
         safe.update(p.get("wonder_tiles") or ())
     return safe
@@ -1986,7 +2332,7 @@ def apply_eruptions(world, day, target_days, players, paced=False):
                 t["ash_soil"] = True
             else:
                 t.pop("ash_soil", None)
-    safe = _eruption_safe(players)
+    safe = _eruption_safe(players, world)
     for k in world["volcanoes"]:
         for z in volcano_zone(world, k):
             t = world["tiles"][z]
@@ -2028,7 +2374,7 @@ def flood_proof(empire, world):
         if "q" not in c:
             continue
         safe.add(mapgen.key(c["q"], c["r"]))
-        if rules.FLOOD_BUILDING in (c.get("buildings") or []):
+        if rules.FLOOD_BUILDING in (c.get("buildings") or []) or kits.has(empire, "gift_of_the_nile"):
             safe.update(k for k in (mapgen.key(*n) for n in mapgen.workable_tiles(c["q"], c["r"]))
                         if (world["tiles"].get(k) or {}).get("owner") == empire.get("uid"))
     return safe
@@ -2083,7 +2429,8 @@ def flood(empire, world):
         wet = [k for k in mine if k not in safe]
         if day not in days:
             continue
-        msgs.append(texts.t("flood.held" if not wet else "flood.came", tiles=len(wet or mine)))
+        nile = kits.nile(empire, world, mine)
+        msgs.append(nile or texts.t("flood.held" if not wet else "flood.came", tiles=len(wet or mine)))
         _popup(empire, {"kind": "flood", "key": (wet or mine)[0], "day": day, "tiles": len(wet), "held": not wet})
     soon = flood_warning(empire, world)
     if soon:
@@ -2109,7 +2456,7 @@ def erupt(empire, world):
     if not empire.get("volcanoes") or not world or not world.get("volcanoes"):
         return []
     seen = empire.setdefault("eruptions_seen", [])
-    safe = _eruption_safe([empire])
+    safe = _eruption_safe([empire], world)
     _settle_ash(world, empire.get("day", 1))
     msgs = []
     for ev in eruptions(world, empire.get("target_days"), empire.get("day", 1), paced_lengths(empire)):
@@ -2140,7 +2487,7 @@ def erupt(empire, world):
             if city:
                 city["buildings"].remove(building)
                 city.setdefault("damaged", {})[damage_key(building, k)] = k
-                broken.append(rules.BUILDINGS[building]["name"])
+                broken.append(item_name(empire, "building", building))
         if burnt:
             _rework_near(empire, world, ev["volcano"])
             msgs.append(texts.t("volcano.erupted_mine_047" if repair_costs_charge(empire)
@@ -2203,7 +2550,7 @@ def repair_tile(empire, world, k):
                 building = damaged_id(key)
                 if building not in c["buildings"] or repeatable(building):
                     c["buildings"].append(building)
-                fixed = rules.BUILDINGS[building]["name"]
+                fixed = item_name(empire, "building", building)
     _rework_near(empire, world, k)
     return fixed
 
@@ -2286,6 +2633,10 @@ def check_pillage(empire, world, unit, rivals=()):
     return True, "", owner
 
 
+def pillage_gold(empire):
+    return rules.PILLAGE_GOLD * (special(empire, "raider").get("pillage") or 1)
+
+
 def pillage_tile(empire, world, unit_id, rivals=()):
     """Spend a Warrior's charge pillaging the rival tile it stands on, for
     PILLAGE_GOLD. Returns (ok, message, request); the request goes to the
@@ -2298,15 +2649,16 @@ def pillage_tile(empire, world, unit_id, rivals=()):
         return False, why, None
     k = mapgen.key(u["q"], u["r"])
     before = dict(u)
-    gold = float(rules.PILLAGE_GOLD)
+    gold = float(pillage_gold(empire))
     empire["resources"]["gold"] = empire["resources"].get("gold", 0.0) + gold
     today = empire.setdefault("today", {x: 0.0 for x in RESOURCES})
     today["gold"] = today.get("gold", 0.0) + gold
     cap_gold(empire)
     empire["pillages_done"] = int(empire.get("pillages_done") or 0) + 1
+    saga = kits.saga(empire)
     world["tiles"][k]["pillaged"] = "pending"
     name = next((p.get("name") for p in rivals or () if p.get("uid") == owner), None) or "a rival"
-    msg = texts.t("pillage.done", player=name, gold=round(gold))
+    msg = " ".join(x for x in (texts.t("pillage.done", player=name, gold=round(gold)), saga) if x)
     u["charges"] -= 1
     u["goal"] = None
     if u["charges"] <= 0:
@@ -2352,7 +2704,7 @@ def feel_pillages(empire, world, pillages, names=None):
         if city:
             city["buildings"].remove(building)
             city.setdefault("damaged", {})[damage_key(building, k)] = k
-            broken.append(rules.BUILDINGS[building]["name"])
+            broken.append(item_name(empire, "building", building))
         for c in empire.get("cities", []):
             for q in c.get("queue", []):
                 if q["kind"] == "wonder" and q.get("site") == k and q.get("progress", 0.0) > 0:
@@ -2382,7 +2734,7 @@ def warrior_options(empire, world, unit, rivals=()):
     if t.get("owner") in (None, empire["uid"]):
         return []
     ok, why, _owner = check_pillage(empire, world, unit, rivals)
-    return [{"do": "pillage", "ok": ok, "why": why, "gold": rules.PILLAGE_GOLD}]
+    return [{"do": "pillage", "ok": ok, "why": why, "gold": pillage_gold(empire)}]
 
 
 def _builder_at(empire, world, unit):
@@ -2420,7 +2772,7 @@ def check_improve(empire, world, unit, imp):
         return False, texts.t("builder.natural_wonder")     # 0.56.4: improve the tiles beside it
     if ruined(t):
         return False, texts.t("builder.scorched")
-    if t["terrain"] not in spec["terrain"]:
+    if t["terrain"] not in spec["terrain"] and not kits.tundra_camp(empire, t, imp):
         return False, texts.t("builder.wrong_terrain", improvement=spec["name"],
                               terrain=(" %s " % texts.x("or")).join(texts.x(k) for k in spec["terrain"]))
     if spec.get("resource") and t.get("resource") != spec["resource"]:
@@ -2436,9 +2788,23 @@ def check_improve(empire, world, unit, imp):
         return False, texts.t("builder.building_tile")      # nobody works it, so it would never pay
     if not improvement_in_game(empire, imp):
         return False, texts.t("build.not_this_game")
+    if imp == "royal_tomb":
+        why = kits.tomb_reason(empire, world, unit, k)
+        if why:
+            return False, why
+    if imp == "polder":
+        if not any(rules.is_land((world["tiles"].get(n) or {"terrain": "ocean"})["terrain"])
+                   for n in mapgen.neighbor_keys(k)):
+            return False, texts.t("special.polder.beside")
+        most, city = special(empire, "polder")["per_city"], nearest_own_city(empire, k)
+        if sum(1 for n, was in (empire.get("improvements") or {}).items()
+               if was == "polder" and nearest_own_city(empire, n) is city) >= most:
+            return False, texts.t("special.polder.most", count=most)
     need = spec.get("tech")
     if need and imp not in ("heritage", "national_park") and need not in empire["techs"]["researched"]:
         return False, texts.t("builder.needs_tech", improvement=spec["name"], tech=rules.TECHS[need]["name"])
+    if imp == "national_park" and kits.wild_spot(empire, world, k):
+        return True, ""
     if imp in ("heritage", "national_park"):
         if not empire_effects(empire).get("heritage_sites"):
             return False, texts.t("builder.needs_tech", improvement=spec["name"], tech=rules.TECHS[spec["tech"]]["name"])
@@ -2519,8 +2885,8 @@ def build_here(empire, unit):
     return None, None
 
 
-def build_name(entry):
-    return _table(entry["kind"]).get(entry["id"], {}).get("name", entry["id"])
+def build_name(empire, entry):
+    return item_name(empire, entry["kind"], entry["id"])
 
 
 def help_amount(empire, entry):
@@ -2543,7 +2909,7 @@ def check_help(empire, world, unit):
     if t is None or t.get("owner") != empire["uid"]:
         return False, texts.t("builder.not_yours")
     if help_amount(empire, entry) < 1:
-        return False, texts.t("builder.helped_enough_item", item=build_name(entry))
+        return False, texts.t("builder.helped_enough_item", item=build_name(empire, entry))
     return True, ""
 
 
@@ -2565,13 +2931,17 @@ def builder_options(empire, world, unit):
     for imp, spec in () if taken else rules.IMPROVEMENTS.items():
         if t.get("improvement") and empire.get("improvement_upgrades") and not replaces_improvement(empire, t, imp):
             continue        # improved already: what's left is the upgrade (below), or a Heritage Site
+        if imp in rules.SPECIAL_IMPROVEMENTS and not improvement_in_game(empire, imp):
+            continue        # another country's
         if imp in ("heritage", "national_park") and not heritage_spot(
                 empire, world, mapgen.key(unit["q"], unit["r"]), imp):
             continue        # only offered beside a wonder, where it can go
-        if t.get("terrain") in spec["terrain"]:
+        if t.get("terrain") in spec["terrain"] or kits.tundra_camp(empire, t, imp):
             ok, why = check_improve(empire, world, unit, imp)
             out.append({"do": imp, "ok": ok, "why": why, "amount": None,
-                        "desc": improvement_desc(empire, imp, t["terrain"]) if spec.get("sea") else None})
+                        "desc": improvement_desc(empire, imp, t["terrain"]) if spec.get("sea")
+                        else kits.park_words(empire, world, k) if imp == "national_park"
+                        else kits.tomb_words(empire) if imp == "royal_tomb" else None})
     if t.get("terrain") == "forest" and not taken:
         ok, why = check_chop(empire, world, unit)
         out.append({"do": "chop", "ok": ok, "why": why, "amount": chop_amount(empire),
@@ -2586,12 +2956,13 @@ def builder_options(empire, world, unit):
     if entry is not None:
         ok, why = check_help(empire, world, unit)
         out.append({"do": "help", "ok": ok, "why": why, "amount": round(help_amount(empire, entry)),
-                    "wonder": build_name(entry)})
+                    "wonder": build_name(empire, entry)})
     return out
 
 
-def _use_charge(empire, unit):
-    unit["charges"] = unit.get("charges", 1) - 1
+def _use_charge(empire, unit, every=False):
+    unit["charges"] = 0 if every else unit.get("charges", 1) - 1
+    unit["spent"] = True
     if unit["charges"] <= 0:
         empire["units"].remove(unit)
         return " " + texts.t("builder.used_up")
@@ -2636,6 +3007,7 @@ def use_builder(empire, world, unit_id, do):
         amount = chop_amount(empire)
         city["prod_stored"] = city.get("prod_stored", 0.0) + amount
         done = advance_queue(empire, world, city, city["prod_stored"], from_reviews=False)
+        kits.mark_wild_near(world, k)
         _rework_near(empire, world, k)
         msg = texts.t("builder.chopped", production=round(amount), city=city["name"])
         return True, " ".join([msg] + done) + _use_charge(empire, u)
@@ -2650,7 +3022,7 @@ def use_builder(empire, world, unit_id, do):
             help_done = empire.setdefault("wonder_help", {})
             help_done[entry["id"]] = help_done.get(entry["id"], 0.0) + amount
             empire["wonder_production"] = empire.get("wonder_production", 0.0) + amount
-        msg = texts.t("builder.helped_item", production=round(amount), item=build_name(entry))
+        msg = texts.t("builder.helped_item", production=round(amount), item=build_name(empire, entry))
         if entry["progress"] >= (queued_item_cost(empire, entry) or 0.0) - 1e-6:
             city["queue"].remove(entry)
             msg += " " + _complete(empire, world, city, entry)
@@ -2667,18 +3039,24 @@ def use_builder(empire, world, unit_id, do):
         _rework_near(empire, world, k)
         up = rules.IMPROVEMENT_UPGRADES[world["tiles"][k]["improvement"]]
         return True, texts.t("builder.upgrade_done", improvement=up["name"]) + _use_charge(empire, u)
+    wild = (kits.park_words(empire, world, mapgen.key(u["q"], u["r"])) if do == "national_park"
+            else kits.tomb_words(empire) if do == "royal_tomb" else None)
     ok, why = check_improve(empire, world, u, do)
     if not ok:
         return False, why
-    world["tiles"][k]["improvement"] = do
+    set_improvement(world, k, do)
     world["tiles"][k].pop("upgraded", None)        # a Heritage Site over an Irrigated Farm, say
     empire.setdefault("improvements", {})[k] = do
+    if do in rules.IMPROVEMENT_UPGRADES and special(empire, "locomotive"):
+        world["tiles"][k]["upgraded"] = True
+        if k not in empire.setdefault("upgraded", []):
+            empire["upgraded"].append(k)
     _rework_near(empire, world, k)
     spec = rules.IMPROVEMENTS[do]
     # No one-off harvest: a worked tile already pays its new yield every 10% of
     # your reviews, so the improvement starts earning almost at once.
-    msg = texts.t("builder.improved_done", improvement=spec["name"], desc=improvement_desc(empire, do, world["tiles"][k]["terrain"]))
-    return True, msg + _use_charge(empire, u)
+    msg = texts.t("builder.improved_done", improvement=spec["name"], desc=wild or improvement_desc(empire, do, world["tiles"][k]["terrain"]))
+    return True, msg + _use_charge(empire, u, do == "royal_tomb")
 
 
 # ---------------------------------------------------------------------------
@@ -2737,11 +3115,12 @@ def watchtower_radius(empire):
 def structure_upkeep_discount(empire, world):
     """Land-count discount supplied by nearby Watchtowers."""
     cities = empire.get("cities", [])
-    tower_sites = [mapgen.unkey(k) for k, building in (empire.get("building_tiles") or {}).items()
+    tower_sites = [mapgen.unkey(k) + (1.0 + (beside_wonder(world["tiles"][k], "watchtower").get("boost") or 0.0),)
+                   for k, building in (empire.get("building_tiles") or {}).items()
                    if "watchtower" in rules.stands_on(building) and k in world.get("tiles", {})]
     # Legacy games kept buildings only on their city record.
     if not tower_sites:
-        tower_sites = [(c["q"], c["r"]) for c in cities
+        tower_sites = [(c["q"], c["r"], 1.0) for c in cities
                        if "watchtower" in (c.get("buildings") or [])]
     if not tower_sites:
         return 0.0
@@ -2753,8 +3132,8 @@ def structure_upkeep_discount(empire, world):
         q, r = mapgen.unkey(k)
         tile_discount = 0.0
         for tower in tower_sites:
-            if mapgen.distance((q, r), tower) <= radius:
-                tile_discount += rules.WATCHTOWER_UPKEEP_DISCOUNT
+            if mapgen.distance((q, r), tower[:2]) <= radius:
+                tile_discount += rules.WATCHTOWER_UPKEEP_DISCOUNT * tower[2]
         discount += min(0.75, tile_discount)
     return discount
 
@@ -3294,6 +3673,10 @@ def building_in_game(empire, building_id):
 
 
 def improvement_in_game(empire, improvement_id):
+    if improvement_id == "royal_tomb":
+        return bool(special(empire, "tomb_builder"))
+    if improvement_id in rules.SPECIAL_IMPROVEMENTS:
+        return bool(special(empire, improvement_id))
     flag = rules.GATED_IMPROVEMENTS.get(improvement_id)
     return (not flag or bool((empire or {}).get(flag))) and unlocked_by_trial(empire, improvement_id)
 
@@ -3345,8 +3728,18 @@ def city_work_slots(empire, city):
         if bonus:
             n += bonus * sum(1 for b in city.get("buildings", [])
                              if rules.BUILDINGS.get(b, {}).get("effect", {}).get(spec["slot"]))
+        if kind == "art" and special(empire, "salon"):
+            n += (1 + bonus) * sum(1 for b in city.get("buildings", []) if b == "archive")
         out[kind] = int(n)
     return out
+
+
+def salon_renown(empire, city):
+    """France: a payout's renown for a Work of each kind kept together in a Salon's city."""
+    spec = special(empire, "salon")
+    if not spec or "archive" not in (city.get("buildings") or []):
+        return 0
+    return spec["pair_renown"] if city_works(empire, city, "writing") and city_works(empire, city, "art") else 0
 
 
 def city_works(empire, city, kind=None):
@@ -3434,8 +3827,9 @@ def rehouse_works(empire):
                 room[w["city"]] -= 1
 
 
-def commission_work(empire, city, kind):
-    """Spend culture on a Work of Writing or Art for this city. (ok, message)"""
+def commission_work(empire, city, kind, gold=False):
+    """Spend culture on a Work of Writing or Art for this city, or gold with Italy's
+    Medici Bank (`gold`). (ok, message)"""
     if not works_game(empire):
         return False, texts.t("build.not_this_game")
     if kind not in rules.WORKS:
@@ -3443,20 +3837,39 @@ def commission_work(empire, city, kind):
     if free_work_slots(empire, city, kind) <= 0:
         return False, texts.t("works.no_slot_" + kind, city=city["name"])
     cost = work_cost(empire, kind, city)
+    if gold:
+        cost = kits.work_gold(empire, kind, city)
+        if cost is None:
+            return False, texts.t("build.not_this_game")
+        have = empire["resources"].get("gold", 0.0)
+        if have < cost:
+            return False, texts.t("buy.cant_afford", cost=cost, have=int(have))
+        empire["resources"]["gold"] = have - cost
+        return True, make_work(empire, city, kind)
     have = empire["resources"].get("culture", 0.0)
     if have < cost:
         return False, texts.t("works.cant_afford", cost=cost, have=int(have))
     empire["resources"]["culture"] = have - cost
+    return True, make_work(empire, city, kind)
+
+
+def make_work(empire, city, kind, free=False):
+    """A new Work for this city, however it was paid for. A free one takes a slot
+    anywhere, or waits for one, and leaves the price of the next alone. Returns its message."""
+    if free:
+        slot = next((c for c in [city] + empire["cities"] if free_work_slots(empire, c, kind) > 0), None)
     here = city.setdefault("works_made", {k: city_works_made(empire, city, k) for k in rules.WORKS})
-    here[kind] = int(here.get(kind, 0)) + 1
+    here[kind] = int(here.get(kind, 0)) + (not free)
     made = empire.setdefault("works_made", {})
     n = int(made.get(kind, 0))
     made[kind] = n + 1
     work = {"id": "%s:%s%d" % (empire.get("uid"), kind[0], n + 1), "kind": kind,
-            "name": work_title(empire, kind, n), "city": city["id"], "day": int(empire.get("day", 1))}
+            "name": work_title(empire, kind, n), "city": (slot or {}).get("id") if free else city["id"], "day": int(empire.get("day", 1))}
     great_works(empire).append(work)
-    return True, texts.t("works.made_" + kind, name=work["name"], city=city["name"],
-                         renown=rules.WORKS[kind]["renown"])
+    if free and not slot:
+        return texts.t("kit.work_waits", name=work["name"])
+    return texts.t("works.made_" + kind, name=work["name"], city=(slot if free else city)["name"],
+                   renown=rules.WORKS[kind]["renown"])
 
 
 def receive_work(empire, work, from_name=None):
@@ -3500,6 +3913,7 @@ def works_renown_per_tick(empire):
         return 0.0
     base = sum(rules.WORKS[w["kind"]]["renown"] for w in empire.get("great_works") or []
                if w.get("city") is not None and w["kind"] in rules.WORKS)
+    base += sum(salon_renown(empire, c) for c in empire.get("cities") or [])
     if trial_pick(empire) == "renown":
         base += sum(temple_renown(empire, c) for c in empire.get("cities") or [])
     return base * (1.0 + empire_effects(empire).get("renown_mult", 0.0))
@@ -3511,6 +3925,7 @@ def city_works_renown_per_tick(empire, city):
         return 0.0
     base = sum(rules.WORKS[w["kind"]]["renown"] for w in empire.get("great_works") or []
                if w.get("city") == city["id"] and w["kind"] in rules.WORKS)
+    base += salon_renown(empire, city)
     if trial_pick(empire) == "renown":
         base += temple_renown(empire, city)
     return base * (1.0 + empire_effects(empire).get("renown_mult", 0.0))
@@ -3544,7 +3959,7 @@ def works_status(empire):
             "renown": {k: v["renown"] for k, v in rules.WORKS.items()},
             "perTick": works_renown_per_tick(empire),
             "slots": {c["id"]: city_work_slots(empire, c) for c in empire.get("cities") or []},
-            "envoyCulture": rules.ENVOY_CULTURE_COST,
+            "envoyCulture": envoy_culture(empire),
             "envoyReady": rules.UNITS["warrior"].get("tech") in empire["techs"]["researched"]}
 
 
@@ -3594,7 +4009,7 @@ def tech_surcharge(empire):
 
 def tech_price(empire, tid):
     """A technology's full price in this game, before Insights and Spies."""
-    return rules.tech_base_cost(tid, dear_techs(empire)) * science_unit(empire)
+    return rules.tech_base_cost(tid, dear_techs(empire)) * science_unit(empire) * kits.tech_share(empire, tid)
 
 
 def current_tech_cost(empire, tid):
@@ -3602,7 +4017,7 @@ def current_tech_cost(empire, tid):
     older games, a surcharge on the one being researched in 0.45+)."""
     has_eureka = rules.eureka_id(empire, tid) in (empire.get("eurekas") or [])
     discount = rules.eureka_discount(empire_effects(empire), dear_techs(empire))
-    cost = rules.tech_cost(tid, has_eureka, discount, spied=is_spied(empire, tid), dear=dear_techs(empire)) * science_unit(empire)
+    cost = rules.tech_cost(tid, has_eureka, discount, spied=is_spied(empire, tid), dear=dear_techs(empire)) * science_unit(empire) * kits.tech_share(empire, tid)
     if tid == (empire.get("techs") or {}).get("current"):
         cost += tech_surcharge(empire)
     return cost
@@ -4098,7 +4513,7 @@ def queue_item(empire, city, kind, item_id, world=None, site=None):
         queue.insert(at, entry)
     if entry.get("site"):
         reassign_worked(empire, world, city)      # a wonder's tile can't be worked
-    name = _display_name(kind, item_id)
+    name = item_name(empire, kind, item_id)
     msg = texts.t("build.queued", item=name)
     if progress > 0:
         msg = texts.t("build.queued_kept", item=name, production=round(progress))
@@ -4132,7 +4547,7 @@ def unqueue_item(empire, city, index):
     if not 0 <= index < len(queue):
         return False, texts.t("build.not_queued")
     entry = queue.pop(index)
-    name = _display_name(entry["kind"], entry["id"])
+    name = item_name(empire, entry["kind"], entry["id"])
     progress = entry.get("progress", 0.0)
     if progress > 0:
         city.setdefault("shelved", {})[shelf_key(entry["kind"], entry["id"])] = progress
@@ -4140,7 +4555,7 @@ def unqueue_item(empire, city, index):
     return True, texts.t("build.removed", item=name)
 
 
-def queue_first(city, index):
+def queue_first(empire, city, index):
     """Move something on the list to the front. What it was ahead of keeps its progress."""
     queue = city.get("queue") or []
     if not 0 <= index < len(queue):
@@ -4149,16 +4564,12 @@ def queue_first(city, index):
     if is_conversion(entry["kind"], entry["id"]):
         return False, ""            # turning production into something is always last
     queue.insert(0, queue.pop(index))
-    return True, texts.t("build.moved_first", item=_display_name(entry["kind"], entry["id"]))
+    return True, texts.t("build.moved_first", item=item_name(empire, entry["kind"], entry["id"]))
 
 
 def _table(kind):
     return {"building": rules.BUILDINGS, "unit": rules.UNITS,
             "wonder": rules.WONDERS, "project": rules.PROJECTS}[kind]
-
-
-def _display_name(kind, item_id):
-    return _table(kind).get(item_id, {}).get("name", item_id)
 
 
 def wonder_tiles(empire):
@@ -4291,7 +4702,7 @@ def _placement_matches(spec, tile, world=None, empire=None):
                     continue
                 if clause.get("resource") and nt.get("resource") not in tuple(clause["resource"]):
                     continue
-                if clause.get("improvement") and (nt.get("improvement") not in tuple(clause["improvement"])
+                if clause.get("improvement") and (rules.counts_as(nt.get("improvement")) not in tuple(clause["improvement"])
                                                   or nt.get("owner") != empire["uid"]):
                     continue
                 if clause.get("building") and (
@@ -4314,7 +4725,13 @@ def _placement_matches(spec, tile, world=None, empire=None):
 
 
 def building_placement_matches(item_id, tile, world=None, empire=None):
-    return _placement_matches(rules.BUILDINGS.get(item_id, {}), tile, world, empire)
+    spec = rules.BUILDINGS.get(item_id, {})
+    if (beside_wonder(tile, item_id) and rules.is_land(tile.get("terrain")) and tile.get("terrain") != "ocean"
+            and not peak_blocked(empire, tile, spec)):
+        return True              # beside its natural wonder, any land will do
+    if special_item(empire, "building", item_id).get("any_land"):
+        return bool(tile) and rules.is_land(tile.get("terrain")) and not peak_blocked(empire, tile, spec)
+    return _placement_matches(spec, tile, world, empire)
 
 
 def wonder_placement_matches(item_id, tile, world=None, empire=None):
@@ -4361,10 +4778,12 @@ def wonder_site_options(empire, world, city, item_id=None):
     fort = set(empire.get("fortified") or [])
     out = [mapgen.key(q, r) for q, r in mapgen.workable_tiles(city["q"], city["r"], wonder_site_range(empire)[1])
            if check_wonder_site(empire, world, city, mapgen.key(q, r), item_id)[0]]
-    return sorted(out, key=lambda k: (k not in fort, k))
+    return sorted(out, key=lambda k: (on_foxglove(empire, world["tiles"][k]), k not in fort, k))
 
 
 def building_placement_desc(item_id, empire=None):
+    if special_item(empire, "building", item_id).get("any_land"):
+        return texts.t("special.any_land")
     spec = rules.BUILDINGS.get(item_id, {})
     return (_peak_free_text("buildingplace.", item_id, empire)
             or spec.get("placement_desc") or texts.t("buildingplace." + item_id))
@@ -4433,6 +4852,7 @@ def building_site_options(empire, world, city, item_id):
     wonder_supports = [wid for wid, spec in rules.WONDERS.items()
                        if item_id in building_dependencies(spec)]
     home = (city["q"], city["r"])
+    own = special_item(empire, "building", item_id)
 
     def rank(k):
         useful = 0
@@ -4449,7 +4869,8 @@ def building_site_options(empire, world, city, item_id):
                 placed.pop(k, None)
             else:
                 placed[k] = old
-        return (-useful, mapgen.distance(mapgen.unkey(k), home), k)
+        return (on_foxglove(empire, world["tiles"][k]), not beside_wonder(world["tiles"][k], item_id),
+                -beside_count(empire, world, k) if own else 0, -useful, mapgen.distance(mapgen.unkey(k), home), k)
     return sorted(out, key=rank)
 
 
@@ -4498,6 +4919,8 @@ def can_build(empire, city, kind, item_id, world=None):
     spec = _table(kind).get(item_id)
     if not spec:
         return False, texts.t("build.unknown")
+    if special_item(empire, kind, item_id):
+        spec = dict(spec, name=item_name(empire, kind, item_id))
     if is_conversion(kind, item_id) and item_id != "trade" and not city_projects(empire):
         return False, texts.t("build.not_this_game")
     if kind == "building" and item_id == "survey_office" and not empire.get("territory_frontier"):
@@ -4513,7 +4936,7 @@ def can_build(empire, city, kind, item_id, world=None):
     if kind == "building" and not building_in_game(empire, item_id):
         return False, texts.t("build.not_this_game")
     if kind == "unit" and item_id == "warrior" and works_game(empire):
-        return False, texts.t("works.envoy_culture", cost=rules.ENVOY_CULTURE_COST)
+        return False, texts.t("works.envoy_culture", cost=envoy_culture(empire))
     if kind == "project" and spec.get("spy") and not empire.get("espionage"):
         return False, texts.t("build.not_this_game")
     if kind == "unit" and spec.get("from_project"):
@@ -4653,6 +5076,12 @@ def purchase(empire, world, city, kind, item_id, currency="gold"):
     return True, msg
 
 
+def envoy_culture(empire):
+    """What an Envoy, or a country's own kind of Envoy, costs in culture."""
+    own = empire.get("country_kit") and special_item(empire, "unit", "warrior")
+    return int(5 * round(rules.ENVOY_CULTURE_COST * rules.country_pace(empire, "unit") / 5.0)) if own else rules.ENVOY_CULTURE_COST
+
+
 def buy_envoy(empire, world, city):
     """0.49+ games (works): Envoys are bought with culture, not built."""
     if not works_game(empire):
@@ -4660,7 +5089,7 @@ def buy_envoy(empire, world, city):
     spec = rules.UNITS["warrior"]
     if spec.get("tech") and spec["tech"] not in empire["techs"]["researched"]:
         return False, texts.t("build.needs_tech", tech=rules.TECHS[spec["tech"]]["name"])
-    cost = rules.ENVOY_CULTURE_COST
+    cost = envoy_culture(empire)
     have = empire["resources"].get("culture", 0.0)
     if have < cost:
         return False, texts.t("works.cant_afford", cost=cost, have=int(have))
@@ -4676,7 +5105,7 @@ def advance_queue(empire, world, city, production, from_reviews=True):
     win is still run on reviews rather than on how many forests you felled.
     """
     done = []
-    remaining = production
+    remaining = production + city.pop("prod_carry", 0.0)
     queue = city["queue"]
     # Saves from before Trade goods sorted last can have it ahead of real items.
     real = [q for q in queue if not is_conversion(q["kind"], q["id"])]
@@ -4706,7 +5135,7 @@ def advance_queue(empire, world, city, production, from_reviews=True):
                 and (world["tiles"].get(head["site"]) or {}).get("owner") != empire["uid"]):
             unqueue_item(empire, city, 0)
             done.append(texts.t("build.building_paused", city=city["name"],
-                                item=rules.BUILDINGS[head["id"]]["name"]))
+                                item=item_name(empire, "building", head["id"])))
             continue
         if is_conversion(head["kind"], head["id"]):
             made, msgs = convert_production(empire, city, head["id"], remaining)
@@ -4731,6 +5160,7 @@ def advance_queue(empire, world, city, production, from_reviews=True):
         if head["progress"] >= cost - 1e-6:
             city["queue"].pop(0)
             done.append(_complete(empire, world, city, head))
+            remaining += city.pop("prod_carry", 0.0)          # Germany's Guildhall
         else:
             break
     city["prod_stored"] = remaining
@@ -4777,15 +5207,38 @@ def _complete(empire, world, city, entry):
     return note_focus(_complete_item(empire, world, city, entry), {"kind": "city", "id": city["id"]})
 
 
+def _finish_special(empire, world, city, item_id, site):
+    """A building is done: what this empire's country makes of it. Returns a message or ""."""
+    spec = special(empire)
+    if spec.get("carry") and spec["base"] in city["buildings"] and item_id != spec["base"]:
+        city["prod_carry"] = city.get("prod_carry", 0.0) + spec["carry"]
+    if not special_item(empire, "building", item_id):
+        return ""
+    if site:
+        city["special_site"] = site
+    if spec["id"] == "star_tower" and "around" not in spec:
+        return " ".join(grant_free_eurekas(empire, 1, "star_tower:%s" % site))
+    if spec["id"] == "land_office":
+        empire["free_claims"] = int(empire.get("free_claims") or 0) + spec["claims"]
+        return texts.t("special.land_office.ready", count=empire["free_claims"])
+    if spec["id"] == "caravanserai":
+        _join_by_road(empire, world, city)
+    return ""
+
+
 def _complete_item(empire, world, city, entry):
     kind, item_id = entry["kind"], entry["id"]
     (city.get("shelved") or {}).pop(shelf_key(kind, item_id), None)
     if kind == "building":
         city.setdefault("buildings", []).append(item_id)
+        if item_id != "watchtower":          # a city can have several: the map says which stand by one
+            _note_wonder(city, item_id, ((world or {}).get("tiles") or {}).get(entry.get("site")))
         if entry.get("site"):
             empire.setdefault("building_tiles", {})[entry["site"]] = item_id
             reassign_worked(empire, world, city)
-        return texts.t("build.done_building", city=city["name"], item=rules.BUILDINGS[item_id]["name"])
+        done = texts.t("build.done_building", city=city["name"], item=item_name(empire, "building", item_id))
+        extra = _finish_special(empire, world, city, item_id, entry.get("site"))
+        return done + (" " + extra if extra else "")
     if kind == "wonder":
         empire.setdefault("wonder_costs", {})[item_id] = queued_item_cost(empire, entry)
         if item_id not in empire.setdefault("wonders", []):
@@ -4835,13 +5288,17 @@ def _complete_item(empire, world, city, entry):
     if "charges" in rules.UNITS[item_id]:
         unit["charges"] = rules.UNITS[item_id]["charges"]
         if item_id == "builder":                       # Bronze Working
-            unit["charges"] += int(empire_effects(empire).get("builder_charges", 0))
+            unit["charges"] += int(empire_effects(empire).get("builder_charges", 0)) + special(empire, "elephant_team").get("charges", 0)
         if item_id == "warrior":                       # Envoys: Diplomacy
             unit["charges"] += int(empire_effects(empire).get("envoy_charges", 0))
         if item_id == rules.CAPTURE_UNIT:              # Warriors: Tactics
             unit["charges"] += int(empire_effects(empire).get("warrior_charges", 0))
     if "lifetime_steps" in rules.UNITS[item_id]:
         unit["steps_left"] = unit_lifetime(empire, item_id)
+        if special_item(empire, "unit", item_id).get("lasting"):
+            unit.pop("steps_left")
+    if special_item(empire, "unit", item_id):
+        unit["home"] = city["id"]                      # where a Hanse Merchant's trade goes
     empire.setdefault("units", []).append(unit)
     reveal(empire, unit["q"], unit["r"], rules.UNITS[item_id]["sight"])
     if item_id == "settler" and city.get("pop", 1) > 1:
@@ -4852,8 +5309,8 @@ def _complete_item(empire, world, city, entry):
         city["food_stored"] = min(city.get("food_stored", 0.0), food_to_grow(city["pop"], empire))
         reassign_worked(empire, world, city)
         return texts.t("build.done_settler", city=city["name"],
-                       item=rules.UNITS[item_id]["name"], pop=city["pop"])
-    return texts.t("build.done_unit", city=city["name"], item=rules.UNITS[item_id]["name"])
+                       item=item_name(empire, "unit", item_id), pop=city["pop"])
+    return texts.t("build.done_unit", city=city["name"], item=item_name(empire, "unit", item_id))
 
 
 # ---------------------------------------------------------------------------
@@ -5331,6 +5788,8 @@ def science_speed(empire):
     twice the points in double_science games (science_unit)."""
     days = (empire or {}).get("target_days")
     speed = rules.science_speed(days) * science_unit(empire)
+    if (empire or {}).get("country_kit"):
+        speed *= rules.science_length_070(days)
     if not paced_lengths(empire):
         return speed
     pace = rules.length_pace(days) * float(empire.get("level_pace") or 1.0)
@@ -5638,6 +6097,13 @@ def grant_eureka(empire, eureka_id):
     if owners and all(tid in done for tid in owners):
         return None
     empire.setdefault("eurekas", []).append(eureka_id)
+    kits.patent(empire)
+    songs = special(empire, "house_of_songs")
+    if songs and any("amphitheater" in (c.get("buildings") or []) for c in empire.get("cities") or []):
+        empire["resources"]["culture"] = empire["resources"].get("culture", 0.0) + songs["culture"]
+        today = empire.setdefault("today", {r: 0.0 for r in RESOURCES})
+        today["culture"] = today.get("culture", 0.0) + songs["culture"]
+        _culture_renown(empire, songs["culture"])
     for tid, spec in rules.TECHS.items():
         if rules.eureka_id(empire, tid) == eureka_id:
             target = rules.eureka_target(empire, eureka_id)
@@ -5708,6 +6174,7 @@ def apply_review(empire, world, y):
 
 def _check_growth(empire, world, city):
     msgs = []
+    exams = special(empire, "exam_hall") if "library" in (city.get("buildings") or []) else None
     while city["food_stored"] >= food_to_grow(city["pop"], empire):
         city["food_stored"] -= food_to_grow(city["pop"], empire)
         city["pop"] += 1
@@ -5716,6 +6183,11 @@ def _check_growth(empire, world, city):
             claim_tiles(empire, world, city, radius=min(2, growth_radius))
         reassign_worked(empire, world, city)
         msgs.append(texts.t("city.grew", city=city["name"], size=city["pop"]))
+        if exams:
+            today = empire.setdefault("today", {r: 0.0 for r in RESOURCES})
+            today["science"] = today.get("science", 0.0) + exams["growth_science"]
+            msgs.append(texts.t("special.exam_hall.grew", city=city["name"], science=exams["growth_science"]))
+            msgs.extend(apply_science(empire, empire["resources"].get("science", 0.0) + exams["growth_science"]))
     return msgs
 
 
@@ -5830,6 +6302,7 @@ def rollover(empire, world, streak_days=None, land_target=None, keep_tiles=()):
 
     keep_answer_mix(empire)
     empire["day"] += 1
+    msgs.extend(kits.new_day(empire, world))
     msgs.extend(erupt(empire, world))
     msgs.extend(flood(empire, world))
     empire["reviews_today"] = 0
@@ -6182,6 +6655,8 @@ def remember_rivals(memory, empire, world, rivals, visible):
 class _Sail(int):
     """How far a unit can sail, and the empire's own cities: a harbour works even on a cliff."""
     ports = frozenset()
+    ease = ()
+    shut = frozenset()        # rivals' Great Walls (0.70+)
 
 
 def travel_level(empire, effects=None):
@@ -6195,6 +6670,26 @@ def travel_level(empire, effects=None):
         return 1
     level = _Sail(3 if rules.DEEP_SEA_TECH in empire["techs"]["researched"] else 2)
     level.ports = frozenset(mapgen.key(c["q"], c["r"]) for c in empire.get("cities") or ())
+    return level
+
+
+def unit_travel(empire, unit_type, level=None):
+    """travel_level for one kind of unit: Canada's Voyageurs and the Netherlands' Builders
+    (Polders go on water) cross shallow water from the start."""
+    level = travel_level(empire) if level is None else level
+    if level < 2 and empire.get("new_lands") and (
+            unit_type == "scout" and special(empire, "voyageur")
+            or unit_type == "builder" and special(empire, "polder")
+            or unit_type == "settler" and special(empire, "fluyt")):
+        level = _Sail(2)
+        level.ports = frozenset(mapgen.key(c["q"], c["r"]) for c in empire.get("cities") or ())
+    ease = special_item(empire, "unit", unit_type).get("ease")
+    if ease:                       # rough land these cross as if it were open
+        ports, level = getattr(level, "ports", frozenset()), _Sail(level)
+        level.ports, level.ease = ports, ease
+    if empire.get("rival_walls"):
+        ports, ease, level = getattr(level, "ports", frozenset()), getattr(level, "ease", ()), _Sail(level)
+        level.ports, level.ease, level.shut = ports, ease, frozenset(empire["rival_walls"])
     return level
 
 
@@ -6273,11 +6768,13 @@ def _enter_cost(world, explored, qr, roads=(), from_road=False, rivers=False, ca
         return None
     if k not in explored:
         return 1
-    if _barred(world, k, came, rivers):
+    if _barred(world, k, came, rivers) or k in getattr(rivers, "shut", ()):
         return None
     cost = rules.TERRAIN[t["terrain"]]["move"]
     if cost >= 99:
         return _water_cost(t["terrain"], rivers)
+    if t["terrain"] in getattr(rivers, "ease", ()):
+        cost = 1
     if k in roads:
         link = getattr(roads, "link", rules.ROAD_LINK_COST)
         onto = getattr(roads, "onto", rules.ROAD_MOVE_COST)
@@ -6350,6 +6847,7 @@ def note_rival_cities(empire, rivals):
     me = empire.get("uid")
     empire["rival_cities"] = sorted({mapgen.key(c["q"], c["r"]) for p in rivals or () if p.get("uid") != me
                                      for c in p.get("cities") or [] if "q" in c and "r" in c})
+    kits.note_rivals(empire, rivals)
 
 
 def _road_target(world, empire, explored, roads, unit):
@@ -6410,7 +6908,7 @@ def _explore_target(world, explored, unit, rivers=0):
                 continue
             if _barred(world, k, cur, rivers):
                 continue
-            c = rules.TERRAIN[world["tiles"][k]["terrain"]]["move"]
+            c = 1 if world["tiles"][k]["terrain"] in getattr(rivers, "ease", ()) else rules.TERRAIN[world["tiles"][k]["terrain"]]["move"]
             if c >= 99:
                 c = _water_cost(world["tiles"][k]["terrain"], rivers)
                 if c is None:
@@ -6455,11 +6953,13 @@ def planned_path(empire, world, unit, explored=None):
     """
     if not unit.get("goal"):
         return None
+    if unit.get("wall"):
+        return [(unit["q"], unit["r"])] + [mapgen.unkey(k) for k in unit["wall"]]
     effects = empire_effects(empire)
     explored = _explored(empire) if explored is None else explored
     return find_path(world, explored, (unit["q"], unit["r"]), unit["goal"],
                      unit_roads(empire, unit, effects=effects),
-                     travel_level(empire, effects))
+                     unit_travel(empire, unit["type"], travel_level(empire, effects)))
 
 
 def capture_units(empire, rivals=(), skip=()):
@@ -6545,7 +7045,7 @@ def advance_units(empire, world, only=None, max_tiles=None):
     effects = empire_effects(empire)
     roads = empire_roads(empire)
     lays_roads = bool(effects.get("scout_roads"))
-    rivers = travel_level(empire, effects)
+    level = travel_level(empire, effects)
     worn_out = []
     quick = quick_units(empire)
     for u in empire.get("units", []):
@@ -6556,7 +7056,12 @@ def advance_units(empire, world, only=None, max_tiles=None):
         # travel along them dragged it back onto ground it had already roaded
         # instead of pushing into new country, so the network never grew.
         u_roads = unit_roads(empire, u, roads, effects)
-        if "lifetime_steps" in spec and "steps_left" not in u:
+        rivers = unit_travel(empire, u["type"], level)
+        called = item_name(empire, "unit", u["type"])
+        finds = u["type"] == "scout" and bool(special(empire, "voyageur"))
+        if finds:
+            note_resources(empire, world)
+        if "lifetime_steps" in spec and "steps_left" not in u and not special_item(empire, "unit", u["type"]).get("lasting"):
             u["steps_left"] = unit_lifetime(empire, u["type"])   # made before scouts wore out
         for _guard in range(80 if max_tiles is None else max_tiles):
             if u.get("moves_left", 0) <= 0:
@@ -6574,14 +7079,14 @@ def advance_units(empire, world, only=None, max_tiles=None):
                     target = _explore_target(world, explored, u, rivers)
                 if target is None:
                     u["auto"] = False
-                    msgs.append(texts.t("unit.explored_all", unit=spec["name"]))
+                    msgs.append(texts.t("unit.explored_all", unit=called))
                     break
                 u["goal"] = list(target)
             if not u.get("goal"):
                 break
             path = _route(world, explored, u, u_roads, rivers, quick)
             if not path:
-                msgs.append(texts.t("unit.blocked", unit=spec["name"]))
+                msgs.append(texts.t("unit.blocked", unit=called))
                 u["goal"] = None
                 break
             if len(path) < 2:
@@ -6621,6 +7126,8 @@ def advance_units(empire, world, only=None, max_tiles=None):
             if perk and perk[1]["kind"] == "sight":
                 sight += perk[1]["amount"]
             _reveal_into(explored, nq, nr, sight)
+            if finds:
+                msgs.extend(note_resources(empire, world, [mapgen.key(*n) for n in mapgen.workable_tiles(nq, nr, sight)]))
             if perk:
                 msgs.extend(_visit_natural_wonder(u, perk[0], perk[1]))
             if tile.get("village"):
@@ -6628,14 +7135,15 @@ def advance_units(empire, world, only=None, max_tiles=None):
                 # the server in an online game.
                 tile["village"] = False
                 empire.setdefault("village_arrivals", []).append({"key": mapgen.key(nq, nr), "unit": u["id"]})
+            msgs.extend(kits.on_step(empire, world, u, explored))
             if [nq, nr] == list(u["goal"]):
                 u["goal"] = None
                 if not u.get("auto"):
-                    msgs.append(note_focus(texts.t("unit.arrived", unit=spec["name"]),
+                    msgs.append(note_focus(texts.t("unit.arrived", unit=called),
                                            {"kind": "unit", "id": u["id"]}))
             if u.get("steps_left", 1) <= 0:
                 worn_out.append(u)
-                msgs.append(texts.t("unit.worn_out", unit=spec["name"]))
+                msgs.append(texts.t("unit.worn_out", unit=called))
                 break
     for u in worn_out:
         empire["units"].remove(u)
@@ -6782,9 +7290,10 @@ def reviews_until_arrival(empire, world, unit):
     # fog as if it were open ground, so an estimate built the same way comes out
     # far too optimistic whenever there's a mountain range in the dark.
     known = set(world["tiles"].keys())
-    river_travel = travel_level(empire)
+    river_travel = unit_travel(empire, unit["type"])
     roads = unit_roads(empire, unit)
-    path = find_path(world, known, (unit["q"], unit["r"]), unit["goal"], roads, river_travel)
+    path = ([(unit["q"], unit["r"])] + [mapgen.unkey(k) for k in unit["wall"]] if unit.get("wall")
+            else find_path(world, known, (unit["q"], unit["r"]), unit["goal"], roads, river_travel))
     if not path:
         return None
     short = path_cost(world, known, path, roads, river_travel) - unit.get("moves_left", 0)
@@ -6801,12 +7310,16 @@ def send_unit(empire, world, unit_id, q, r):
     u = find_unit(empire, unit_id)
     if not u:
         return False, texts.t("unit.gone")
-    name = rules.UNITS[u["type"]]["name"]
+    name = item_name(empire, "unit", u["type"])
+    u.pop("wall", None)
     if (u["q"], u["r"]) == (q, r):
         u["goal"] = None
         return True, texts.t("unit.already_there", unit=name)
+    if kits.by_rail(empire, u, q, r):
+        u["from"], u["q"], u["r"], u["goal"] = [u["q"], u["r"]], q, r, None
+        return True, texts.t("unit.arrived", unit=name)
     if not find_path(world, _explored(empire), (u["q"], u["r"]), (q, r),
-                     rivers=travel_level(empire) if empire.get("new_lands") else False):
+                     rivers=unit_travel(empire, u["type"]) if empire.get("new_lands") else False):
         return False, texts.t("unit.no_path", unit=name)
     u["goal"] = [q, r]
     u["auto"] = False
@@ -6814,7 +7327,7 @@ def send_unit(empire, world, unit_id, q, r):
     if not u.get("goal"):
         return True, texts.t("unit.arrived", unit=name)
     left = reviews_until_arrival(empire, world, u)
-    if left:
+    if left and left > 1:
         return True, texts.t("unit.on_way_eta", unit=name, reviews=left)
     return True, texts.t("unit.on_way", unit=name)
 
@@ -6823,7 +7336,7 @@ def set_auto_explore(empire, world, unit_id, on):
     u = find_unit(empire, unit_id)
     if not u:
         return False, texts.t("unit.gone")
-    name = rules.UNITS[u["type"]]["name"]
+    name = item_name(empire, "unit", u["type"])
     u["auto"] = bool(on)
     if on:
         u["goal"] = None
@@ -6872,19 +7385,22 @@ def mission_renown(empire):
     """{"own", "foreign"}: renown a Cultural Mission earns in your city or a rival's."""
     own, foreign = ((rules.ENVOY_OWN_RENOWN_045, rules.ENVOY_FOREIGN_RENOWN_045) if dear_techs(empire)
                     else (rules.ENVOY_OWN_RENOWN, rules.ENVOY_FOREIGN_RENOWN))
-    return {"own": own, "foreign": foreign + int(empire_effects(empire).get("envoy_renown", 0))}
+    more = kits.ballet(empire)
+    return {"own": own + more, "foreign": foreign + int(empire_effects(empire).get("envoy_renown", 0)) + more}
 
 
-def conduct_cultural_mission(empire, world, unit_id, rivals=()):
+def conduct_cultural_mission(empire, world, unit_id, rivals=(), extra=None):
+    """`extra`: what Italy's Polymath brings back as well (kits.mission_extra)."""
     unit = find_unit(empire, unit_id)
     ok, why, target = cultural_mission_option(empire, world, unit, rivals)
     if not ok:
         return False, why
+    also = kits.mission_extra(empire, world, unit, extra)
     add_renown(empire, target["renown"])
     empire.setdefault("cultural_missions", []).append(target["key"])
     unit["charges"] -= 1
     values = {"city": target["name"], "renown": target["renown"]}
-    msg = texts.t("envoy.done_foreign" if target["foreign"] else "envoy.done", **values)
+    msg = " ".join([texts.t("envoy.done_foreign" if target["foreign"] else "envoy.done", **values)] + also)
     if unit["charges"] <= 0:
         empire["units"].remove(unit)
         msg += " " + texts.t("envoy.finished")
@@ -6970,6 +7486,8 @@ def discover_natural_wonders(empire, world):
     """Note natural wonders now in sight that this empire hadn't seen. Returns messages."""
     if world.get("wonder_land"):
         empire["wonder_land"] = True       # which bonus finding one gives (_found_effects)
+    if world.get("wonder_craft"):
+        empire["wonder_craft"] = True
     found = empire.setdefault("natural_wonders", [])
     sites = world.get("natural_wonders") or {}
     if len(found) >= len(sites):
@@ -6984,7 +7502,11 @@ def discover_natural_wonders(empire, world):
         culture = rules.NATURAL_WONDER_DISCOVERY_CULTURE
         empire["resources"]["culture"] = empire["resources"].get("culture", 0.0) + culture
         _popup(empire, {"kind": "natural_wonder", "id": wid, "key": k, "culture": culture})
-        msgs.append(texts.t("natural.found", wonder=spec["name"], bonus=(land_words(spec.get("land_desc"), empire) if empire.get("wonder_land") else None)
+        if wid == "cappadocia" and empire.get("wonder_craft"):
+            for q, r in [mapgen.unkey(x) for x, w in sites.items() if w == wid]:
+                reveal(empire, q, r, rules.WONDER_FOUND[wid]["reveal"])
+        msgs.append(texts.t("natural.found", wonder=spec["name"], bonus=(spec.get("craft_desc") if empire.get("wonder_craft") else None)
+                            or (land_words(spec.get("land_desc"), empire) if empire.get("wonder_land") else None)
                             or spec.get("desc", ""),
                             culture=culture))
     return msgs
@@ -7050,11 +7572,12 @@ def grant_village(empire, world, k, unit_id=None):
         _reveal_into(explored, q, r, amount)
         empire["explored"] = sorted(explored)
     elif kind == "steps":
-        unit["steps_left"] = unit.get("steps_left", 0) + amount
+        if "steps_left" in unit:                       # Peru's Chasqui never wears out
+            unit["steps_left"] += amount
 
     empire.setdefault("villages", []).append(k)
     values = {"amount": amount, "city": city["name"] if city else "",
-              "unit": rules.UNITS[unit["type"]]["name"] if unit else ""}
+              "unit": item_name(empire, "unit", unit["type"]) if unit else ""}
     _popup(empire, {"kind": "village", "reward": kind, "amount": amount, "key": k,
                     "text": texts.t("village." + kind, **values)})
     msgs.insert(0, texts.t("village.found") + " " + texts.t("village." + kind, **values))
@@ -7096,8 +7619,9 @@ def _visit_natural_wonder(unit, wid, perk):
     if kind == "moves":
         unit["moves_left"] = unit.get("moves_left", 0) + amount
     elif kind == "steps":
-        unit["steps_left"] += amount
+        if "steps_left" in unit:
+            unit["steps_left"] += amount
     elif kind == "charge":
         unit["charges"] += amount
-    return [texts.t("naturalunit.got_" + kind, unit=rules.UNITS[unit["type"]]["name"],
+    return [texts.t("naturalunit.got_" + kind, unit=item_name(empire, "unit", unit["type"]),
                     wonder=rules.NATURAL_WONDERS[wid]["name"], amount=amount)]

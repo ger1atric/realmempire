@@ -148,10 +148,6 @@ def _build_forecast(empire, world, effects, whole=False):
     need = {}
     for c in cities:
         owed = -c.get("prod_stored", 0.0)
-        if by_card:
-            # Tiles pay whole points (state._whole): the fraction the city
-            # holds counts, and a point is paid once half of it is in.
-            owed -= (c.get("tile_carry") or {}).get("prod", 0.0) + 0.5
         for place, item in enumerate(c.get("queue") or []):
             if whole:
                 spec = state._table(item["kind"]).get(item["id"]) or {}
@@ -161,11 +157,14 @@ def _build_forecast(empire, world, effects, whole=False):
                 break
             owed += (state.queued_item_cost(empire, item) or 0) - item.get("progress", 0.0)
             need[(c["id"], place) if whole else c["id"]] = owed
-    left = {cid: 0 for cid, n in need.items() if n <= 0}
+    # Tiles pay whole points (state._whole): the fraction the city holds counts,
+    # and a point is paid once half of it is in.
+    held = {c["id"]: (c.get("tile_carry") or {}).get("prod", 0.0) + 0.5 if by_card else 0.0 for c in cities}
+    left = {k: 0 for k, n in need.items() if n <= 1e-6}
     if not cities or len(left) == len(need):
         return left
     unit = yields.unit_value(empire["baseline"])
-    got = {c["id"]: 0.0 for c in cities}
+    got = held
     food = {c["id"]: c.get("food_stored", 0.0) + ((c.get("tile_carry") or {}).get("food", 0.0) + 0.5
                                                   if by_card else 0.0) for c in cities}
     # Research runs alongside on a copy, through the game's own apply_science, so
@@ -193,6 +192,10 @@ def _build_forecast(empire, world, effects, whole=False):
                 _food_per_scale(e, effects), effects.get("over_target_bonus", 0.0),
                 state.tile_tick_size(e), state.tile_max_ticks(e))
     shares, tiles, local = refresh()
+    # With nothing but whole points coming in, half a point owed takes a whole one.
+    lumps = by_card and not any(shares[0])
+    if lumps:
+        need = {k: math.ceil(v - 1e-6) for k, v in need.items()}
     prod_scale, food_scale, bonus, size, last_tick = rates()
     flat_tick = state.quarter_ticks()        # from here every payout is a quarter
 
@@ -345,8 +348,26 @@ def units(empire, world):
             continue
         left = state.reviews_until_arrival(empire, world, u)
         if left is not None:
-            out.append({"name": rules.UNITS[u["type"]]["name"], "left": left})
+            out.append({"name": state.item_name(empire, "unit", u["type"]), "left": left})
     return sorted(out, key=lambda x: x["left"])[:3]
+
+
+IDLE_KINDS = ("settler", "builder", "scout", "spy")       # the ones with a job to do; guards may stand
+
+
+def idle_units(empire, staying=None):
+    """Units with a job to do that are going nowhere and weren't told to stay (the
+    game page's unitWaits): [{"name", "id", "count"}], one for each kind."""
+    out = {}
+    for u in empire.get("units") or []:
+        kind = u.get("type")
+        if (kind not in IDLE_KINDS or u.get("goal") or u.get("auto") or u.get("mission")
+                or (kind == "spy" and not state.spy_missions(empire))
+                or (staying or {}).get(u["id"]) == state.mapgen.key(u["q"], u["r"])):
+            continue
+        row = out.setdefault(kind, {"name": state.item_name(empire, "unit", kind), "id": u["id"], "count": 0})
+        row["count"] += 1
+    return [out[k] for k in IDLE_KINDS if k in out]
 
 
 def land(empire, world, land_target):
@@ -389,6 +410,9 @@ def race(rows, empire):
         progress, lead = max(candidates, key=lambda item: item[0]["pct"])
         out["leader"] = dict(progress, name=lead.get("name") or texts.x("Player"))
     return out
+
+
+SOON = 1        # an estimate this short only means "soon": a missed card pays no science, so it can wait at 1
 
 
 def _reviews_text(n):
@@ -525,6 +549,8 @@ def near_win(empire, world, rows, targets, land_target, per_tick_out):
     if kind == "science":
         effects = state.empire_effects(empire)
         n = _reviews_for(_science_left(empire), science_per_scale(empire, effects), empire, effects)
+        if n and n <= SOON:
+            return {"kind": kind, "text": texts.t("review.head_win_soon", victory=texts.t("review.win_science"))}
         if n:
             return {"kind": kind, "text": texts.t("review.head_win_in", victory=texts.t("review.win_science"),
                                                   reviews=_reviews_text(n))}
@@ -545,15 +571,24 @@ def headline(s):
     if idle:
         return {"text": texts.t("review.head_idle", city=idle[0]["city"]), "tone": "warn",
                 "focus": {"kind": "city", "id": idle[0].get("cityId")}}
+    waiting = s.get("idleUnits") or []
+    if waiting and not (s.get("research") or {}).get("none"):        # choosing research comes first
+        n = sum(u["count"] for u in waiting)
+        first = waiting[0]
+        return {"text": texts.t("review.head_unit", unit=first["name"]) if n == 1 else
+                texts.t("review.head_units", count=n), "tone": "warn",
+                "focus": {"kind": "unit", "id": first["id"]}}
     soon = [b for b in s["builds"] if b.get("left") is not None]
     if soon:
         b = soon[0]
-        return {"text": texts.t("review.head_build", item=b["name"],
+        return {"text": texts.t("review.head_soon", item=b["name"]) if b["left"] <= SOON else
+                texts.t("review.head_build", item=b["name"],
                                 reviews=_reviews_text(b["left"])), "tone": "",
                 "focus": {"kind": "city", "id": b.get("cityId")}}
     r = s.get("research")
     if r and r.get("name") and r.get("left") is not None:
-        return {"text": texts.t("review.head_research", tech=r["name"],
+        return {"text": texts.t("review.head_soon", item=r["name"]) if r["left"] <= SOON else
+                texts.t("review.head_research", tech=r["name"],
                                 reviews=_reviews_text(r["left"])), "tone": "", "focus": {"kind": "research"}}
     if not s["days"]:                     # 0.55.4+ games have no last day
         return {"text": texts.t("review.head_day_open", day=s["day"]), "tone": ""}
@@ -655,8 +690,18 @@ def build_gain(empire, world, city, kind, iid, base=None):
     base = base or per_tick_raw(empire, world, nominal=True)
     e = dict(empire)
     if kind == "building":
-        e["cities"] = [dict(c, buildings=list(c.get("buildings") or []) + [iid]) if c is city else c
+        there = state.wonder_sites(empire, world, city, iid)       # the site offered first
+        spot = {iid: world["tiles"][there[0]]["near_wonder"]} if there else {}
+        e["cities"] = [dict(c, buildings=list(c.get("buildings") or []) + [iid],
+                            by_wonder=dict(c.get("by_wonder") or {}, **spot)) if c is city else c
                        for c in empire.get("cities") or []]
+        if state.special_item(empire, "building", iid):
+            site = (state.building_site_options(empire, world, city, iid) or [None])[0]
+            if site:
+                e["building_tiles"] = dict(empire.get("building_tiles") or {}, **{site: iid})
+                for c in e["cities"]:
+                    if c.get("id") == city.get("id"):
+                        c["special_site"] = site
     elif kind == "wonder":
         e["wonders"] = list(empire.get("wonders") or []) + [iid]
     else:
@@ -766,7 +811,7 @@ def per_tick(empire, world):
     return out
 
 
-def summary(empire, world, rows, land_target, target_days, targets=None):
+def summary(empire, world, rows, land_target, target_days, targets=None, staying=None):
     s = {
         "day": empire.get("day", 1),
         "days": None if state.paced_lengths(empire) else target_days,   # 0.55.4+: no last day
@@ -774,6 +819,7 @@ def summary(empire, world, rows, land_target, target_days, targets=None):
         "builds": builds(empire, world)[:4],
         "research": research(empire, world),
         "units": units(empire, world),
+        "idleUnits": idle_units(empire, staying),
         "land": land(empire, world, land_target),
         "race": race(rows, empire),
         "perTick": per_tick(empire, world) if world else None,

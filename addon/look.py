@@ -12,6 +12,8 @@ import traceback
 
 DEFAULT_ACCENT = {True: "#8199f7", False: "#3657d6"}      # dark, light
 _SURFACE = {True: "#0e1013", False: "#ffffff"}
+# app.js PLAYER_COLORS: yours, then the other seats.
+PLAYER_COLORS = ("#f0b23a", "#4da3ff", "#e2685f", "#57c98a", "#b98cf0", "#f07ab8")
 _READABLE = 4.5                                           # contrast for small text (WCAG AA)
 
 
@@ -46,6 +48,15 @@ def readable(color, night):
         if _contrast(mixed, back) >= _READABLE:
             return "#%02x%02x%02x" % mixed
     return DEFAULT_ACCENT[night]
+
+
+def player_color(uid, me, rivals):
+    """A player's colour on the map (app.js colorForUid), readable as text."""
+    slots = {p["uid"]: (int(p.get("slot") or 0) + 1) % len(PLAYER_COLORS) for p in rivals or [] if p["uid"] != me}
+    at = slots.get(uid, 0)
+    if not at:              # the sixth seat came round to your own colour: it takes the one nobody has
+        at = next((k for k in range(1, len(PLAYER_COLORS)) if k not in slots.values()), 1)
+    return readable(PLAYER_COLORS[at], _anki_night())
 
 
 def _anki_night():

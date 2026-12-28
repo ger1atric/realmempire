@@ -221,6 +221,9 @@ def public_player(empire, world, rivals=()):
                             state.frontier_ready(empire, world, frontier_target, land))
                            if frontier_target else True),
         "dormant": False,
+        **({"known": list(empire["techs"]["researched"]), "fireproof": bool(state.special(empire, "fire_mountains")),
+            "walls": list((empire.get("kit") or {}).get("wall") or ())}
+           if empire.get("country_kit") else {}),
     }
 
 
@@ -393,7 +396,7 @@ def city_spot(e, world, near, lo=3, hi=5, nature_weight=0.0, foxglove=()):
     reach = state.unit_reach(e, world) if e.get("new_lands") else None    # islands need boats
     for dq in range(-hi, hi + 1):
         for dr in range(-hi, hi + 1):
-            q, r = near[0] + dq, near[1] + dr
+            q, r = mapgen.on_map(near[0] + dq, near[1] + dr)
             t = world["tiles"].get(mapgen.key(q, r))
             if reach is not None and mapgen.key(q, r) not in reach:
                 continue
@@ -410,6 +413,10 @@ def city_spot(e, world, near, lo=3, hi=5, nature_weight=0.0, foxglove=()):
                     1 for tq, tr in mapgen.workable_tiles(q, r, 2)
                     if state.tile_renown(world["tiles"].get(mapgen.key(tq, tr)) or {"q": tq, "r": tr}) > 0)
             land += FOXGLOVE_PULL * sum(1 for f in foxglove if mapgen.distance((q, r), f) <= 2)
+            if t.get("wonder_craft"):          # beside a natural wonder: more to build on, sometimes a citizen
+                land += 1.0 + 2.0 * (rules.WONDER_CRAFT.get(t["near_wonder"]) or {}).get("newcomers", 0)
+            if e.get("country_kit") and (best is None or land + HOMELAND_PULL > best[0]):
+                land += homeland_pull(e, world, q, r)
             if best is None or land > best[0]:
                 best = (land, q, r)
     return (best[1], best[2]) if best else None
@@ -435,6 +442,7 @@ def paired_city_spot(e, world, near):
             free = sum(1 for tq, tr in mapgen.workable_tiles(q, r, 2)
                        if (t := world["tiles"].get(mapgen.key(tq, tr))) and rules.is_land(t["terrain"])
                        and t.get("owner") in (None, e["uid"]))
+            free += homeland_pull(e, world, q, r)
             options.append((path, -free, mapgen.distance(near, spot), q, r))
     if not options:
         return None
@@ -491,8 +499,11 @@ class Brain:
         if state.trial_unlocks(self.e):
             state.note_foxglove(self.e, view.world)
             self._trial_pick()
+        if self.e.get("country_kit"):
+            state.kits.note_rivals(self.e, view.others)
+            self._powers(view)
         self.refill(view)
-        if state.mint_status(self.e):
+        if state.mint_status(self.e) and not self._saving_culture(view.world):
             state.mint_gold(self.e)      # culture into gold for land (0.39+ games)
         if self.strategy == "science":
             self._fund_research()
@@ -511,6 +522,127 @@ class Brain:
         self._art_spies(view)
         self._bureau(view)
         self.use_spy(view)
+
+    # -- what its country does its own way (0.70+ games, kits.py) -----------------
+    def _powers(self, view):
+        """The small choices a country's power asks for, once a turn."""
+        e, world, kits = self.e, view.world, state.kits
+        gold = e["resources"].get("gold", 0.0)
+        now = kits.view(e, world) or {}
+        if "palace" in now:
+            kits.pick_palace(e, {"science": "science", "renown": "prod"}.get(self.strategy, "gold"))
+        if "star" in now and now["star"]["ready"]:
+            has = now["star"]["choices"]
+            best = max(sorted(has), key=lambda r: has[r])
+            if has[best] > has.get(now["star"]["pick"], 0):
+                kits.pick_star(e, world, best)
+        if "tulips" in now:
+            price, held = now["tulips"]["prices"][-1], now["tulips"]["held"]
+            if price <= 9 and gold > 60:
+                kits.tulips(e, int((gold - 40) // price))
+            elif price >= 16 and held:
+                kits.tulips(e, -held)
+        if "fleet" in now and not now["fleet"]["away"] and gold >= 105 and self.days_left_plain() > 2:
+            kits.send_fleet(e, "far")
+        for o in (now.get("souk") or {}).get("offers") or ():
+            want = {"science": ("science",), "renown": ("culture",)}.get(self.strategy, ()) + ("prod",)
+            if o["gone"] or (o["give"] == "culture" and self.strategy == "renown") or (o["get"] not in want and o["give"] == "gold"):
+                continue
+            if e["resources"].get(o["give"], 0.0) >= o["pay"] + (40 if o["give"] == "gold" else 0):
+                kits.souk(e, world, o["i"])
+        if "store" in now and now["store"]["open"]:
+            left = self.days_left_plain()
+            kits.set_share(e, 10 if left > 2 else 0)
+            busy = [c for c in e["cities"] if c.get("queue") and c["queue"][0]["kind"] in ("building", "wonder")]
+            if busy and now["store"]["amount"] >= (100 if left > 2 else 1):
+                kits.spend_store(e, world, max(busy, key=lambda c: (c["queue"][0]["kind"] == "wonder", c.get("pop", 1), c["id"])))
+        if "bank" in now and self.strategy == "renown":
+            for kind in ("art", "writing"):
+                for c in e["cities"]:
+                    if (state.free_work_slots(e, c, kind) > 0
+                            and e["resources"].get("gold", 0.0) >= kits.work_gold(e, kind, c) + 60):
+                        state.commission_work(e, c, kind, gold=True)
+        if "games" in now and now["games"]["open"] and gold >= now["games"]["stake"] + (20 if self.strategy == "renown" else 120):
+            kits.hold_games(e)
+        if kits.has(e, "royal_scholar") and self.strategy == "science":
+            taught = (e.get("kit") or {}).get("scholars") or ()
+            if (len(taught) < len(e["cities"]) and not any(u["type"] == "warrior" for u in e["units"])
+                    and e["resources"].get("culture", 0.0) >= state.envoy_culture(self.e)):
+                state.buy_envoy(e, world, next(c for c in e["cities"] if c["id"] not in taught))
+        if self._films_left(world) and self.strategy != "renown" and not any(u["type"] == "warrior" for u in e["units"]) \
+                and e["resources"].get("culture", 0.0) >= state.envoy_culture(self.e):
+            state.buy_envoy(e, world, e["cities"][0])
+
+    def _films_left(self, world):
+        """How many more films the sights it knows of are good for."""
+        spec = state.special(self.e, "film_crew")
+        if not spec:
+            return 0
+        known = set(self.e.get("explored") or ())
+        sights = len(self.e.get("wonders") or ()) + sum(k in known for k in world.get("natural_wonders") or ())
+        return max(0, min(spec["most"], sights) - len((self.e.get("kit") or {}).get("films") or ()))
+
+    def _saving_culture(self, world):
+        """Culture it wants for Envoys of its country's own, so none goes to the Mint."""
+        e = self.e
+        if not e.get("country_kit") or self.strategy == "renown" or rules.UNITS["warrior"]["tech"] not in e["techs"]["researched"]:
+            return False
+        return bool(self._films_left(world)) or (self.strategy == "science" and bool(state.special(e, "royal_scholar"))
+                                                 and len((e.get("kit") or {}).get("scholars") or ()) < len(e["cities"]))
+
+    def days_left_plain(self):
+        return int(self.e.get("target_days") or rules.TARGET_GAME_DAYS) - int(self.e.get("day") or 1) + 1
+
+    def _kit_scout(self, u, view):
+        """A Scout of its country's own, or on the Silk Road: somewhere worth going, once
+        it knows of one. True if it has a job."""
+        e, world, kits = self.e, view.world, state.kits
+        opt = kits.unit_option(e, u, world)
+        if opt and opt["ok"]:
+            return kits.use_unit(e, u["id"], world)[0]
+        k, explored = e.get("kit") or {}, set(e.get("explored") or ())
+        rival = [x for x in e.get("rival_homes") or () if x in explored]
+        spots = []
+        if kits.houses_open(e) and len(k.get("houses") or ()) < min(len(e["cities"]), kits.has(e, "hanse_merchant").get("most", 99)):
+            spots = [x for x in rival if x not in (k.get("houses") or {}).values()]
+        elif kits.has(e, "camel_caravan"):
+            spots = [x for x in rival if x not in (k.get("caravans") or ())]
+        elif kits.has(e, "silk_road"):
+            spots = [x for uid, x in (e.get("rival_capitals") or {}).items() if x in explored and uid not in (k.get("silk") or ())]
+        elif kits.has(e, "chasqui"):
+            spots = [mapgen.key(c["q"], c["r"]) for c in e["cities"] if (k.get("runs") or {}).get(c["id"]) != e.get("day")]
+            if len(e["cities"]) < 2:
+                spots = []
+        elif kits.has(e, "steam_power"):              # a railway between its own cities
+            if state.empire_effects(e).get("scout_roads"):
+                spots = [mapgen.key(c["q"], c["r"]) for c in e["cities"] if state.road_partners(e, c) < len(e["cities"]) - 1]
+        elif kits.has(e, "pochteca"):
+            sites = [(x, x) for x in world.get("volcanoes") or ()] + list((world.get("natural_wonders") or {}).items())
+            spots = [n for x, name in sites if x in explored and name not in (k.get("sights") or ())
+                     for n in mapgen.neighbor_keys(x) if n in explored and n in world["tiles"]
+                     and rules.is_land(world["tiles"][n]["terrain"])]
+        if e.get("new_lands"):
+            reach = state.unit_reach(e, world)
+            spots = [x for x in spots if x in reach]
+        here = (u["q"], u["r"])
+        spots = sorted((x for x in spots if mapgen.unkey(x) != here), key=lambda x: (mapgen.distance(here, mapgen.unkey(x)), x))
+        if u.get("kit_goal") in spots and u.get("goal"):
+            return True
+        for x in spots[:3]:
+            if state.send_unit(e, world, u["id"], *mapgen.unkey(x))[0]:
+                u["kit_goal"] = x
+                return True
+        return False
+
+    def _kit_scouts(self, view):
+        """How many Scouts more than usual its own kind of Scout is worth."""
+        e, kits = self.e, state.kits
+        if kits.houses_open(e):
+            known = sum(len(self.known_cities(o)) for o in view.others)
+            return min(len(e["cities"]), known, 4, kits.has(e, "hanse_merchant").get("most", 99))
+        if kits.has(e, "steam_power"):
+            return int(bool(state.empire_effects(e).get("scout_roads")) and any(state.road_partners(e, c) < len(e["cities"]) - 1 for c in e["cities"]))
+        return sum(bool(kits.has(e, x)) for x in ("camel_caravan", "chasqui", "pochteca", "silk_road"))
 
     # -- the clinical trial (0.68+ games) --------------------------------------
     def _trial_pick(self):
@@ -532,7 +664,7 @@ class Brain:
     def _claim_foxglove(self, view):
         """Buy the nearest Foxglove tile, or the land on the way to it."""
         e, world = self.e, view.world
-        if int(e.get("foxglove_tiles") or 0) >= self._foxglove_wanted():
+        if len(state.open_foxglove(e, world)) >= self._foxglove_wanted():
             return
         price = state.claim_cost(e)
         if state.land_budget(e) < price:
@@ -559,7 +691,8 @@ class Brain:
         if self.strategy != "science" or not state.trial_unlocks(e):
             return ()
         tiles = [(mapgen.unkey(k), world["tiles"][k].get("owner")) for k in world.get("foxglove") or ()]
-        reach = sum(1 for at, owner in tiles if owner == e["uid"] or (owner is None and any(
+        mine = {mapgen.unkey(k) for k in state.open_foxglove(e, world)}
+        reach = sum(1 for at, owner in tiles if at in mine or (owner is None and any(
             mapgen.distance(at, (c["q"], c["r"])) <= 3 for c in e["cities"])))
         return () if reach >= rules.TRIAL_NEEDS["science"] else [at for at, owner in tiles if owner is None]
 
@@ -567,9 +700,13 @@ class Brain:
         """Foxglove tiles of ours still waiting for an Apothecary."""
         if state.trial_pick(self.e) != "science":
             return []
-        return [k for k in world.get("foxglove") or ()
-                if world["tiles"][k].get("owner") == self.e["uid"]
-                and world["tiles"][k].get("improvement") != "apothecary"]
+        return [k for k in state.open_foxglove(self.e, world)
+                if world["tiles"][k].get("improvement") != "apothecary"]
+
+    def _keeps(self, k):
+        """Foxglove a Science player saves for an Apothecary: nothing else is built there."""
+        return (self.strategy == "science" and state.trial_done(self.e) < 2
+                and state.on_foxglove(self.e, self._world["tiles"].get(k)))
 
     def _on_an_island(self):
         """0.64+ games: most of the world is over the water, so Sailing comes early."""
@@ -691,7 +828,7 @@ class Brain:
                     n += 1
             return n
         # wonder_site_options lists fortified sites first; keep that as the tie-break.
-        return max(options, key=lambda k: (workable_beside(k), -options.index(k)))
+        return max(options, key=lambda k: (not state.on_foxglove(e, world["tiles"][k]), workable_beside(k) + 3 * state.by_obelisk(e, k), -options.index(k)))
 
     def _wonder_techs(self):
         """Techs the planned wonders need that this player will work towards:
@@ -888,10 +1025,11 @@ class Brain:
                     if sites:
                         def covered(site):
                             sq, sr = mapgen.unkey(site)
-                            return sum(1 for k, tile in world["tiles"].items()
-                                       if tile.get("owner") == e["uid"]
-                                       and mapgen.distance((sq, sr), mapgen.unkey(k))
-                                       <= state.watchtower_radius(e))
+                            better = 1.0 + (state.beside_wonder(world["tiles"][site], "watchtower").get("boost") or 0.0)
+                            return better * sum(1 for k, tile in world["tiles"].items()
+                                                if tile.get("owner") == e["uid"]
+                                                and mapgen.distance((sq, sr), mapgen.unkey(k))
+                                                <= state.watchtower_radius(e))
                         site = max(sites, key=lambda k: (covered(k), k))
                         if state.queue_item(e, c, "building", "watchtower", world, site)[0]:
                             continue
@@ -920,13 +1058,15 @@ class Brain:
     def _wants_scout(self, view):
         e = self.e
         # One more for every rival past the second: bigger maps, more to find.
-        cap = SCOUTS.get(self.strategy, 2) + max(0, len(view.others) - 2)
+        cap = SCOUTS.get(self.strategy, 2) + max(0, len(view.others) - 2) + bool(state.special(e, "voyageur")) + self._kit_scouts(view)
+        if any(not self.met(o) for o in view.others if not o.get("dormant")):
+            cap += lean(e).get("scouts", 0)
         if self.mem.get("scouts", 0) >= cap:
             return False
         if any(u["type"] == "scout" for u in e.get("units") or []) or self._queued("scout"):
             return False
         # The first goes out straight away; later ones only while someone is unfound.
-        return (self.mem.get("scouts", 0) == 0
+        return (self.mem.get("scouts", 0) == 0 or self._kit_scouts(view) > 0
                 or any(not self.met(o) for o in view.others if not o.get("dormant")))
 
     def _warrior_max(self):
@@ -948,8 +1088,10 @@ class Brain:
         it explores on its own (villages, natural wonders)."""
         e = self.e
         cap = e["cities"][0] if e["cities"] else None
-        for u in e.get("units") or []:
+        for u in list(e.get("units") or []):
             if u["type"] != "scout":
+                continue
+            if e.get("country_kit") and self._kit_scout(u, view):
                 continue
             hunting = view.player(u.get("hunt")) if u.get("hunt") else None
             if hunting is not None and self.met(hunting):
@@ -1094,7 +1236,7 @@ class Brain:
         e, world = self.e, view.world
         if not e.get("cities"):
             return
-        if self._wants_envoy(view) and e["resources"].get("culture", 0.0) >= rules.ENVOY_CULTURE_COST:
+        if self._wants_envoy(view) and e["resources"].get("culture", 0.0) >= state.envoy_culture(self.e):
             if state.buy_envoy(e, world, e["cities"][0])[0]:
                 self.mem["envoys"] = self.mem.get("envoys", 1 if self.mem.get("envoy_built") else 0) + 1
         for _ in range(4):
@@ -1148,7 +1290,38 @@ class Brain:
             reach = state.unit_reach(e, world)
             targets = [c for c in targets if mapgen.key(c["q"], c["r"]) in reach]
         for unit in [u for u in e.get("units") or [] if u.get("type") == "warrior"]:
-            if state.conduct_cultural_mission(e, world, unit["id"], view.others)[0]:
+            own = state.kits.unit_option(e, unit, world)
+            if own and own["do"] in ("haiku", "film"):
+                if own["ok"] and (own["do"] == "film" or state.empire_free_slots(e, "writing") > 0):
+                    state.kits.use_unit(e, unit["id"], world)
+                    continue
+                spot = self._scenery(world, unit, own["do"])
+                if spot:
+                    if not unit.get("goal"):
+                        state.send_unit(e, world, unit["id"], *mapgen.unkey(spot))
+                    continue
+            if own and own["do"] == "teach":
+                if own["ok"] and self.strategy != "renown":   # its missions bring renown
+                    state.kits.use_unit(e, unit["id"])
+                    continue
+                taught = (e.get("kit") or {}).get("scholars") or ()
+                if self.strategy == "science":
+                    todo = [c for c in e["cities"] if c["id"] not in taught]
+                    if todo and not unit.get("goal"):
+                        c = min(todo, key=lambda c: mapgen.distance((unit["q"], unit["r"]), (c["q"], c["r"])))
+                        state.send_unit(e, world, unit["id"], c["q"], c["r"])
+                    continue
+            if own and own["do"] == "paint" and not unit.get("spent") and known_rivals and state.empire_free_slots(e, "art") > 0:
+                if own["ok"]:
+                    state.kits.use_unit(e, unit["id"])
+                    continue
+                far = [c for c in known_rivals if not e.get("new_lands") or mapgen.key(c["q"], c["r"]) in reach]
+                if far:
+                    if not unit.get("goal"):
+                        c = min(far, key=lambda c: mapgen.distance((unit["q"], unit["r"]), (c["q"], c["r"])))
+                        state.send_unit(e, world, unit["id"], c["q"], c["r"])
+                    continue
+            if state.conduct_cultural_mission(e, world, unit["id"], view.others, {"science": "science", "renown": "renown"}.get(self.strategy, "prod"))[0]:
                 continue
             if unit not in e.get("units", []) or unit.get("goal") or not targets:
                 continue
@@ -1156,6 +1329,21 @@ class Brain:
             target = min(targets, key=lambda c: mapgen.distance(
                 (unit["q"], unit["r"]), (c["q"], c["r"])) - (4 if c["uid"] != e["uid"] else 0))
             state.send_unit(e, world, unit["id"], target["q"], target["r"])
+
+    def _scenery(self, world, unit, do):
+        """The nearest tile a Haiku Poet or a Film Crew still has work at, or None."""
+        e, kits = self.e, state.kits
+        done = e.get("kit") or {}
+        if do == "haiku" and (len(done.get("haiku") or ()) >= len(rules.HAIKU_PLACES) or state.empire_free_slots(e, "writing") <= 0):
+            return None
+        if do == "film" and len(done.get("films") or ()) >= kits.has(e, "film_crew")["most"]:
+            return None
+        here = (unit["q"], unit["r"])
+        reach = state.unit_reach(e, world) if e.get("new_lands") else set(e.get("explored") or ())
+        near = sorted((k for k in reach if k in world["tiles"] and mapgen.distance(here, mapgen.unkey(k)) <= 12
+                       and rules.is_land(world["tiles"][k]["terrain"]) and world["tiles"][k]["terrain"] != "mountain"),
+                      key=lambda k: (mapgen.distance(here, mapgen.unkey(k)), k))
+        return next((k for k in near if (kits.haiku_places(e, world, k) if do == "haiku" else kits.film_sight(e, world, k))), None)
 
     # What each victory turns spare production into, best first.
     CONVERSIONS = {"science": ("scholarships", "trade"), "renown": ("festival", "trade"),
@@ -1434,10 +1622,37 @@ class Brain:
                 y = state.tile_output(world["tiles"][k], effects, e)
                 score = sum(y.get(x, 0) * w for x, w in weights.items())
                 score += state.tile_science(world["tiles"][k]) * state.WORK_WEIGHTS["science"]
+                if world["tiles"][k]["terrain"] == "coast" and self._polder_room(world, k):
+                    score += 3 * weights["food"] + 3 * weights["prod"]
                 rank = (-score, info["cost"], k)
                 if best is None or rank < best[0]:
                     best = (rank, k)
             if best is None or not self._claim(view, best[1], why="land"):
+                return
+            for c in e["cities"]:
+                state.reassign_worked(e, world, c)
+
+    def _polder_room(self, world, k):
+        """The Netherlands: could shallow water here still become a Polder?"""
+        e = self.e
+        own = state.special(e, "polder")
+        if not own or not any(rules.is_land((world["tiles"].get(n) or {"terrain": "ocean"})["terrain"])
+                              for n in mapgen.neighbor_keys(k)):
+            return False
+        city = state.nearest_own_city(e, k)
+        reach = [mapgen.key(*t) for t in mapgen.workable_tiles(city["q"], city["r"], 2)]
+        return sum(1 for n in reach if (world["tiles"].get(n) or {}).get("terrain") == "coast"
+                   and world["tiles"][n].get("owner") == e["uid"]) < own["per_city"]
+
+    def _use_free_claims(self, view):
+        """The United States: the tiles a Land Office gives, on the best land in reach."""
+        e, world = self.e, view.world
+        for _ in range(int(e.get("free_claims") or 0)):
+            effects = state.empire_effects(e)
+            opts = [k for k, v in state.claimable_tiles(e, world, view.others, view.fresh).items()
+                    if not v["take"] and k not in view.refused and rules.is_land(world["tiles"][k]["terrain"])]
+            if not opts or not self._claim(view, max(opts, key=lambda k: (
+                    sum(state.tile_output(world["tiles"][k], effects, e).values()), k)), why="land"):
                 return
             for c in e["cities"]:
                 state.reassign_worked(e, world, c)
@@ -1570,6 +1785,8 @@ class Brain:
         """One job per Builder per turn: walk to it (or be put there in the sim), then do it."""
         e, world = self.e, view.world
         for u in [u for u in e["units"] if u["type"] == "builder"]:
+            if u.get("wall") or self._wall_job(view, u):
+                continue
             job = self._builder_job(view, u)
             if not job:
                 continue
@@ -1588,6 +1805,50 @@ class Brain:
                         continue
             u["plan"] = None
             state.use_builder(e, world, u["id"], do)
+
+    def _wall_left(self):
+        """China: cities the Great Wall doesn't link yet."""
+        e = self.e
+        if not state.special(e, "great_wall") or len(e["cities"]) < 2 or self.days_left_plain() < 2:
+            return 0
+        return len(e["cities"]) - max(1, len(state.kits.linked_wall(e)[0]))
+
+    def _wall_job(self, view, u):
+        """China: this Builder goes to a city and starts a stretch of wall. True if it does."""
+        e, world = self.e, view.world
+        if not self._wall_left() or any(x.get("wall") for x in e["units"]) or self._scorched_tiles(world):
+            return False
+        homes = sorted(e["cities"], key=lambda c: (mapgen.distance((u["q"], u["r"]), (c["q"], c["r"])), c["id"]))
+        c = homes[0]
+        if (u["q"], u["r"]) != (c["q"], c["r"]):
+            if not view.walk:
+                u["q"], u["r"] = c["q"], c["r"]
+            elif not state.send_unit(e, world, u["id"], c["q"], c["r"])[0] or (u["q"], u["r"]) != (c["q"], c["r"]):
+                return bool(u.get("goal"))
+        opt = state.kits.unit_option(e, u, world)
+        return bool(opt and opt["ok"] and state.kits.use_unit(e, u["id"], world)[0])
+
+    def _tomb_spots(self, world, u=None):
+        """Egypt: a tile for a Royal Tomb near each city without one, the poorest free one."""
+        e, out = self.e, []
+        if not state.special(e, "tomb_builder"):
+            return out
+        for c in e["cities"]:
+            if state.kits.tomb_of(e, world, c):
+                continue
+            worked, best = set(c.get("worked") or ()), None
+            for tq, tr in mapgen.workable_tiles(c["q"], c["r"]):
+                k = mapgen.key(tq, tr)
+                t = world["tiles"].get(k)
+                if (not t or t.get("owner") != e["uid"] or t.get("improvement")
+                        or state.nearest_own_city(e, k) is not c
+                        or not state.check_improve(e, world, _at(k, u or {"q": 0, "r": 0}), "royal_tomb")[0]):
+                    continue
+                rank = (k in worked, bool(t.get("resource")), sum(state.tile_output(t, None, e).values()), k)
+                best = min(best or rank, rank)
+            if best:
+                out.append(best[-1])
+        return out
 
     def _heritage_jobs(self, world, u=None):
         """(tile, improvement) for owned tiles a city can work where a Heritage
@@ -1664,6 +1925,26 @@ class Brain:
                  if state.check_improve(e, world, _at(k, u), "apothecary")[0]]
         if glove:
             return min(glove, key=lambda k: (mapgen.distance((u["q"], u["r"]), mapgen.unkey(k)), k)), "apothecary"
+
+        # Egypt's tombs, by a Builder that has done nothing else yet.
+        if state.special(e, "tomb_builder") and not u.get("spent"):
+            tombs = self._tomb_spots(world, u)
+            if tombs and (self.strategy == "renown" or self.mem.get("builders", 0) > 1):
+                return min(tombs, key=lambda k: (mapgen.distance((u["q"], u["r"]), mapgen.unkey(k)), k)), "royal_tomb"
+
+        # Canada's forests.
+        if state.special(e, "wilderness"):
+            wild = []
+            for c in e["cities"]:
+                for tq, tr in mapgen.workable_tiles(c["q"], c["r"]):
+                    k = mapgen.key(tq, tr)
+                    t = world["tiles"].get(k)
+                    if (t and t.get("owner") == e["uid"] and t["terrain"] == "forest" and not t.get("improvement")
+                            and state.kits.wild_spot(e, world, k) and state.check_improve(e, world, _at(k, u), "national_park")[0]):
+                        near = [world["tiles"][n]["terrain"] for n in mapgen.neighbor_keys(k) if n in world["tiles"]]
+                        wild.append((-sum(x in ("forest", "hills", "mountain", "coast", "ocean") for x in near), k))
+            if wild:
+                return min(wild)[1], "national_park"
 
         # Renown players put Heritage Sites beside their wonders first.
         heritage = self._heritage_jobs(world, u)
@@ -1744,10 +2025,18 @@ class Brain:
                 for imp, spec in rules.IMPROVEMENTS.items():
                     if spec.get("renown") or spec.get("resource"):
                         continue        # Heritage Sites and Apothecaries: see above
-                    if t["terrain"] == "coast" and state.travel_level(e) < 2:
+                    if t["terrain"] == "coast" and state.unit_travel(e, "builder") < 2:
                         continue        # no boats yet to get there
                     if t["terrain"] in spec["terrain"] and state.check_improve(e, world, _at(k, u), imp)[0]:
                         rank = 2 if k in worked else 0.5
+                        if t.get("wonder_craft") and imp in ((rules.WONDER_CRAFT.get(t["near_wonder"]) or {}).get("improvement") or ()):
+                            rank += 1.0     # worth more here, and then worth working
+                        if imp == "terrace":
+                            rank += 0.1 + 0.3 * state.peaks_beside(world, k)
+                        elif imp == "polder":
+                            rank = 2.4
+                        elif imp == "camp" and t["terrain"] in ("forest", "tundra") and state.special(e, "siberia"):
+                            rank = 2.3          # works without a citizen
                         if best is None or (rank, -dist) > best[0]:
                             best = ((rank, -dist), k, imp)
         return (best[1], best[2]) if best else None
@@ -2188,6 +2477,53 @@ STYLES = {
                                                          "colossus": 1.4, "workshop": 1.3, "tactics": 1.5}},
     },
 }
+# 0.70+ games: how a country leans when a computer plays it. goals: the victories its own
+# things help most, best first. like: on top of its style's. scouts: more while a rival is
+# still unfound, for those whose power counts the rivals they have found.
+COUNTRY_LEANS = {
+    "Canada": {"goals": ("renown", "frontier"), "like": {"market": 1.3, "currency": 1.2}},
+    "China": {"goals": ("renown", "science"), "like": {"library": 1.3, "granary": 1.2}},
+    "Egypt": {"goals": ("renown", "science"), "like": {"wonder": 1.4, "monument": 1.3, "food": 1.2}},
+    "France": {"goals": ("renown", "science"), "scouts": 1,
+               "like": {"museum": 1.6, "heritage": 1.3, "opera_house": 1.2, "drama": 1.2}},
+    "Germany": {"goals": ("frontier", "renown"), "scouts": 1, "like": {"workshop": 1.4, "apprenticeship": 1.2}},
+    "Greece": {"goals": ("renown", "science"), "scouts": 1, "like": {"library": 1.2}},
+    "India": {"goals": ("frontier", "science"), "like": {"food": 1.3, "aqueduct": 2.5}},
+    "Iran": {"goals": ("renown", "frontier"), "scouts": 1, "like": {"monument": 1.4}},
+    "Italy": {"goals": ("renown", "frontier"), "like": {"monument": 1.3, "rhetoric": 1.3, "diplomacy": 1.2}},
+    "Japan": {"goals": ("renown", "science"), "like": {"monument": 1.3}},
+    "Korea": {"goals": ("science", "frontier"), "scouts": 1, "like": {"observatory": 1.4, "rhetoric": 1.4}},
+    "Mexico": {"goals": ("science", "renown"), "like": {"amphitheater": 1.8, "drama": 1.5}},
+    "Morocco": {"goals": ("frontier", "science"), "scouts": 1, "like": {"bank": 1.4, "gold": 1.2}},
+    "Netherlands": {"goals": ("frontier", "renown"), "like": {"gold": 1.1}},
+    "Norway": {"goals": ("renown", "frontier"), "like": {"monument": 1.3, "archive": 1.3, "printing_press": 1.2}},
+    "Peru": {"goals": ("frontier", "science"), "like": {"wonder": 1.2}},
+    "Russia": {"goals": ("frontier", "renown"), "like": {"granary": 1.3, "amphitheater": 1.3, "opera_house": 1.2}},
+    "Turkey": {"goals": ("frontier", "renown"), "like": {"market": 1.3}},
+    "United Kingdom": {"goals": ("renown", "frontier"), "like": {"workshop": 1.3, "railroads": 1.3}},
+    "United States": {"goals": ("science", "frontier"), "like": {"survey_office": 1.3, "rhetoric": 1.2}},
+}
+HOMELAND_PULL = 5.0         # what land that suits its country adds to a spot for a new city, in free tiles
+
+
+def lean(e):
+    return COUNTRY_LEANS.get(e.get("country") or "", {}) if e.get("country_kit") else {}
+
+
+def goal_for(country, choices, rng=random):
+    """A victory for a computer player of this country, from `choices`: more often
+    one its own things help with."""
+    goals = COUNTRY_LEANS.get(country or "", {}).get("goals") or ()
+    return rng.choices(list(choices), [{0: 5, 1: 3}.get(goals.index(v), 1) if v in goals else 1 for v in choices])[0]
+
+
+def homeland_pull(e, world, q, r):
+    """How well a spot for a city suits its country, in free tiles (0.70+ games)."""
+    if not e.get("country_kit"):
+        return 0.0
+    return HOMELAND_PULL * mapgen.suits(world["tiles"], mapgen.key(q, r), e.get("country"))
+
+
 TASTE = {"easy": 0.45, "normal": 0.25, "hard": 0.12}    # how far a player strays from what pays best
 # Hidden help, by victory: (worked tiles, reviews, gold a night), as BOT_YIELD_BOOST,
 # BOT_REVIEW_BOOST and BOT_DAILY_GOLD are for a Brain. About half of a Brain's, and
@@ -2278,7 +2614,7 @@ class Planner(Brain):
                       TASTE.get(self.mem.get("level"), 0.25)) * self.like(iid)
 
     def like(self, iid):
-        return float(self.style["like"].get(iid, 1.0))
+        return float(self.style["like"].get(iid, 1.0)) * float((lean(self.e).get("like") or {}).get(iid, 1.0))
 
     @property
     def style(self):
@@ -2382,7 +2718,7 @@ class Planner(Brain):
         w = self.w
         citizen = self._ticks() * (1.6 * w["prod"] + 0.7 * w["gold"])
         if "library" in (c.get("buildings") or []):
-            citizen += rules.LIBRARY_SCIENCE_PER_POP * self.sci_unit * w["sci"]
+            citizen += state.library_rates(self.e)[1] * self.sci_unit * w["sci"]
         grown = extra * d / float(state.food_to_grow(int(c.get("pop", 1)) + 2, self.e))
         return self.like("food") * min(grown, FOOD_CAP) * citizen * d / 2.0
 
@@ -2408,18 +2744,22 @@ class Planner(Brain):
         fx = rules.BUILDINGS[bid].get("effect") or {}
         pop = int(c.get("pop", 1)) + 1
         out = 0.0
+        # Beside a natural wonder it makes more (rules.WONDER_CRAFT), if this city has the land there.
+        there = state.wonder_sites(e, self._world, c, bid)
+        extra = state.beside_wonder(self._world["tiles"][there[0]], bid) if there else {}
+        more = 1.0 + (extra.get("boost") or 0.0)
         if fx.get("local_food_mult"):
-            out += self._food(c, y["food"] * fx["local_food_mult"], d)
+            out += self._food(c, y["food"] * fx["local_food_mult"] * more, d)
         if fx.get("local_prod_mult"):
-            out += y["prod"] * fx["local_prod_mult"] * w["prod"] * d
+            out += y["prod"] * fx["local_prod_mult"] * more * w["prod"] * d
         if fx.get("gold_mult"):
-            out += y["gold"] * fx["gold_mult"] * w["gold"] * d
+            out += y["gold"] * fx["gold_mult"] * more * w["gold"] * d
         if bid == "library":
             mult = 1.0 + state.empire_effects(e).get("library_science_mult", 0.0)
-            out += (rules.LIBRARY_SCIENCE_BASE + rules.LIBRARY_SCIENCE_PER_POP * pop) * mult * self.sci_unit * w["sci"] * d
+            out += (state.library_rates(e)[0] + state.library_rates(e)[1] * pop) * more * mult * self.sci_unit * w["sci"] * d
         if bid in ("observatory", "hospital"):
             base, per = state.city_science_rates(e, bid)
-            out += (base + per * pop) * self._ticks() * w["sci"] * d
+            out += (base + per * pop + (extra.get("science") or 0) * state.science_unit(e)) * self._ticks() * w["sci"] * d
         if bid == "research_lab":
             gold = sum(r["gold"] for r in self.rows.values()) + min(e["resources"].get("gold", 0.0), 150) / d
             labs = sum("research_lab" in (x.get("buildings") or []) for x in e["cities"])
@@ -2427,9 +2767,12 @@ class Planner(Brain):
             out += use / rules.LAB_GOLD_PER_SCIENCE * state.science_unit(e) * w["sci"] * d
         if fx.get("culture_rate"):
             tiles = y["prod"] / (state.city_production_multiplier(c) or 1.0) / rules.TILE_PROD_MULT / state.prod_unit(e)
-            out += tiles * rules.TILE_PROD_MULT * state.building_culture_rate(e, bid) * w["culture"] * d
+            out += tiles * rules.TILE_PROD_MULT * state.building_culture_rate(e, bid) * more * w["culture"] * d
+        own = state.special_item(e, "building", bid)
         if fx.get("writing_slots") or fx.get("art_slots"):
-            out += self._slots(fx.get("writing_slots", 0), fx.get("art_slots", 0), d)
+            out += self._slots(fx.get("writing_slots", 0), fx.get("art_slots", 0) + own.get("art_slots", 0), d)
+        if own:
+            out += self._special_gain(c, own, d, pop)
         if bid == "mint":
             mints = sum("mint" in (x.get("buildings") or []) for x in e["cities"])
             idle = self.culture_a_day + e["resources"].get("culture", 0.0) / d - mints * rules.MINT_CULTURE_PER_DAY
@@ -2445,10 +2788,66 @@ class Planner(Brain):
         if fx.get("stock_interest"):
             out += fx["stock_interest"] * self._ticks() * 0.5 * state.treasury_limit(e) * w["gold"] * d
         if bid == "watchtower":
-            out += self._fee_saved(c) * w["gold"] * d
+            out += self._fee_saved(c) * more * w["gold"] * d
         if bid == "survey_office" and self.strategy == "frontier":
             out += rules.SURVEY_CLAIM_DISCOUNT * 12 * state.claim_cost(e) * w["gold"] + 40
+        great = state.special(e, "grand_architects")
+        if great:                  # the last few buildings before a city's boost bring it nearer
+            have = len(c.get("buildings") or ())
+            if great["buildings"] - 4 <= have < great["buildings"]:
+                left = great["buildings"] - have
+                out += great["boost"] * (y["prod"] * w["prod"] + y["gold"] * w["gold"] + y["culture"] * w["culture"]) * max(0.0, d - left) / left
         return out * self.taste(bid)
+
+    def _best_beside(self, c, bid):
+        """The most its country's special building could count beside it in this city."""
+        e, world = self.e, self._world
+        return max((state.beside_count(e, world, k) for k in (mapgen.key(*t) for t in mapgen.workable_tiles(c["q"], c["r"], 2))
+                    if state.check_building_site(e, world, c, k, bid)[0]), default=0)
+
+    def _special_gain(self, c, own, d, pop):
+        """What a country's special building brings on top of the usual one (rules.SPECIALS)."""
+        e, w, n = self.e, self.w, len(self.e["cities"])
+        pays = self._ticks() * d
+        beside = self._best_beside(c, own["base"]) if any(
+            x in own for x in ("camp_gold", "land_culture", "river_prod", "wood_prod", "farm_prod", "peak_renown", "rate")) else 0
+        out = (own.get("river_prod", 0) + own.get("wood_prod", 0) + own.get("farm_prod", 0)) * beside * pays * w["prod"]
+        out += own.get("peak_renown", 0) * beside * pays * w["renown"]
+        if "rate" in own:
+            out += own["rate"] * (beside + 1) * self.rows[c["id"]]["prod"] * w["culture"] * d
+        if "growth_science" in own:
+            out += own["growth_science"] * min(max(0, 12 - pop), 0.8 * d) * w["sci"]
+        elif "science" in own and self.strategy == "renown":
+            out += own["science"] * pays * w["sci"] * 0.7
+        if "resource_gold" in own:
+            out += min(own.get("most", 99), len(state.resource_kinds(e, self._world))) * own["resource_gold"] * pays * w["gold"]
+        if "road_gold" in own and n > 1:
+            out += own["road_gold"] * max(1, n // 2) * pays * w["gold"]
+        if "carry" in own:
+            out += own["carry"] * min(5.0, d) * w["prod"]
+        if "pair_renown" in own and self.strategy == "renown":
+            out += own["pair_renown"] * pays * w["renown"] * 0.7
+        if "wonder_cut" in own:
+            out += own["wonder_cut"] * 150 * w["prod"]
+        if "culture" in own and "amphitheater" not in state.all_buildings(e):
+            out += own["culture"] * min(12.0, 1.5 * d) * w["culture"]
+        if "claims" in own:
+            out += own["claims"] * state.claim_cost(e) * w["gold"]
+        if "camp_gold" in own:
+            out += own["camp_gold"] * max(beside, 1) * pays * w["gold"]
+        if "land_culture" in own:
+            out += own["land_culture"] * max(beside, 1) * pays * w["culture"]
+        if "each" in own:
+            out += own["each"] * 1.5 * pays * (w["sci"] if self.strategy == "science" else w["prod"]) * (self.strategy == "renown" or 0.3)
+        if "writing_renown" in own and self.strategy == "renown":
+            out += own["writing_renown"] * 1.5 * pays * w["renown"]
+        if "around" in own:
+            has = state.kits.star_choices(e, self._world)
+            if not any("observatory" in (x.get("buildings") or ()) for x in e["cities"]):
+                out += 3.0 * max(has.values(), default=0) * pays * w["prod"]
+        elif own["id"] == "star_tower":
+            out += 25 * state.science_unit(e) * w["sci"]
+        return out
 
     def _slots(self, writing, art, d):
         """What room for more Works is worth: renown they'd earn, less their culture."""
@@ -2567,10 +2966,18 @@ class Planner(Brain):
             out += 25 * w["prod"]
         if fx.get("move_speed") or fx.get("scout_roads"):
             out += 5 * w["prod"] * d
+        if tid == "railroads" and state.kits.has(e, "steam_power"):
+            steam = state.kits.has(e, "steam_power")
+            out += 0.7 * n * min(steam["most"], n - 1) * steam["rail_prod"] * self._ticks() * w["prod"] * max(0.0, d - 0.5)
         if tid == "sailing" and self._on_an_island():
             out += 12 * w["prod"] * d            # rivals, villages and open land are over the water
         if tid == rules.UNITS["warrior"].get("tech") and self.strategy == "renown":
             out += self._envoy_max() * 45
+        if tid == rules.UNITS["warrior"].get("tech") and self.strategy == "science" and state.kits.has(e, "royal_scholar"):
+            out += 0.7 * n * state.kits.has(e, "royal_scholar")["scholar_science"] * self._ticks() * w["sci"] * max(0.0, d - 1.0)
+        if tid == rules.UNITS["warrior"].get("tech") and self.strategy != "renown" and self._films_left(self._world):
+            crew = state.special(e, "film_crew")
+            out += self._films_left(self._world) * n * self._ticks() * (crew["film_gold"] * w["gold"] + crew["film_culture"] * w["culture"]) * max(0.0, d - 1.5)
         if tid == rules.COUNTER_INTEL_TECH_052 and self.mem.get("rival_spies"):
             out += 70 if self.strategy != "frontier" else 40
         if tid == rules.SPY_TECH and self._view and self._view.spy:
@@ -2602,7 +3009,8 @@ class Planner(Brain):
     def _possible(self, c, bid):
         """Whether the land by this city could ever hold it: fresh water is the
         one rule no building or Builder can meet."""
-        if not (rules.BUILDINGS[bid].get("placement") or {}).get("fresh_water"):
+        if (not (rules.BUILDINGS[bid].get("placement") or {}).get("fresh_water")
+                or state.special_item(self.e, "building", bid).get("any_land")):
             return True
         for q, r in mapgen.workable_tiles(c["q"], c["r"], 2):
             t = self._world["tiles"].get(mapgen.key(q, r))
@@ -2667,7 +3075,7 @@ class Planner(Brain):
             banked[tech["current"]] = tech.get("progress", 0.0)
 
         def cost(t):
-            full = rules.tech_base_cost(t, dear)
+            full = rules.tech_base_cost(t, dear) * state.kits.tech_share(e, t)
             if rules.eureka_id(e, t) in (e.get("eurekas") or []):
                 full *= 1.0 - rules.eureka_discount(state.empire_effects(e), dear)
             return max(1.0, full - float(banked.get(t) or 0.0) / unit)
@@ -2801,10 +3209,13 @@ class Planner(Brain):
         return want
 
     def _envoy_max(self):
-        return int(self.style.get("envoys", ENVOYS))
+        return int(self.style.get("envoys", ENVOYS)) + any(
+            state.special(self.e, x) for x in ("haiku_poet", "film_crew", "karagoz_player"))
 
     def _needs(self, c, bid):
         """Buildings that must stand first, for one that isn't there yet."""
+        if state.special_item(self.e, "building", bid).get("any_land"):
+            return []
         place = rules.BUILDINGS[bid].get("placement") or {}
         need = [tuple(place.get("adjacent_building") or ()), tuple(place.get("on_building") or ())]
         need += [tuple(cl.get("building") or ()) for cl in place.get("adjacent_all") or ()]
@@ -2843,7 +3254,7 @@ class Planner(Brain):
             if gain <= 0 and bid != "aqueduct":
                 continue
             missing = next((n for n in self._needs(c, bid) if not any(b in have for b in n)), None)
-            if missing:
+            if missing and not state.wonder_sites(e, world, c, bid):
                 blocked.append((gain, cost, missing))
                 continue
             out.append([gain, cost, "building", bid, None])
@@ -2889,17 +3300,27 @@ class Planner(Brain):
         e, world = self.e, self._world
         for n, (_score, kind, iid, _site) in enumerate(rows):
             site = self._wonder_site(c, iid, world) if kind == "wonder" else None
-            if state.queue_item(e, c, kind, iid, world, site)[0]:
+            if (kind == "building" and state.wonder_near(world, c, iid, 3) and not state.wonder_sites(e, world, c, iid)):
+                self._buy_site(c, kind, iid, beside=True)      # it makes more beside that natural wonder
+            if not self._covers(c, kind, iid, site) and state.queue_item(e, c, kind, iid, world, site)[0]:
                 return True
             if n < 3 and self._buy_site(c, kind, iid):
                 site = self._wonder_site(c, iid, world) if kind == "wonder" else None
-                if state.queue_item(e, c, kind, iid, world, site)[0]:
+                if not self._covers(c, kind, iid, site) and state.queue_item(e, c, kind, iid, world, site)[0]:
                     return True
         return False
 
-    def _buy_site(self, c, kind, iid):
+    def _covers(self, c, kind, iid, site):
+        """Whether the only spot left for this is Foxglove being saved."""
+        if self.strategy != "science" or not state.trial_unlocks(self.e) or kind not in ("building", "wonder"):
+            return False
+        site = site or (state.building_site_options(self.e, self._world, c, iid) or [None])[0]
+        return bool(site) and self._keeps(site)
+
+    def _buy_site(self, c, kind, iid, beside=False):
+        """beside: only land by a natural wonder that makes this building better."""
         e, world, view = self.e, self._world, self._view
-        if view is None or state.land_budget(e) < state.claim_cost(e):
+        if view is None or state.land_budget(e) < state.claim_cost(e) * (2 if beside else 1):
             return False
         lo, hi = state.wonder_site_range(e) if kind == "wonder" else (1, 3)
         matches = state.wonder_placement_matches if kind == "wonder" else state.building_placement_matches
@@ -2909,12 +3330,16 @@ class Planner(Brain):
             if (info["take"] or k in view.refused or info["cost"] > state.land_budget(e)
                     or t.get("natural_wonder") or t.get("improvement")
                     or not lo <= mapgen.distance(mapgen.unkey(k), (c["q"], c["r"])) <= hi
+                    or self._keeps(k)
                     or state.nearest_own_city(e, k) is not c or not matches(iid, t, world, e)):
                 continue
-            row = (info["cost"], mapgen.distance(mapgen.unkey(k), (c["q"], c["r"])), k)
+            better = kind == "building" and bool(state.beside_wonder(t, iid))
+            if beside and not better:
+                continue
+            row = (not better, info["cost"], mapgen.distance(mapgen.unkey(k), (c["q"], c["r"])), k)
             if best is None or row < best:
                 best = row
-        return bool(best) and self._claim(view, best[2], why="site")
+        return bool(best) and self._claim(view, best[3], why="site")
 
     def refill(self, view):
         self._world, self._view = view.world, view
@@ -2981,7 +3406,9 @@ class Planner(Brain):
                 return True
         if idx:
             return False
-        want = max(BUILDERS[self.strategy] + (1 if len(e["cities"]) >= 4 else 0), self._heritage_builders(world),
+        want = max(BUILDERS[self.strategy] + (1 if len(e["cities"]) >= 4 else 0)
+                   + (1 if any(x["kind"] == "improvement" or x["id"] in ("wilderness", "elephant_team", "siberia", "great_wall") for x in state.specials(e)) else 0)
+                   + (len(self._tomb_spots(world)) if self.strategy == "renown" else 0), self._heritage_builders(world),
                    self._repair_builders(world), self._apothecary_builders(world)) + self._upgrade_builders()
         if USE_BUILDERS and c["pop"] >= 2 and mem["made"] >= 1 and mem.get("builders", 0) < want and d > 1.0:
             if state.queue_item(e, c, "unit", "builder")[0]:
@@ -3000,7 +3427,8 @@ class Planner(Brain):
         return self.mem.get("builders", 0) + (1 if spots > charges else 0) if spots else 0
 
     def _warrior_max(self):
-        return self.style.get("warriors", WARRIORS.get(self.strategy, 0))
+        most = self.style.get("warriors", WARRIORS.get(self.strategy, 0))
+        return most + 2 if state.special(self.e, "raider") else most
 
     def _wants_envoy(self, view):
         made = self.mem.get("envoys", 0)
@@ -3035,6 +3463,7 @@ class Planner(Brain):
     def spend(self, view):
         self._world, self._view = view.world, view
         self._worth()
+        self._use_free_claims(view)
         if self.strategy != "frontier":
             super().spend(view)
             return

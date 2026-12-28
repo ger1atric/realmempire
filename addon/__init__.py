@@ -10,12 +10,13 @@ import datetime
 import json
 import os
 import pickle
+import secrets
 import time
 import uuid
 
 from aqt import gui_hooks, mw
 from aqt.qt import *
-from aqt.utils import showInfo, showWarning, tooltip, openLink
+from aqt.utils import showInfo, showWarning, openLink
 from aqt.webview import AnkiWebView
 
 # The debug tools live in devtools.py, not debug.py: `from aqt.qt import *`
@@ -191,6 +192,11 @@ def blank_save():
         "wonder_ground": False,     # 0.66+ games: land that suits each natural wonder (rules.WONDER_GROUND)
         "new_lands": False,         # 0.64+ games: seas and islands, quick units, sailing, floods
         "wonder_land": False,       # 0.64+ games: most natural wonders pay the land beside them
+        "wonder_craft": False,      # 0.69+ games: many pay for what you build beside them (rules.WONDER_CRAFT)
+        "country_craft": False,     # 0.69+ games: each country has something of its own (rules.SPECIALS)
+        "country_kit": False,       # 0.70+ games: each has three things (rules.KITS)
+        "start_countries": None,    # 0.70+ games: the country in each seat, whose land suits it (homelands)
+        "country": None,            # ...and the one you play
         "more_resources": False,    # 0.59+ maps: dates, furs, sheep, horses, pearls and oases
         "sustainable_frontier": False, # 0.13+ Frontier needs today's review upkeep covered
         "province_frontier": False,    # 0.15+ Frontier uses three city provinces
@@ -268,6 +274,31 @@ def load_save():
     return blank_save()
 
 
+PURCHASES = "realm_empires_purchases"       # in the collection, so Anki's own sync carries it
+
+
+def purchase_ids(add=()):
+    """The random ids this player's purchases were made with. Kept in the Anki collection,
+    so they follow it to every computer it syncs to, and in the save too: if two computers
+    each bought something before a sync, the collection keeps only one side's."""
+    data, synced = real_data(), []
+    try:
+        synced = mw.col.get_config(PURCHASES, None) or []
+    except Exception:                        # no collection open right now
+        pass
+    kept = data.get("purchases") or []
+    ids = list(dict.fromkeys(w for w in [*synced, *kept, *add] if isinstance(w, str)))
+    if ids != kept:
+        data["purchases"] = ids
+        flush()
+    if ids != synced:
+        try:
+            mw.col.set_config(PURCHASES, ids)
+        except Exception:
+            pass
+    return ids
+
+
 def write_save(data):
     path = save_path()
     tmp = path + ".tmp"
@@ -289,7 +320,26 @@ def real_data():
     global _save_cache
     if _save_cache is None:
         _save_cache = load_save()
+        if not _save_cache.get("key"):          # a save from before keys, or a new one
+            _save_cache["key"] = secrets.token_hex(32)
+            flush()
     return _save_cache
+
+
+def _key_refused():
+    """The server knows this player by another key (an old copy of the save, say)."""
+    real_data()["key_refused"] = True
+
+
+net.player_key = lambda: (_save_cache or {}).get("key")
+net.key_refused = _key_refused
+
+
+def _start_afresh(data):
+    """Refused, and in no game: carry on as a new player. Purchases follow the collection."""
+    if data.pop("key_refused", None) and not data.get("code"):
+        data["uid"], data["key"] = uuid.uuid4().hex, secrets.token_hex(32)
+        flush()
 
 
 def save_data():
@@ -339,11 +389,12 @@ def get_world(data=None):
     more = bool(data.get("more_wonders"))
     stock = bool(data.get("more_resources"))
     nature = bool(data.get("wonder_land"))
+    craft = bool(data.get("wonder_craft"))
     lands = bool(data.get("new_lands"))
     ground = bool(data.get("wonder_ground"))
     glove = data.get("trial_unlocks") and (
         True if data.get("foxglove_spread") else "few" if data.get("foxglove_few") else "near") or False
-    key = (seed, size, expanded, varied, rarity, volcanoes, borders, more, stock, nature, lands, ground, glove, bool(data.get("sandbox")))
+    key = (seed, size, expanded, varied, rarity, volcanoes, borders, more, stock, nature, craft, lands, ground, glove, bool(data.get("sandbox")), tuple(data.get("start_countries") or ()))
     world = _world_cache.get(key)
     if world is None:
         if len(_world_cache) >= 3:
@@ -353,9 +404,9 @@ def get_world(data=None):
                                                     expanded_biomes=expanded, varied_terrain=varied,
                                                     resource_rarity=rarity, volcanoes=volcanoes,
                                                     border_rivers=borders, more_wonders=more,
-                                                    more_resources=stock, wonder_land=nature,
+                                                    more_resources=stock, wonder_land=nature, wonder_craft=craft,
                                                     new_lands=lands, wonder_ground=ground,
-                                                    foxglove=glove)
+                                                    foxglove=glove, countries=tuple(data.get("start_countries") or ()) or None)
     for qr, delta in (data.get("world_deltas") or {}).items():
         tile = world["tiles"].get(qr)
         if tile:
@@ -566,8 +617,18 @@ def _whole_num(x):
     return int(x) if float(x).is_integer() else round(x, 1)
 
 
+def _with_extra(empire, kind, iid, desc):
+    """The usual description, and what this country's own version does on top (rules.SPECIALS)."""
+    more = state.special_words(state.special_item(empire, kind, iid), "extra")
+    return (desc.rstrip(".") + ". " + more) if more and desc else more or desc
+
+
 def building_desc(empire, iid):
     """A building's description as it works in this game."""
+    return _with_extra(empire, "building", iid, _building_desc(empire, iid))
+
+
+def _building_desc(empire, iid):
     spec = rules.BUILDINGS[iid]
     if empire and iid in ("observatory", "research_lab"):
         return city_science_desc(empire, iid)
@@ -739,11 +800,15 @@ def spy_project_desc(empire):
 
 
 def unit_desc(empire, uid):
+    return _with_extra(empire, "unit", uid, _unit_desc(empire, uid))
+
+
+def _unit_desc(empire, uid):
     """A unit's description as it works in this game (0.46+ Spies and Warriors,
     0.47+ Warriors that pillage)."""
     spec = rules.UNITS.get(uid) or {}
     if state.pillage_game(empire) and uid == "sentry":
-        return texts.t("unitdesc.sentry_047", gold=rules.PILLAGE_GOLD)
+        return texts.t("unitdesc.sentry_047", gold=state.pillage_gold(empire))
     if state.spy_missions(empire) and uid == "spy":
         return texts.t("unitdesc.spy_056")
     if state.trial_phases(empire) and uid in ("spy", "sentry"):
@@ -760,9 +825,39 @@ def new_lands_display(empire, given):
     if rules.FLOOD_BUILDING in builds:
         b = builds[rules.FLOOD_BUILDING]
         builds[rules.FLOOD_BUILDING] = dict(b, desc=b.get("desc", "") + " " + texts.t("building.aqueduct_064"))
-    units["scout"] = dict(units["scout"], desc=texts.t(
-        "unitdesc.scout", **dict(rules.UNITS["scout"], lifetime_steps=state.unit_lifetime(empire, "scout"))))
+    units["scout"] = dict(units["scout"], desc=_with_extra(empire, "unit", "scout", texts.t(
+        "unitdesc.scout", **dict(rules.UNITS["scout"], lifetime_steps=state.unit_lifetime(empire, "scout")))))
     return {"techs": techs, "buildings": builds, "units": units, "floodSoil": rules.FLOOD_SOIL}
+
+
+def specials_table(kits=True):
+    """What each country does its own way, for the page: names and texts by country.
+    `kits`: three things for the countries that have them (0.70+ games)."""
+    def row(spec):
+        return {"id": spec["id"], "kind": spec["kind"], "base": spec.get("base"),
+                "name": texts.t("special.%s.name" % spec["id"]), "desc": state.special_words(spec), "from": spec.get("from"),
+                "extra": state.special_words(spec, "extra"), "ease": spec.get("ease"),
+                "sails": spec["id"] in ("voyageur", "fluyt") or None}
+    return {land: {"own": [row(x) for x in (kits and rules.KITS.get(land)) or [spec]],
+                   "paid": land in rules.PAID_COUNTRIES} for land, spec in rules.SPECIALS.items()}
+
+
+def special_display(empire, given):
+    """Your country's own building or unit under its own name (rules.SPECIALS). The usual
+    name and text stay beside it: other players' are still the usual ones."""
+    out = {"specials": specials_table(bool((empire or {}).get("country_kit")))}
+    for spec in state.specials(empire):
+        if spec["kind"] not in ("building", "unit"):
+            continue
+        table = spec["kind"] + "s"
+        have = out.get(table) or given[table]
+        old = have[spec["base"]]
+        usual = _building_desc(empire, spec["base"]) if spec["kind"] == "building" else _unit_desc(empire, spec["base"])
+        new = dict(old, name=state.item_name(empire, spec["kind"], spec["base"]), usual={"name": old["name"], "desc": usual})
+        if spec["kind"] == "building":
+            new["placement_desc"] = state.building_placement_desc(spec["base"], empire)
+        out[table] = dict(have, **{spec["base"]: new})
+    return out
 
 
 def per_tenth(per_review):
@@ -784,8 +879,8 @@ def sci_tenth(empire, per_review):
 
 def library_desc(empire=None):
     """The Library's description in games where it grows with its city."""
-    return texts.t("building.library_growth", base=sci_tenth(empire, rules.LIBRARY_SCIENCE_BASE),
-                   per=sci_tenth(empire, rules.LIBRARY_SCIENCE_PER_POP))
+    return texts.t("building.library_growth", base=sci_tenth(empire, state.library_rates(empire)[0]),
+                   per=sci_tenth(empire, state.library_rates(empire)[1]))
 
 
 def hospital_desc(empire=None):
@@ -806,14 +901,44 @@ def city_science_desc(empire, iid):
     return texts.t("building." + iid + "_city", base=two(base), per=two(per))
 
 
-def wonder_land_display(natural, lands=False, unit=1):
+def wonder_craft_display(natural):
+    """0.69+ games: many natural wonders pay for what you build beside them
+    (rules.WONDER_CRAFT)."""
+    out = {}
+    for k, v in natural.items():
+        spec = rules.WONDER_CRAFT.get(k) or {}
+        words = v.get("craft_desc")
+        built = "building" in spec or "newcomers" in spec
+        out[k] = dict(v, near={}, unit_desc="", land=k in rules.WONDER_CRAFT,
+                      desc=words or v.get("land_desc") or v.get("desc"),
+                      near_desc=(v.get("craft_near") if words else v.get("land_near")) or "",
+                      built=built,           # the note on its tiles isn't about working them
+                      how=("building" if "building" in spec else "city" if "newcomers" in spec else
+                           "improvement" if "improvement" in spec or set(spec) == {"park"} else
+                           "land" if spec else "once" if "reveal" in (rules.WONDER_FOUND.get(k) or {}) else ""))
+    return out
+
+
+def craft_text(tile, building):
+    """"Beside Grand Canyon: 50% more science", or None: what a building gains on this tile."""
+    if not state.beside_wonder(tile, building):
+        return None
+    return texts.t("natural.gain", wonder=rules.NATURAL_WONDERS[tile["near_wonder"]]["name"],
+                   bonus=texts.t("naturalgain." + building))
+
+
+def wonder_land_display(natural, lands=False, unit=1, craft=False):
     """0.64+ games: most natural wonders pay the land beside them (rules.WONDER_LAND)."""
     # lands: new_lands maps, where some have more tiles that each pay less.
     natural = {k: dict(v, **(rules.WONDER_ROOM.get(k, {}) if lands else {})) for k, v in natural.items()}
     # unit: double_science games pay whole points of science where others pay half (state.science_unit).
     land = {k: dict(v, give=dict(v["give"], science=v["give"]["science"] * unit)) if "science" in (v.get("give") or {}) else v
-            for k, v in rules.WONDER_LAND.items()}
+            for k, v in (rules.WONDER_CRAFT if craft else rules.WONDER_LAND).items()}
     whole = lambda s: state.land_words(s, {"double_science": unit > 1})
+    if craft:
+        return {"wonderLand": land,
+                "naturalWonders": {k: dict(v, desc=whole(v["desc"]), near_desc=whole(v["near_desc"]))
+                                   for k, v in wonder_craft_display(natural).items()}}
     return {"wonderLand": land,
             "naturalWonders": {k: dict(v, desc=whole(v["land_desc"]), near_desc=whole(v["land_near"]), unit_desc="", land=True)
                                if k in rules.WONDER_LAND else dict(v, near={}, near_desc="", unit_desc="")
@@ -907,6 +1032,7 @@ def finish_game(data, winner_uid, reason):
     data["status"] = "finished"
     data["winner"] = winner_uid
     data["win_reason"] = reason
+    data.pop("staying", None)
     data.pop("results_seen", None)       # the review readout announces it until you look
     rows = standings(data)
     name = next((r["name"] for r in rows if r["uid"] == winner_uid), texts.x("Someone"))
@@ -1167,7 +1293,7 @@ def on_sync_finished():
         after = (data.get("empire") or {}).get("reviews_today", 0)
         if after > before:
             gained = after - before
-            tooltip(texts.t("game.synced_reviews", count=gained, s="s" if gained != 1 else ""), period=4000)
+            _tell([texts.t("game.synced_reviews", count=gained, s="s" if gained != 1 else "")], own=True)
         flush()
         _refresh_window()
     except Exception:
@@ -1570,10 +1696,11 @@ def leave_game(data):
 def clear_game(data):
     """Back to a save with no game in it, keeping who you are."""
     remember_game(data)                  # one that ended before the home page listed them
-    keep = {k: data.get(k) for k in ("uid", "name", "tutorial_seen", "news_seen", "advisor_mode", "practice_game", "history")}
+    keep = {k: data.get(k) for k in ("uid", "name", "tutorial_seen", "news_seen", "advisor_mode", "practice_game", "history", "purchases", "key", "key_refused")}
     data.clear()
     data.update(blank_save())
     data.update({k: v for k, v in keep.items() if v is not None})
+    _start_afresh(data)
 
 
 def standings(data):
@@ -1696,7 +1823,38 @@ def new_game_targets(players, days, map_w, map_h):
     """
     land = state.total_land(mapgen.generate(1, map_w, map_h, players=players))
     version = tuple(int(n) for n in net.VERSION.split(".")[:3])
-    return rules.game_targets(land, players, days, lands=version >= (0, 64, 0), trial=version >= (0, 68, 0))     # as server.new_lands_game
+    return rules.game_targets(land, players, days, lands=version >= (0, 64, 0), trial=version >= (0, 68, 0), craft=version >= (0, 69, 0))     # as server.new_lands_game
+
+
+def _my_country(uid, players):
+    """The country the server has you down for (0.69+ games), or None."""
+    return next((p.get("country") for p in players or () if p.get("uid") == uid), None)
+
+
+def countries_open():
+    """Whether new games made with this version let you choose a country."""
+    return tuple(int(n) for n in net.VERSION.split(".")[:3]) >= (0, 69, 0)
+
+
+def homelands(data, payload):
+    """0.70+ games: as a game starts, the server says who plays which country, and each
+    starts on land that suits it. An empire founded in the waiting room moves there."""
+    seats = payload.get("start_countries")
+    if not seats or data.get("start_countries") == list(seats):
+        return False
+    data["start_countries"] = list(seats)
+    data["world_deltas"], data["claims"] = {}, {}
+    reset_worlds()
+    old = data.get("empire") or {}
+    first = (old.get("cities") or [None])[0]
+    starts = (get_world(data) or {}).get("starts") or [[0, 0]]
+    if first and [first["q"], first["r"]] == list(starts[(data.get("slot") or 0) % len(starts)]):
+        return False
+    if not old:
+        return False
+    data["country"] = _my_country(data.get("uid"), payload.get("players")) or data.get("country")
+    begin_empire(data, old.get("baseline") or rules.BASELINE_FLOOR, data.get("name"))
+    return True
 
 
 def begin_empire(data, baseline, name):
@@ -1753,7 +1911,11 @@ def begin_empire(data, baseline, name):
                                   if data.get("sustainable_frontier") else None)
     # Every seat in the match is dealt a different real country; its cities
     # take their names from that country, capital first.
-    empire["country"] = state.countries.country_for(data.get("seed"), slot)
+    empire["country_craft"] = bool(data.get("country_craft"))
+    empire["country_kit"] = bool(data.get("country_kit"))
+    empire["country"] = ((data.get("country") if empire["country_craft"] else None)
+                         or state.countries.country_for(data.get("seed"), slot, empire["country_craft"]))
+    state.begin_country(empire)
     ok, msg = state.found_city(empire, world, start[0], start[1])
     empire["explored"] = sorted({mapgen.key(*t) for t in
                                  mapgen.workable_tiles(start[0], start[1],
@@ -1819,6 +1981,8 @@ _sent_claims = {"code": None, "tiles": set()}   # the land the last sync reporte
 
 def on_sync_update(payload):
     data = real_data()
+    if payload.get("start_countries"):
+        homelands(data, payload)
     empire = data.get("empire")
     me = data.get("uid")
     world = get_world(data) if empire else None
@@ -1847,7 +2011,7 @@ def on_sync_update(payload):
         data["released_tiles"] = [k for k in data.get("released_tiles") or [] if k not in done]
     for field in ("win_culture", "win_tiles", "wonder_sites", "host", "science_victory",
                   "unique_wonders", "spatial_buildings", "expanded_biomes",
-                  "varied_terrain", "resource_rarity", "border_rivers", "more_wonders", "more_resources", "wonder_land", "new_lands", "wonder_ground", "foxglove_spread",
+                  "varied_terrain", "resource_rarity", "border_rivers", "more_wonders", "more_resources", "wonder_land", "wonder_craft", "country_craft", "country_kit", "new_lands", "wonder_ground", "foxglove_spread",
                   "sustainable_frontier"):
         if payload.get(field):
             data[field] = payload[field]
@@ -2059,15 +2223,95 @@ def on_sync_update(payload):
     notes = eruption_notice(data) + trial_notes
     if notes and getattr(mw, "state", None) == "review":
         _hud_events.extend(notes)            # push_hud below shows them
-    elif notes:
-        tooltip(" ".join(notes), period=6000)
     flush()
     if rolled:
         # Publish the corrected/new-day empire immediately; otherwise rivals
         # could see the former day until the next background sync.
         get_sync_manager().request_sync(force=True)
     _refresh_window()
+    if notes:
+        _tell(notes)
     push_hud()
+
+
+# Whose news a message is, so their name shows in their colour: {message: {"who", "color"}}.
+_news_of = {}
+
+
+def _news_event(message):
+    """A message for a page: its text, what it's about and whose it is."""
+    about = dict(_news_of.get(message) or {})
+    if state.focus_of(message):
+        about["focus"] = state.focus_of(message)
+    return dict(about, text=message) if about else message
+
+
+def _tell(notes, own=False):
+    """A message in the game's window when it's open, else over Anki's. `own`: what
+    came of something you did; otherwise news from other players, which the review
+    screen has its own place for and a practice game leaves out."""
+    try:
+        win = _open_window
+        if win is not None and win.isVisible() and not win.isMinimized() and (own or not practicing()):
+            win.web.eval("window.RE && RE.tell(%s, %s);" % (json.dumps([_news_event(m) for m in notes]), json.dumps(own)))
+        elif own or getattr(mw, "state", None) != "review":
+            _show_notice(notes, OWN_SECONDS if own else NOTICE_SECONDS)
+    except Exception:
+        feedback.print_error()
+
+
+_notice = None
+NOTICE_SECONDS, OWN_SECONDS = 8, 4
+
+
+def _notice_html(notes):
+    """The notes as rich text: the game's icon, then a line each, names in their colours."""
+    from html import escape
+    lines = []
+    for m in notes:
+        about, text = _news_of.get(m) or {}, escape(m)
+        if about:
+            who = escape(about["who"])
+            text = text.replace(who, '<b style="color:%s">%s</b>' % (about["color"], who), 1)
+        lines.append(text)
+    return ('<table cellspacing="0" cellpadding="0"><tr><td style="vertical-align:middle;padding-right:10px">'
+            '<img src="%s" width="24" height="24"></td><td style="vertical-align:middle">%s</td></tr></table>'
+            % (escape(os.path.join(ADDON_DIR, "web", "logo.png"), quote=True), "<br>".join(lines)))
+
+
+def _show_notice(notes, seconds=NOTICE_SECONDS):
+    """A small notice in the game's look at the bottom of Anki's window; a click closes it."""
+    global _notice
+    _hide_notice()
+    if not mw.isVisible() or mw.isMinimized():
+        return
+    dark = look.current()["mode"] == "dark"
+    box = QWidget(mw, Qt.WindowType.ToolTip | Qt.WindowType.FramelessWindowHint)
+    box.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)       # for the round corners
+    lab = QLabel(_notice_html(notes), box)
+    lab.setTextFormat(Qt.TextFormat.RichText)
+    lab.setStyleSheet("QLabel { background: %s; color: %s; border: 1px solid %s; border-radius: 12px; "
+                      "padding: 10px 16px 10px 12px; font-size: 13px; }"
+                      % (("#0e1013", "#f0f1f3", "#2b2e33") if dark else ("#fbfbfa", "#1a1e26", "#d9dce1")))
+    lab.adjustSize()
+    box.mousePressEvent = lambda _event: _hide_notice()        # the label passes clicks on
+    box.resize(lab.size())
+    box.move(mw.mapToGlobal(QPoint((mw.width() - box.width()) // 2, mw.height() - box.height() - 28)))
+    box.show()
+    _notice = box
+    QTimer.singleShot(seconds * 1000, lambda: _hide_notice(box))
+
+
+def _hide_notice(which=None):
+    global _notice
+    if _notice is None or (which is not None and which is not _notice):
+        return
+    old, _notice = _notice, None
+    try:
+        old.hide()
+        old.deleteLater()
+    except RuntimeError:
+        pass            # went with its window
 
 
 def _rival_trial_notes(data, was_phase):
@@ -2090,6 +2334,9 @@ def _rival_trial_notes(data, was_phase):
                        phase=state.PHASE_NUMERALS.get(phase, phase)))
         log(data, msg)
         out.append(msg)
+        if len(_news_of) > 40:
+            _news_of.clear()
+        _news_of[msg] = {"who": name, "color": look.player_color(p["uid"], data.get("uid"), data["rivals"])}
     return out
 
 
@@ -2391,6 +2638,7 @@ class EmpireWindow(QDialog):
             with open(os.path.join(ADDON_DIR, "web", name), encoding="utf-8") as fh:
                 token = "/*__%s__*/" % name.split(".")[0].upper()
                 html = html.replace(token, fh.read())
+        html = html.replace("__LANDS__", "/_addons/%s/web/lands.webp" % mw.addonManager.addonFromModule(__name__))
         html = html.replace("__HOME_MAP__", "/_addons/%s/web/home_map.jpg" % mw.addonManager.addonFromModule(__name__))
         self._look = look.current()
         html = html.replace("/*__LOOK__*/", look.script(self._look) + (
@@ -2430,7 +2678,7 @@ class EmpireWindow(QDialog):
         if restart:
             notes.append("__init__.py changed: restart Anki for that part")
         if notes:
-            tooltip("Realm Empires dev: " + "; ".join(notes), period=3000)
+            _tell(["Realm Empires dev: " + "; ".join(notes)], own=True)
 
     def _tick(self):
         self.refresh_look()
@@ -2474,6 +2722,7 @@ class EmpireWindow(QDialog):
         elif time.time() - seen[1] > 60 and QApplication.mouseButtons() == Qt.MouseButton.NoButton:
             self.push_state()
 
+    _countries = None   # what the picker last heard from the server
     _pushed = None      # what the page last heard: (mark, when)
 
     def _mark(self):
@@ -2481,7 +2730,7 @@ class EmpireWindow(QDialog):
         real = real_data()
         try:
             return (pickle.dumps(save_data(), 5), real.get("status"), EmpireWindow._net_jobs > 0,
-                    repr(self._public_games), server_url())
+                    repr(self._public_games), repr(self._countries), server_url())
         except Exception:
             return time.time()
 
@@ -2515,6 +2764,7 @@ class EmpireWindow(QDialog):
             "tutorialSeen": bool(data.get("tutorial_seen")),
             "resultsSeen": bool(data.get("results_seen")),
             "news": updates.unseen(real_data(), net.VERSION),
+            "settings": settings_view(data),
             "debug": debug_enabled(),
             "sandbox": bool(data.get("sandbox")),
             "practice": bool(data.get("practice")),
@@ -2529,6 +2779,7 @@ class EmpireWindow(QDialog):
                               if data.get("sandbox") and data.get("sandbox_bots") else None),
             "publicGame": bool(data.get("public_game")),
             "publicGames": None if self._public_games is None else list(self._public_games),
+            "countries": self._countries,
             "netBusy": EmpireWindow._net_jobs > 0,
         }
         if payload["debug"]:
@@ -2669,7 +2920,8 @@ class EmpireWindow(QDialog):
                                                          payload["rules"]["techs"]))
                 payload["rules"].update(science_display(empire, payload["rules"]))
                 if data.get("wonder_land"):
-                    payload["rules"].update(wonder_land_display(payload["rules"]["naturalWonders"], bool(data.get("new_lands")), state.science_unit(empire)))
+                    payload["rules"].update(wonder_land_display(payload["rules"]["naturalWonders"], bool(data.get("new_lands")), state.science_unit(empire),
+                                                                bool(data.get("wonder_craft"))))
                 if state.walking_spies(empire) and "covert_operation" in (payload["rules"].get("projects") or {}):
                     projects = dict(payload["rules"]["projects"])
                     projects["covert_operation"] = dict(projects["covert_operation"], desc=spy_project_desc(empire))
@@ -2712,6 +2964,10 @@ class EmpireWindow(QDialog):
                         for k, spec in payload["rules"]["techs"].items()}
             if data.get("new_lands"):
                 payload["rules"].update(new_lands_display(empire, payload["rules"]))
+            if data.get("country_craft") and empire:
+                payload["rules"].update(special_display(empire, payload["rules"]))
+            elif countries_open():
+                payload["rules"]["specials"] = specials_table()          # to choose from
         # Only the lobby shows it (your daily target). It took ~0.4s on a 60k-card
         # collection, mostly counting leeches, and the open window redraws every 5s.
         payload["snapshot"] = self._snapshot() if payload["status"] == "none" else {}
@@ -2739,7 +2995,7 @@ class EmpireWindow(QDialog):
                          or empire.get("move_ticks_today", 0) != undo["ticks"]):
                 data.pop("undo_move", None)       # reviews since: the move stands
                 undo = None
-            payload["undoMove"] = (rules.UNITS[undo["unit"]["type"]]["name"] if undo else None)
+            payload["undoMove"] = (state.item_name(empire, "unit", undo["unit"]["type"]) if undo else None)
             # Land tonight's upkeep would let go if the day ended now; the map
             # flashes it red until enough reviews or gold save it.
             payload["upkeepRisk"] = (state.upkeep_at_risk(empire, world, upkeep_target(data),
@@ -2752,6 +3008,7 @@ class EmpireWindow(QDialog):
             if sat_land:
                 seen_tiles = set(empire.get("explored") or [])
                 empire["explored"] = sorted(seen_tiles | set(sat_land) | sat_ring)
+            payload["kit"] = state.kits.view(empire, world)
             payload["pace"] = yields.pace(empire.get("reviews_today", 0),
                                           empire["baseline"])
             payload["available"] = state.available_techs(empire)
@@ -2812,6 +3069,7 @@ class EmpireWindow(QDialog):
                 "paid": round(empire.get("stipend_paid", 0.0)),
                 "total": round(rules.GOLD_DAILY_STIPEND
                                * (1.0 + state.review_effects(empire, world).get("gold_mult", 0.0)))}
+            payload["staying"] = data.get("staying") or {}
             payload["idleCities"] = [c["id"] for c in state.idle_cities(empire)]
             trial_city, trial_entry = state.victory_project_entry(empire)
             payload["scienceTrial"] = {
@@ -2871,7 +3129,9 @@ class EmpireWindow(QDialog):
             # Where no unit can go: over these wonders, or between the sea and these cliffs.
             cliffs, walls = mapgen.barriers(world)
             ports = {mapgen.key(c["q"], c["r"]) for c in (empire or {}).get("cities") or ()}
-            payload["cliffs"], payload["walls"] = sorted(cliffs - ports), sorted(walls)
+            theirs = set((empire or {}).get("rival_walls") or ())           # China's Great Wall
+            payload["cliffs"], payload["walls"] = sorted(cliffs - ports), sorted(walls | theirs)
+            payload["greatWall"] = sorted(theirs | set(((empire or {}).get("kit") or {}).get("wall") or ()))
         if world and world.get("floods"):
             payload["flooded"] = [k for k, t in world["tiles"].items() if t.get("flooded")]
             payload["silt"] = [k for k, t in world["tiles"].items() if t.get("silt")]
@@ -2931,7 +3191,7 @@ class EmpireWindow(QDialog):
                 }
                 payload["tileChanges"] = {
                     k: {"terrain": t["terrain"], "improvement": t.get("improvement"), "chopped": True if t.get("chopped") else False,
-                        "upgraded": bool(t.get("upgraded"))}
+                        "upgraded": bool(t.get("upgraded")), **({"peaks": t["peaks"]} if t.get("peaks") else {})}
                     for k, t in world["tiles"].items() if t.get("improvement") or t.get("chopped")
                 }
         return payload
@@ -3008,8 +3268,23 @@ class EmpireWindow(QDialog):
             "buildingSites": ({iid: state.building_site_options(empire, world, city, iid)
                                 for iid in rules.BUILDINGS}
                                if empire.get("spatial_buildings") and world else None),
+            # 0.69+: of those, the ones a natural wonder makes better.
+            "wonderBeside": ({iid: keys for iid in rules.BUILDINGS
+                              if (keys := state.wonder_sites(empire, world, city, iid))}
+                             if empire.get("spatial_buildings") and world else {}),
+            "specialBest": self._special_best(empire, world, city),
             "buildable": self._buildable(empire, city),
         }
+
+    def _special_best(self, empire, world, city):
+        """{building: tiles} where your country's own building would count the most beside it."""
+        spec = state.special(empire)
+        if not world or spec.get("kind") != "building":
+            return {}
+        counts = {k: state.beside_count(empire, world, k)
+                  for k in state.building_site_options(empire, world, city, spec["base"])}
+        most = max(counts.values(), default=0)
+        return {spec["base"]: [k for k, n in counts.items() if n == most]} if most else {}
 
     def _land_info(self, data, empire, world):
         """Every tile near your cities you could buy or take, and why not for the rest."""
@@ -3068,7 +3343,11 @@ class EmpireWindow(QDialog):
                     "city": target.get("name") if target else None,
                     "renown": target.get("renown") if target else None,
                     "foreign": bool(target and target.get("foreign")),
+                    "extra": state.special(empire, "polymath").get("extra"),
                 }
+            own = state.kits.unit_option(empire, u, world)
+            if own:
+                info["own"] = own
 
             if u.get("goal"):
                 path = state.planned_path(empire, world, u, explored)
@@ -3120,7 +3399,7 @@ class EmpireWindow(QDialog):
                     state.building_site_reason(empire, get_world(), city, iid) if kind == "building"
                     else state.site_reason(empire, get_world(), city, iid)))
                 out.append({
-                    "kind": kind, "id": iid, "name": spec["name"],
+                    "kind": kind, "id": iid, "name": state.item_name(empire, kind, iid),
                     "cost": state.item_cost(empire, kind, iid), "ok": ok, "why": why,
                     "noSite": no_site,
                     "progress": state.item_progress(city, kind, iid),
@@ -3134,13 +3413,15 @@ class EmpireWindow(QDialog):
                     "placement": (state.wonder_placement_desc(iid, empire) if kind == "wonder" else
                                   state.building_placement_desc(iid, empire)
                                   if kind == "building" and empire.get("spatial_buildings") else ""),
+                    "beside": (craft_text(world["tiles"][there[0]], iid) if kind == "building" and world
+                               and (there := state.wonder_sites(empire, world, city, iid)) else None),
                     "gold": state.purchase_cost(empire, city, kind, iid),
                     "saved": state.shelved_progress(city, kind, iid),
                     # Retained for legacy-game UI; unique-wonder games disable copies entirely.
                     "copy": kind == "wonder" and iid in (empire.get("rival_wonders") or []),
                     # Already have it: no point previewing where it could go.
                     "repeatable": kind == "building" and state.repeatable(iid),
-                    "culture": rules.ENVOY_CULTURE_COST if culture_buy else None,
+                    "culture": state.envoy_culture(empire) if culture_buy else None,
                     # 0.56.4: the waiting Works it would give a slot to.
                     "houses": state.houses_waiting(empire, iid) if kind == "building" else [],
                     "built": ((iid in (city.get("buildings") or []) or iid in (city.get("damaged") or {}))
@@ -3155,6 +3436,8 @@ class EmpireWindow(QDialog):
     def push_state(self):
         data = save_data()
         seed = data.get("seed")
+        if seed is not None:       # Korea: prices follow what rivals know
+            seed = (seed, len((data.get("empire") or {}).get("worthies") or ()))
         static = self._static_seed != seed or seed is None
         try:
             st = self.build_state(include_static=static)
@@ -3230,7 +3513,8 @@ class EmpireWindow(QDialog):
         log(save_data(), message)
         if lesson.current(save_data()):
             return                      # the lesson's own card is doing the talking
-        tooltip(message, period=4000)
+        if message:
+            _tell([message], own=True)
 
     def _dispatch(self, cmd):
         action = cmd.get("action")
@@ -3282,7 +3566,7 @@ class EmpireWindow(QDialog):
                                      int(cmd.get("days", rules.TARGET_GAME_DAYS)),
                                      cmd.get("name") or texts.x("Player"),
                                      int(cmd.get("bots") or 0), cmd.get("level"),
-                                     bool(cmd.get("public")))
+                                     bool(cmd.get("public")), cmd.get("country"))
         if action == "set_name":
             name = " ".join(str(cmd.get("name") or "").split())[:24]
             if name:
@@ -3293,6 +3577,22 @@ class EmpireWindow(QDialog):
         if action == "language":
             set_language(cmd.get("code"))
             self._static_seed = None        # the rules carry the text: send them again
+            self.push_state()
+            return
+        if action == "setting":
+            name, value = cmd.get("name"), cmd.get("value")
+            if name == "review":
+                set_hud_on(bool(value))
+            elif name == "corner":
+                set_hud_corner(value)
+            elif name == "home":
+                set_home_card(value)
+            self.push_state()
+            return
+        if action == "map_view":
+            config = dict(get_config())
+            config["map_3d"] = not cmd.get("strategy")
+            mw.addonManager.writeConfig(__name__, config)
             return
         if action == "thumbs_up":
             thumbs_up()
@@ -3309,11 +3609,25 @@ class EmpireWindow(QDialog):
         if action == "remove_bot":
             return self._change_bots("remove", cmd.get("bot"))
         if action == "join_game":
-            return self._join_game(cmd.get("code", ""), cmd.get("name") or "Player")
+            return self._join_game(cmd.get("code", ""), cmd.get("name") or "Player", cmd.get("country"))
+        if action == "list_countries":
+            return self._list_countries(cmd.get("code"), bool(cmd.get("quiet")))
+        if action == "buy_country":
+            return self._buy_country(cmd.get("item"))
+        if action == "choose_country":
+            return self._choose_country(cmd.get("country"))
         if action == "start_game":
             return self._start_game()
         if action == "leave_game":
             return self._leave_game()
+        if action == "stay":
+            # Units told to stay where they are (id -> tile), so nothing asks about them.
+            told = cmd.get("units") if isinstance(cmd.get("units"), dict) else {}
+            data["staying"] = {u["id"]: told[u["id"]] for u in (empire or {}).get("units") or []
+                               if told.get(u["id"]) == mapgen.key(u["q"], u["r"])}
+            flush()
+            push_hud()
+            return
         if action == "results_seen":
             if not data.get("results_seen"):
                 data["results_seen"] = True
@@ -3382,12 +3696,12 @@ class EmpireWindow(QDialog):
         elif action == "commission_work":
             city = self._city(empire, cmd.get("cityId"))
             if city:
-                self._toast(state.commission_work(empire, city, cmd.get("kind"))[1])
+                self._toast(state.commission_work(empire, city, cmd.get("kind"), gold=bool(cmd.get("gold")))[1])
         elif action == "buy_envoy":
             city = self._city(empire, cmd.get("cityId"))
             if city:
                 ok, msg = state.buy_envoy(empire, world, city)
-                self._toast(texts.t("works.envoy_bought", cost=rules.ENVOY_CULTURE_COST) if ok else msg)
+                self._toast(texts.t("works.envoy_bought", cost=state.envoy_culture(empire)) if ok else msg)
         elif action == "plant_outpost":
             self._toast(state.plant_outpost(empire, world, cmd.get("unitId"), rival_info(data))[1])
         elif action == "queue":
@@ -3404,7 +3718,7 @@ class EmpireWindow(QDialog):
         elif action == "queue_first":
             city = self._city(empire, cmd.get("cityId"))
             if city:
-                msg = state.queue_first(city, int(cmd.get("index", -1)))[1]
+                msg = state.queue_first(empire, city, int(cmd.get("index", -1)))[1]
                 if msg:
                     self._toast(msg)
         elif action == "purchase":
@@ -3453,12 +3767,16 @@ class EmpireWindow(QDialog):
                                                bool(cmd.get("on")))[1])
         elif action == "cultural_mission":
             self._toast(state.conduct_cultural_mission(
-                empire, world, cmd.get("unitId"), rival_info(data))[1])
+                empire, world, cmd.get("unitId"), rival_info(data), cmd.get("extra"))[1])
+        elif action == "kit":
+            said = state.kits.act(empire, world, cmd)[1]          # a country's own unit or power (0.70+)
+            if said:
+                self._toast(said)
         elif action == "stop_unit":
             u = state.find_unit(empire, cmd.get("unitId"))
             if u:
                 u["goal"], u["auto"] = None, False
-                self._toast(texts.t("unit.stopped", unit=rules.UNITS[u["type"]]["name"]))
+                self._toast(texts.t("unit.stopped", unit=state.item_name(save_data()["empire"], "unit", u["type"])))
         elif action == "fortify_tile":
             self._toast(state.fortify_tile(empire, world, mapgen.key(int(cmd["q"]), int(cmd["r"])))[1])
         elif action == "claim_tile":
@@ -3554,7 +3872,7 @@ class EmpireWindow(QDialog):
             record_world_deltas(data, world)
             check_victory(data)
         log(data, "[debug] " + msg)
-        tooltip(msg, period=3500)
+        _tell([msg], own=True)
         flush()
         if not data.get("sandbox"):
             get_sync_manager().request_sync(force=True)
@@ -3585,7 +3903,7 @@ class EmpireWindow(QDialog):
 
     _net_jobs = 0             # requests a button is waiting for
 
-    def _run_net(self, fn, on_ok, label, on_fail=None):
+    def _run_net(self, fn, on_ok, label, on_fail=None, quiet=False):
         EmpireWindow._net_jobs += 1
 
         def work():
@@ -3605,9 +3923,11 @@ class EmpireWindow(QDialog):
             if kind == "ok":
                 on_ok(payload)
             else:
+                _start_afresh(real_data())
                 if on_fail:
                     on_fail()
-                self._toast(payload)
+                if not quiet:
+                    self._toast(payload)
             self.push_state()
 
         mw.taskman.run_in_background(work, done)
@@ -3638,6 +3958,11 @@ class EmpireWindow(QDialog):
             "more_wonders": bool(resp.get("more_wonders", False)),
             "more_resources": bool(resp.get("more_resources", False)),
             "wonder_land": bool(resp.get("wonder_land", False)),
+            "wonder_craft": bool(resp.get("wonder_craft", False)),
+            "country_craft": bool(resp.get("country_craft", False)),
+            "country_kit": bool(resp.get("country_kit", False)),
+            "start_countries": resp.get("start_countries"),
+            "country": _my_country(data.get("uid"), resp.get("players")),
             "new_lands": bool(resp.get("new_lands", False)),
             "wonder_ground": bool(resp.get("wonder_ground", False)),
             "foxglove_spread": bool(resp.get("foxglove_spread", False)),
@@ -3688,7 +4013,7 @@ class EmpireWindow(QDialog):
             else texts.t("game.created", code=resp["code"]))
         flush()
 
-    def _create_game(self, players, days, name, bots=0, level=None, public=False):
+    def _create_game(self, players, days, name, bots=0, level=None, public=False, country=None):
         data = save_data()
         if EmpireWindow._creating or data.get("code"):
             return            # one game at a time: a second click made a second game
@@ -3715,7 +4040,7 @@ class EmpireWindow(QDialog):
                                      map_w, map_h, rules.WONDER_VICTORY_COUNT,
                                      targets["renown"], targets["frontier"], True,
                                      bots=bots, bot_level=level, start=bots == players - 1,
-                                     public=public)
+                                     public=public, country=country)
             except Exception:
                 EmpireWindow._creating = False
                 raise
@@ -3747,6 +4072,7 @@ class EmpireWindow(QDialog):
             data["host"] = resp.get("host") or data.get("host")
             if resp.get("status") == "active":
                 game_went_live(data)
+                homelands(data, resp)
                 data["status"] = "active"
                 log(data, texts.t("game.started"))
             flush()
@@ -3757,7 +4083,72 @@ class EmpireWindow(QDialog):
             fn = lambda: client.remove_bot(data["uid"], data["code"], arg)
         self._run_net(fn, ok, "Changing the computer players")
 
-    def _join_game(self, code, name):
+    def _buy_country(self, item):
+        """Open the page to pay on. The country unlocks once the server hears it's paid."""
+        uid, client = real_data()["uid"], net.Client(server_url())        # never a practice game's own
+        wallets = purchase_ids() or purchase_ids([uuid.uuid4().hex])
+
+        def ok(resp):
+            if str(resp.get("url") or "").startswith("https://"):
+                openLink(resp["url"])
+            elif resp.get("free"):               # the beta: it's open already
+                self._list_countries((self._countries or {}).get("for"), True)
+
+        self._run_net(lambda: client.buy(uid, item, wallets), ok, "Opening the shop")
+
+    def _list_countries(self, code, quiet=False):
+        """What the picker needs from the server: countries closed to you, and those
+        taken in the game you're joining. `for`: which game this answers for."""
+        data = real_data()
+        client, wallets = net.Client(server_url()), purchase_ids()
+        code = str(code or "").strip().upper()
+        if not quiet:       # asked again while a purchase is open: keep what's shown
+            self._countries = None
+
+        def ok(resp):
+            self._countries = dict(resp, **{"for": code})
+            if set(resp.get("wallets") or []) - set(wallets):
+                purchase_ids(resp["wallets"])
+            if resp.get("full") and not quiet:
+                self._toast(texts.t("land.full"))
+
+        def fail():
+            if not quiet:
+                self._countries = {"for": code, "error": True}
+
+        def ask():
+            try:
+                return client.countries(data["uid"], code or None, wallets)
+            except net.SyncError as exc:
+                if str(exc) == "no such game":
+                    raise net.SyncError(texts.t("join.wrong_code"))
+                if str(exc) == "server returned 404":        # a server from before 0.69 has no countries
+                    if code:
+                        return {"choose": False}
+                    raise net.SyncError("The game server doesn't have countries yet.")
+                raise
+
+        self._run_net(ask, ok, "Finding the countries", fail, quiet)
+
+    def _choose_country(self, country):
+        """Play another country: only while the game waits for players."""
+        data = save_data()
+        if data.get("status") != "lobby" or country == data.get("country"):
+            return
+        client = net.Client(server_url())
+
+        def ok(resp):
+            data["rivals"] = resp.get("players") or data.get("rivals") or []
+            data["country"] = _my_country(data.get("uid"), data["rivals"])
+            baseline = (data.get("empire") or {}).get("baseline") or self._baseline()
+            data["world_deltas"], data["claims"] = {}, {}
+            reset_worlds()
+            begin_empire(data, baseline, data.get("name"))       # nothing has happened yet: found it anew
+            flush()
+
+        self._run_net(lambda: client.country(data["uid"], data["code"], country), ok, "Choosing a country")
+
+    def _join_game(self, code, name, country=None):
         data = save_data()
         baseline = self._baseline()
         client = net.Client(server_url())
@@ -3769,10 +4160,12 @@ class EmpireWindow(QDialog):
             map_h = resp.get("map_h") or mapgen.size_for_players(players)[1]
             self._adopt_game(data, resp, baseline, name, days,
                              new_game_targets(players, days, map_w, map_h), joined=True)
+            if country and data.get("country_craft") and data.get("country") != country:
+                self._toast(texts.t("country.was_taken", country=texts.x(country), yours=texts.x(data["country"])))
 
         def ask():
             try:
-                return client.join(data["uid"], name, baseline, code.strip().upper())
+                return client.join(data["uid"], name, baseline, code.strip().upper(), country)
             except net.SyncError as exc:
                 if str(exc) == "no such game":
                     raise net.SyncError(texts.t("join.wrong_code"))
@@ -3786,6 +4179,7 @@ class EmpireWindow(QDialog):
 
         def ok(resp):
             game_went_live(data)
+            homelands(data, resp)
             data["status"] = "active"
             if resp.get("server_day_key") is not None:
                 data["server_day_key"] = resp["server_day_key"]
@@ -3842,13 +4236,65 @@ def hud_corner():
 
 
 def set_hud_corner(corner):
-    """Save a corner picked from the readout itself, then move it there."""
+    """Save a corner picked from the readout itself or in Settings, then move it there."""
     if corner not in HUD_CORNERS:
         return
     config = dict(get_config())
     config["review_hud"] = corner
     mw.addonManager.writeConfig(__name__, config)
     push_hud()
+
+
+def hud_spot():
+    """The corner Settings shows: where the readout is, or was when it was switched off."""
+    was = get_config().get("review_corner")
+    return hud_corner() or (was if was in HUD_CORNERS else HUD_DEFAULT_CORNER)
+
+
+def set_hud_on(on):
+    """The readout on or off, from Settings. It comes back to the corner it had."""
+    global _hud_hidden
+    spot, config = hud_spot(), dict(get_config())
+    config["review_corner"], config["review_hud"] = spot, spot if on else "off"
+    mw.addonManager.writeConfig(__name__, config)
+    _hud_hidden = False
+    del _live_news[:]
+    try:
+        if getattr(mw, "state", None) != "review" or getattr(mw, "reviewer", None) is None:
+            return
+        bridge = _live_stats_bridge()
+        if bridge is not None:
+            bridge.refresh_live_stats()
+        # A card is up behind the game: take the readout off it, or put it on.
+        mw.reviewer.web.eval("if (window.REHud) { REHud.remove(); delete window.REHud; }")
+        if on:
+            script = _hud_script()
+            if script:
+                mw.reviewer.web.eval(script)
+                push_hud()
+    except Exception:
+        feedback.print_error()
+
+
+def set_home_card(on):
+    """The game's card on Anki's home screen, on or off."""
+    config = dict(get_config())
+    config["home_card"] = bool(on)
+    mw.addonManager.writeConfig(__name__, config)
+    refresh_home_card()
+
+
+def settings_view(data):
+    """What the Settings page shows, apart from the language and the map."""
+    try:
+        bridge = look.elemental()
+        inside = bridge is not None and bool(bridge.live_stats_on())
+    except Exception:
+        inside = False
+    return {"review": bool(hud_corner()) and not _hud_hidden, "corner": hud_spot(),
+            "inside": inside,           # Elemental's pill carries it: no corner to pick
+            "home": get_config().get("home_card", True) is not False,
+            "advisor": data.get("advisor_mode")}
 
 
 def _hud_marks(data):
@@ -3906,7 +4352,8 @@ def hud_summary(data):
     if world is None:
         return None
     return hud.summary(empire, world, standings(data), upkeep_target(data),
-                       data.get("target_days") or rules.TARGET_GAME_DAYS, victory_targets(data))
+                       data.get("target_days") or rules.TARGET_GAME_DAYS, victory_targets(data),
+                       data.get("staying"))
 
 
 def _live_stats_bridge():
@@ -3928,7 +4375,8 @@ def live_stats_part():
         return None
     message = _live_news[0] if _live_news else None
     fills = getattr(look.elemental(), "VERSION", 1) >= 2          # its pill can be all news
-    return readout.live_stats(hud_summary(real_data()), message, _yield_icons(), fills, _unit_signs())
+    return readout.live_stats(hud_summary(real_data()), message, _yield_icons(), fills, _unit_signs(),
+                              (_news_of.get(message) or {}).get("color"))
 
 
 def _next_live_news():
@@ -3975,7 +4423,7 @@ def push_hud():
             return
         summary = hud_summary(real_data())
         # Each message with what it's about, so clicking it opens the game there.
-        events = [{"text": m, "focus": state.focus_of(m)} if state.focus_of(m) else m for m in _hud_events]
+        events = [_news_event(m) for m in _hud_events]
         del _hud_events[:]
         text = {k: v for k, v in texts.data().items() if k.startswith("review.") or k in ("= Science|victory", "= Wonders", "= Renown", "= Frontier", "= top left", "= top right", "= bottom left", "= bottom right")}
         mw.reviewer.web.eval("window.REHud && REHud.update(%s, %s, %s, %s, %s);"
@@ -4027,15 +4475,22 @@ def _unit_signs():
     return _signs
 
 
+def _hud_script():
+    """The readout's code for the review page, or "" if it can't be read."""
+    try:
+        with open(os.path.join(ADDON_DIR, "web", "review_hud.js"), encoding="utf-8") as f:
+            return "window.RE_HUD_ICONS = " + json.dumps(_yield_icons()) + ";\n" + f.read()
+    except OSError:
+        feedback.print_error()
+        return ""
+
+
 def on_webview_will_set_content(web_content, context):
     from aqt.reviewer import Reviewer
     if isinstance(context, Reviewer) and not _hud_hidden and hud_corner():
-        try:
-            with open(os.path.join(ADDON_DIR, "web", "review_hud.js"), encoding="utf-8") as f:
-                web_content.body += ("<script>window.RE_HUD_ICONS = " + json.dumps(_yield_icons()) + ";</script>"
-                                     "<script>" + f.read() + "</script>")
-        except OSError:
-            feedback.print_error()
+        script = _hud_script()
+        if script:
+            web_content.body += "<script>" + script + "</script>"
 
 
 def _map_picture_path():
@@ -4181,7 +4636,7 @@ def on_js_message(handled, message, context):
         set_hud_corner(cmd.split(":", 1)[1])
     elif cmd == "hide_hud":
         _hud_hidden = True
-        tooltip(texts.t("review.hidden"), period=4000)
+        _show_notice([texts.t("review.hidden")], OWN_SECONDS)
     return (True, None)
 
 
@@ -4251,7 +4706,7 @@ try:
 except ValueError:
     pass
 gui_hooks.deck_browser_will_render_content.append(on_deck_browser_will_render_content)
-mw.addonManager.setWebExports(__name__, r"web/((card|home|start)_map\.jpg|logo\.png)")
+mw.addonManager.setWebExports(__name__, r"web/((card|home|start)_map\.jpg|logo\.png|lands\.webp)")
 gui_hooks.webview_did_receive_js_message.append(on_js_message)
 gui_hooks.sync_did_finish.append(on_sync_finished)
 gui_hooks.state_did_undo.append(lambda *_a: on_undo())

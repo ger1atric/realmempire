@@ -651,7 +651,7 @@
 关闭
 
 ## advice.mode.off_body
-没有建议。你可以在这里重新开启。
+没有建议。你可以在设置中重新开启。
 
 ## advice.start
 开始
@@ -1008,6 +1008,48 @@
 你需要它才能赢得游戏。
 
 # Language
+
+## settings.title
+设置
+
+## settings.game
+游戏
+
+## settings.map_note
+策略视图是平面地图，在性能较弱的电脑上运行更流畅。
+
+## settings.advisor_off
+没有建议。
+
+## settings.anki
+在 Anki 中
+
+## settings.review
+复习时
+
+## settings.review_note
+接下来会完成什么，以及哪些事需要你处理。
+
+## settings.position
+位置
+
+## settings.home
+主界面卡片
+
+## settings.home_note
+你的帝国和当前的竞争形势。
+
+## mapview.title
+地图视图
+
+## mapview.full
+3D 视图
+
+## mapview.strategy
+策略视图
+
+## mapview.cant
+这台电脑无法显示 3D 地图。
 
 ## language.title
 语言
@@ -3109,6 +3151,33 @@ Realm Empires
 
 ## review.about_reviews
 约 {reviews}
+
+## review.head_unit
+{unit}正在待命
+
+## review.head_units
+{count} 个单位正在待命
+
+## review.units
+单位
+
+## review.unit_waiting
+待命
+
+## review.units_waiting
+{count} 个待命
+
+## review.soon
+即将完成
+
+## review.head_soon
+{item}即将完成
+
+## review.head_win_soon
+{victory}胜利在即
+
+## review.arrives_soon
+即将到达
 
 ## review.on_the_move
 移动中
@@ -5345,6 +5414,18 @@ Realm Empires：已计入你在其他设备上的 {count} 次复习。
 ## science.phase_citizen
 {city}增加一位公民。
 
+## trial.told
+开始时以及每完成一个阶段时，所有对手都会收到通知。
+
+## news.rival.trial_started
+{player} | 开始了{item}
+
+## news.rival.trial_phase
+{player} | 进入第 {phase} 阶段
+
+## news.rival.trial_done
+{player} | 完成第 {phase} 阶段
+
 ## rival.trial_started
 {player}开始了{item}。
 
@@ -5822,7 +5903,7 @@ Realm Empires：已计入你在其他设备上的 {count} 次复习。
 约 {cards} 张卡片后完成
 
 ## queue.done_next
-下一张卡片就完成
+即将完成
 
 ## queue.in
 约 {cards} 张卡片后
@@ -5834,7 +5915,7 @@ Realm Empires：已计入你在其他设备上的 {count} 次复习。
 选择建造项目
 
 ## queue.next
-下一张卡片
+即将完成
 
 ## queue.after
 其余完成后
@@ -6393,13 +6474,13 @@ Realm Empires：已计入你在其他设备上的 {count} 次复习。
 {item}约 {cards} 张卡片后完成
 
 ## next.set_build_one
-{item}下一张卡片就完成
+{item}即将完成
 
 ## next.set_research
 {item}约 {cards} 张卡片后研究完成
 
 ## next.set_research_one
-{item}下一张卡片就研究完成
+{item}即将研究完成
 
 ## next.set_upkeep
 再赚 {gold} 金币才够今晚的维护费
@@ -7407,6 +7488,12 @@ Realm Empires：已计入你在其他设备上的 {count} 次复习。
 ## = Frontier
 疆域
 
+## = Upgrade
+升级
+
+## = Improvement
+改良设施
+
 ## = Building
 建筑
 
@@ -7956,3 +8043,1151 @@ Realm Empires
 ## thumb.button
 点个赞
 
+## naturalcraft.grand_canyon
+建在它旁边的图书馆多产出 50% 科技值
+
+## naturalcraft.eye_of_sahara
+每完成复习量的 10%，建在它旁边的天文台多产出 4 科技值
+
+## naturalcraft.uluru
+建在它旁边的纪念碑产出双倍文化值
+
+## naturalcraft.golden_falls
+建在它旁边的水渠增加 40% 食物，而不是 25%；医院增加 24%，而不是 15%
+
+## naturalcraft.iguazu_falls
+建在它旁边的工坊增加 40% 生产力，而不是 25%
+
+## naturalcraft.moonlit_lagoon
+建在它旁边的市场增加 45% 金币，而不是 30%
+
+## naturalcraft.lodestone_crag
+建在它旁边的瞭望塔使土地维护费降低 70%，而不是 35%
+
+## naturalcraft.crater_lake
+在它旁边建立的城市开局多 1 位公民
+
+## naturalcraft.skyreach_spire
+占领土地的花费减少 10%
+
+## naturalcraft.cappadocia
+它周围 10 格内的地图会显示出来
+
+## naturalcraft.coral_reef
+渔船 +2 科技值
+
+## naturalcraft.bora_bora
+渔船 +3 金币
+
+## naturalcraft.giants_causeway
+渔船和风电场 +2 生产力
+
+## naturalcraft.baobab_avenue
+农场 +2 金币
+
+## naturalcraft.rainbow_mountains
+矿山 +2 金币
+
+## naturalcraft.mount_fuji
+农场 +2 文化值
+
+## naturalcraft.thundering_rapids
+国家公园 +2 声望
+
+## naturalbeside.grand_canyon
+建在这里的图书馆多产出 50% 科技值
+
+## naturalbeside.eye_of_sahara
+每完成复习量的 10%，建在这里的天文台多产出 4 科技值
+
+## naturalbeside.uluru
+建在这里的纪念碑产出双倍文化值
+
+## naturalbeside.golden_falls
+建在这里的水渠增加 40% 食物，医院增加 24%
+
+## naturalbeside.iguazu_falls
+建在这里的工坊增加 40% 生产力
+
+## naturalbeside.moonlit_lagoon
+建在这里的市场增加 45% 金币
+
+## naturalbeside.lodestone_crag
+建在这里的瞭望塔使土地维护费降低 70%
+
+## naturalbeside.crater_lake
+在这里建立的城市开局多 1 位公民
+
+## naturalgain.library
+科技值多 50%
+
+## naturalgain.observatory
+每完成复习量的 10%，+4 科技值
+
+## naturalgain.monument
+文化值翻倍
+
+## naturalgain.aqueduct
+食物增加 40%，而不是 25%
+
+## naturalgain.hospital
+食物增加 24%，而不是 15%
+
+## naturalgain.workshop
+生产力增加 40%，而不是 25%
+
+## naturalgain.market
+金币增加 45%，而不是 30%
+
+## naturalgain.watchtower
+土地维护费降低 70%，而不是 35%
+
+## natural.beside_tile
+{wonder}旁：{bonus}
+
+## natural.gain
+{wonder}旁：{bonus}
+
+## natural.popup_building
+你不需要拥有这座奇观。在与它相邻的己方土地上建造即可。
+
+## natural.popup_improvement
+你不需要拥有这座奇观。让建造者改良与它相邻的地块，再安排公民耕作。
+
+## natural.popup_city
+你不需要拥有这座奇观。在与它相邻的地块上建城即可。
+
+## place.choose_wonder
+为{item}选择一个地块。在{wonder}旁较亮的地块上效果更好。
+
+## land.title
+选择你的国家
+
+## land.countries
+国家
+
+## land.now
+你在本局游戏中的国家。
+
+## land.next
+下一局游戏就可以使用。
+
+## land.next_all
+接下来的游戏中都可以使用。
+
+## land.random
+随机
+
+## land.play
+以{country}开局
+
+## land.yours
+你的国家
+
+## land.choose
+选择
+
+## land.change
+更换
+
+## land.unlock
+{price} 解锁
+
+## land.unlock_name
+解锁{country}
+
+## land.all
+全部 {count} 个国家
+
+## land.browser
+在浏览器中继续
+
+## land.finish
+请在浏览器中完成
+
+## land.finish_note
+付款后会在这里解锁。
+
+## land.again
+重新打开页面
+
+## land.cancel
+取消
+
+## land.got
+已解锁{country}
+
+## land.got_all
+已解锁 {count} 个国家
+
+## land.taken
+{player}已选择这个国家
+
+## land.synced
+Anki 同步后，你的其他电脑也会解锁。
+
+## land.full
+你购买的内容已在 5 台电脑上使用。
+
+## land.unlock_free
+免费解锁
+
+## land.beta
+感谢你参与测试：免费解锁，永久归你。
+
+## land.locked
+未解锁
+
+## country.was_taken
+{country}已被选走，你将使用{yours}。
+
+## special.academy.name
+学园
+
+## special.academy.desc
+可建在任何陆地上的图书馆。所在城市收藏的著作还会带来 +{science} 科学。
+
+## special.academy.extra
+本城收藏的著作还会带来 +{science} 科学。
+
+## special.star_tower.name
+瞻星台
+
+## special.star_tower.desc
+建成时获得一个洞见的天文台。
+
+## special.star_tower.extra
+建成时获得一个洞见。
+
+## special.exam_hall.name
+贡院
+
+## special.exam_hall.desc
+图书馆。所在城市每增加一位市民，你就获得 +{growth_science} 科学。
+
+## special.exam_hall.extra
+本城每增加一位市民，你还会获得 +{growth_science} 科学。
+
+## special.exam_hall.grew
+{city}的贡院：+{science} 科学。
+
+## special.stepwell.name
+阶梯井
+
+## special.stepwell.desc
+不需要河流的水渠。相邻的农场还会 +{farm_prod} 生产力。
+
+## special.stepwell.extra
+相邻的农场还会 +{farm_prod} 生产力。
+
+## special.guildhall.name
+行会大厅
+
+## special.guildhall.desc
+一种工坊。所在城市每建成一座建筑，就为下一座提供 {carry} 生产力。
+
+## special.guildhall.extra
+本城每建成一座建筑，就为下一座提供 {carry} 生产力。
+
+## special.textile_mill.name
+纺织厂
+
+## special.textile_mill.desc
+每有一个相邻的河流地块就 +{river_prod} 生产力的工坊。不需要矿山。
+
+## special.textile_mill.extra
+每有一个相邻的河流地块还会 +{river_prod} 生产力。
+
+## special.salon.name
+沙龙
+
+## special.salon.desc
+也能收藏艺术品的档案馆。所在城市同时收藏著作和艺术品时，共 +{pair_renown} 声望。
+
+## special.salon.extra
+还能收藏一件艺术品。本城同时收藏著作和艺术品时，共 +{pair_renown} 声望。
+
+## special.obelisk.name
+方尖碑
+
+## special.obelisk.desc
+一种纪念碑。建在它旁边的奇观造价降低 {cut}%。
+
+## special.obelisk.extra
+建在它旁边的奇观造价降低 {cut}%。
+
+## special.forum.name
+罗马广场
+
+## special.forum.desc
+每有一座相邻的建筑，就把额外 {rate_pct}% 生产力转化为文化的纪念碑。
+
+## special.forum.extra
+每有一座相邻的建筑，就把额外 {rate_pct}% 生产力转化为文化。
+
+## special.shrine.name
+山岳神社
+
+## special.shrine.desc
+每有一座相邻的山脉就 +{peak_renown} 声望的纪念碑，最多 {most}。
+
+## special.shrine.extra
+每有一座相邻的山脉还会 +{peak_renown} 声望，最多 {most}。
+
+## special.house_of_songs.name
+歌之屋
+
+## special.house_of_songs.desc
+一种圆形剧场。拥有它之后，你每获得一个洞见就 +{culture} 文化。
+
+## special.house_of_songs.extra
+你每获得一个洞见就 +{culture} 文化。
+
+## special.bathhouse.name
+澡堂
+
+## special.bathhouse.desc
+每有一个相邻的森林或苔原地块就 +{wood_prod} 生产力的粮仓。
+
+## special.bathhouse.extra
+每有一个相邻的森林或苔原地块还会 +{wood_prod} 生产力。
+
+## special.land_office.name
+土地局
+
+## special.land_office.desc
+让你免费占领 {claims} 个地块的测绘局。
+
+## special.land_office.extra
+让你免费占领 {claims} 个地块。
+
+## special.raider.name
+掠袭者
+
+## special.raider.desc
+一种勇士。劫掠对手的地块可获得双倍金币。
+
+## special.grand_bazaar.name
+大巴扎
+
+## special.grand_bazaar.desc
+你每拥有一种不同的资源就 +{resource_gold} 金币的市场。
+
+## special.grand_bazaar.extra
+你每拥有一种不同的资源还会 +{resource_gold} 金币。
+
+## special.caravanserai.name
+商队驿站
+
+## special.caravanserai.desc
+会修一条通往最近城市的道路的银行。每有一座城市与它有道路相连，就 +{road_gold} 金币。
+
+## special.caravanserai.extra
+修一条通往最近城市的道路；每有一座城市与它有道路相连，就 +{road_gold} 金币。
+
+## special.terrace.name
+梯田
+
+## special.terrace.desc
+建在丘陵上的农场。每有一座相邻的山脉还会 +1 生产力。
+
+## special.polder.name
+圩田
+
+## special.polder.desc
+浅水上的新土地：+{food} 食物和 +{prod} 生产力。每座城市 {per_city} 块，建造者从一开始就能涉水。
+
+## special.voyageur.name
+远行者
+
+## special.voyageur.desc
+能在浅水航行的侦察兵。每发现一种新资源就 +{find_gold} 金币。
+
+## special.voyageur.extra
+能在浅水航行。每发现一种新资源就 +{find_gold} 金币。
+
+## special.courier.name
+皇家信使
+
+## special.courier.desc
+一种侦察兵。你开局就有轮子和筑路，所以它从第一天起就能铺路。
+
+## special.courier.extra
+边走边铺路。
+
+## special.voyageur.found
+你的远行者发现了{resource}：+{gold} 金币。
+
+## special.land_office.ready
+你可以免费占领 {count} 个地块。
+
+## special.land_office.claimed
+已免费占领地块。还可占领 {left} 个。
+
+## special.polder.beside
+圩田必须与陆地相邻。
+
+## special.polder.most
+这座城市已有 {count} 块圩田。
+
+## special.any_land
+选址：这座城市范围内的任何陆地。
+
+## improvement.terrace
++{food} 食物，每有一座相邻的山脉 +1 生产力
+
+## improvement.polder
++{food} 食物和 +{prod} 生产力
+
+## place.choose_best
+为{item}选择一个地块。明亮的地块效果最好。
+
+## = Someone else has that country.
+该国家已被其他玩家选走。
+
+## = The server couldn't confirm it's you. Try again, or leave your game to start fresh.
+服务器无法确认你的身份。请重试，或离开当前游戏重新开始。
+
+## = No such country.
+没有这个国家。
+
+## = That country isn't open to you.
+你还不能使用这个国家。
+
+## = Finding the countries failed: {error}
+加载国家失败：{error}
+
+## = Choosing a country failed: {error}
+选择国家失败：{error}
+
+## name.improvement.terrace
+梯田
+
+## name.upgrade.terrace
+灌溉梯田
+
+## name.improvement.royal_tomb
+王陵
+
+## name.improvement.polder
+圩田
+
+## = The shop can't be reached right now. Try again in a minute.
+暂时无法连接商店。请一分钟后再试。
+
+## = That can't be bought right now.
+目前无法购买。
+
+## = Opening the shop failed: {error}
+无法打开商店：{error}
+
+## special.trading_post.name
+贸易站
+
+## special.trading_post.desc
+可建在任何陆地上的市场。每有一座相邻的己方营地还会 +{camp_gold} 金币。
+
+## special.trading_post.extra
+每有一座相邻的己方营地还会 +{camp_gold} 金币。
+
+## special.wilderness.name
+荒野
+
+## special.wilderness.desc
+每座城市都可以在自己的一片森林里建一座国家公园。每有一片相邻的森林 +{forest_prod} 生产力，每有一个水域地块 +{water_food} 食物，每有一座丘陵或山脉 +{peak_renown} 声望。
+
+## special.court_painter.name
+宫廷画师
+
+## special.court_painter.desc
+一种使者。在对手的城市里，可以一次用完全部任务，为你画一件艺术品。
+
+## special.court_painter.extra
+在对手的城市里，也可以一次用完全部任务，为你画一件艺术品。
+
+## special.grand_palais.name
+大皇宫
+
+## special.grand_palais.desc
+可建在任何陆地上的博物馆。选择金币、科学或生产力，所在城市的每件艺术品都会 +{each}。每天可更换一次。
+
+## special.grand_palais.extra
+选择金币、科学或生产力，本城的每件艺术品都会 +{each}。
+
+## special.grand_tour.name
+壮游
+
+## special.grand_tour.desc
+每发现一位对手的城市，每件艺术品就 +{tour_gold} 金币，最多算 {most} 位对手。
+
+## special.hanse_merchant.name
+汉萨商人
+
+## special.hanse_merchant.desc
+一种侦察兵。在对手的城市里可以开设商馆并留在那里。训练它的城市从此 +{house_gold} 金币。每座城市一家。
+
+## special.hanse_merchant.extra
+在对手的城市里可以开设商馆并留在那里。训练它的城市从此 +{house_gold} 金币。
+
+## special.hanseatic_league.name
+汉萨同盟
+
+## special.hanseatic_league.desc
+每发现一位对手的城市，你的每座城市就 +{league_prod} 生产力，最多算 {most} 位对手。
+
+## special.elephant_team.name
+象队
+
+## special.elephant_team.desc
+多一次使用次数的建造者。穿过森林、丘陵、沼泽和荒地时，和走平地一样快。
+
+## special.elephant_team.extra
+穿过森林、丘陵、沼泽和荒地时，和走平地一样快。
+
+## special.spice_fleet.name
+香料船队
+
+## special.spice_fleet.desc
+花 {stake} 金币派出一支船队，它会带更多金币回来。航程越远收获越多，但船队可能毁于风暴。
+
+## special.paradise_garden.name
+天堂花园
+
+## special.paradise_garden.desc
+每有一种不同的相邻地形就 +{land_culture} 文化的纪念碑。
+
+## special.paradise_garden.extra
+每有一种不同的相邻地形还会 +{land_culture} 文化。
+
+## special.silk_road.name
+丝绸之路
+
+## special.silk_road.desc
+你的单位第一次到达某位对手的首都时，你会学到一项对方已掌握的科技。
+
+## special.polymath.name
+博学家
+
+## special.polymath.desc
+一种使者。每次文化交流还会带来 {extra_renown} 声望、{extra_science} 科学或 {extra_prod} 生产力，由你选择。
+
+## special.polymath.extra
+每次文化交流还会带来 {extra_renown} 声望、{extra_science} 科学或 {extra_prod} 生产力，由你选择。
+
+## special.medici_bank.name
+美第奇银行
+
+## special.medici_bank.desc
+你也可以用金币购买巨作，每 1 点文化折合 {gold_per_culture} 金币。
+
+## special.royal_scholar.name
+集贤学士
+
+## special.royal_scholar.desc
+一种使者。可以留在你自己的城市教书，让该城市 +{scholar_science} 科学。每座城市一位。
+
+## special.royal_scholar.extra
+可以留在你自己的城市教书，让该城市 +{scholar_science} 科学。
+
+## special.star_tower_070.desc
+可建在任何陆地上的天文台。选择一种资源：所有拥有它的地块都会显示在地图上，你开发的那些收益翻倍。每天可更换一次。
+
+## special.star_tower_070.extra
+选择一种资源：所有拥有它的地块都会显示在地图上，你开发的那些收益翻倍。
+
+## special.hall_of_worthies.name
+集贤殿
+
+## special.hall_of_worthies.desc
+对手已掌握的科技，研究费用降低 {cut}%。
+
+## special.pochteca.name
+波奇特卡商人
+
+## special.pochteca.desc
+一种侦察兵。每到达一座火山或自然奇观，就获得一个洞见。
+
+## special.pochteca.extra
+每到达一座火山或自然奇观，就获得一个洞见。
+
+## special.fire_mountains.name
+火之山
+
+## special.fire_mountains.desc
+火山喷发不会损害你的土地，火山土的收益翻倍。
+
+## special.camel_caravan.name
+骆驼商队
+
+## special.camel_caravan.desc
+一种侦察兵。每到达一座对手的城市，第二天就会多一位商人来到你的集市。
+
+## special.camel_caravan.extra
+每到达一座对手的城市，第二天就会多一位商人来到你的集市。
+
+## special.souk.name
+阿拉伯集市
+
+## special.souk.desc
+每天都有商人带来一笔交易。你可以接受，也可以讨价还价：有 {haggle}% 的机会多得 {more}%，否则商人会离开。
+
+## special.fluyt.name
+福禄特船
+
+## special.fluyt.desc
+能航行的开拓者。你在海边建立的城市一开始就有一块圩田。
+
+## special.fluyt.extra
+能航行。你在海边建立的城市一开始就有一块圩田。
+
+## special.tulip_market.name
+郁金香市场
+
+## special.tulip_market.desc
+买卖郁金香。价格每天变化，最多持有 {most} 株。
+
+## special.stave_church.name
+木板教堂
+
+## special.stave_church.desc
+所在城市每收藏一件著作就 +{writing_renown} 声望的纪念碑。
+
+## special.stave_church.extra
+本城每收藏一件著作还会 +{writing_renown} 声望。
+
+## special.sagas.name
+萨迦
+
+## special.sagas.desc
+每劫掠三次，你就获得一件著作。
+
+## special.chasqui.name
+查斯基信使
+
+## special.chasqui.desc
+能轻松翻越山脉、永不耗尽的侦察兵。每到达你的一座城市，就为仓库存入 {carries} 生产力，每城每天一次。
+
+## special.chasqui.extra
+能轻松翻越山脉，永不耗尽。每到达你的一座城市，就为仓库存入 {carries} 生产力，每城每天一次。
+
+## special.storehouses.name
+仓库
+
+## special.storehouses.desc
+把一部分生产力存起来。它每天增长 {grow}%，最多 {limit}，每天可以全部送往一座城市一次。
+
+## kit.work_waits
+{name}已归你所有。需要在你的某座城市里有一个空位。
+
+## kit.caravan
+你的骆驼商队到达了一座新城市。明天会多来一位商人。
+
+## kit.chasqui
+你的查斯基信使到达{city}：仓库 +{prod} 生产力。
+
+## kit.silk
+你从丝绸之路学到了{tech}。
+
+## kit.needs_rival_city
+把它移动到对手的城市。
+
+## kit.house_here
+你在这里已有一家商馆。
+
+## kit.houses_full
+你的每座城市都已有一家商馆。
+
+## kit.painter_used
+它已经执行过任务。作画需要全部任务次数。
+
+## kit.needs_own_city
+把它移动到你的城市里教书。
+
+## kit.scholar_here
+这座城市已有一位集贤学士。
+
+## kit.house_open
+商馆已开设。{city}现在 +{prod} 生产力和 +{gold} 金币。
+
+## kit.scholar_settled
+你的集贤学士在{city}教书：+{science} 科学。
+
+## kit.polymath_renown
+你的博学家还带来了 {amount} 声望。
+
+## kit.polymath_science
+你的博学家还带来了 {amount} 科学。
+
+## kit.polymath_prod
+你的博学家还为{city}带来了 {amount} 生产力。
+
+## kit.tomorrow
+明天可以再次更改。
+
+## kit.sent_today
+明天可以再次运送生产力。
+
+## kit.needs_tower
+请先建造一座瞻星台。
+
+## kit.star
+瞻星台找到了所有拥有{resource}的地块。
+
+## kit.trader_gone
+这位商人已经离开。
+
+## kit.haggled_already
+你已经和这位商人讨价还价过了。
+
+## kit.haggle_won
+商人提高了出价。
+
+## kit.haggle_lost
+商人离开了。
+
+## kit.too_little_gold
+需要 {need} 金币，你有 {have}。
+
+## kit.too_little_culture
+需要 {need} 文化，你有 {have}。
+
+## kit.souk_done
+交易完成。
+
+## kit.tulips_full
+你不能再持有更多郁金香。
+
+## kit.tulips_poor
+你的金币不够买一株郁金香。
+
+## kit.tulips_none
+你没有郁金香可卖。
+
+## kit.tulips_bought
+买入郁金香 {count} 株，花费 {gold} 金币。
+
+## kit.tulips_sold
+卖出郁金香 {count} 株，获得 {gold} 金币。
+
+## kit.fleet_away
+你的船队还在海上。
+
+## kit.fleet_sent
+你的船队已启航，预计第 {day} 天返回。
+
+## kit.fleet_lost
+风暴吞没了你的香料船队，什么也没有带回来。
+
+## kit.fleet_home
+你的香料船队带着 {gold} 金币返航。
+
+## kit.store_empty
+你的仓库是空的。
+
+## kit.store_sent
+已向{city}运送 {prod} 生产力。
+
+## kit.give
+你付出
+
+## kit.get
+你得到
+
+## kit.goes_to
+生产力归{city}。
+
+## kit.take
+接受
+
+## kit.haggle
+讨价还价
+
+## kit.haggle_note
+讨价还价可能得到 {amount}，商人也可能离开。
+
+## kit.souk_empty
+下一位商人明天到来。
+
+## kit.souk_waits
+集市上有商人在等你
+
+## kit.near
+近港
+
+## kit.far
+远港
+
+## kit.unknown
+未知海域
+
+## kit.near_note
+明天返回，必定平安。
+
+## kit.far_note
+{days} 天后返回。遇到风暴的几率 {risk}%。
+
+## kit.send
+花 {gold} 派出
+
+## kit.fleet_note
+毁于风暴的船队不会带回任何东西。
+
+## kit.fleet_due
+你的船队在海上，预计第 {day} 天返回。
+
+## kit.fleet_cargo
+船上还有 {gold} 金币，国库有空间时会卸下。
+
+## kit.fleet_waits
+香料船队可以启航
+
+## kit.price
+今日每株价格
+
+## kit.price_up
+今日每株价格，昨日 {was}
+
+## kit.price_down
+今日每株价格，昨日 {was}
+
+## kit.paid
+买入价 {gold}
+
+## kit.day
+第 {day} 天
+
+## kit.held
+你的郁金香
+
+## kit.of
+{have}/{most}
+
+## kit.worth
+今日价值
+
+## kit.buy
+买 {count} 株，{gold}
+
+## kit.buy_none
+买入
+
+## kit.sell
+卖 {count} 株，{gold}
+
+## kit.tulips_room
+国库没有空间存放这些金币。
+
+## kit.sell_none
+卖出
+
+## special.imperial_engineer.name
+皇家工匠
+
+## special.imperial_engineer.desc
+一种建造者。还能从你的一座城市向另一座城市修筑长城，每经过一个地块就建起一段。
+
+## special.imperial_engineer.extra
+还能从你的一座城市向另一座城市修筑长城，每经过一个地块就建起一段。
+
+## special.great_wall.name
+长城
+
+## special.great_wall.desc
+对手无法穿越。连接你的两座城市后，每段 +{section_culture} 文化。如果连接了你的所有城市（至少 {all_cities} 座），收益翻倍。
+
+## special.tomb_builder.name
+陵墓工匠
+
+## special.tomb_builder.desc
+一种建造者。可以一次用完全部次数，建起一座王陵：+{tomb_renown} 声望，你每拥有一座奇观再 +{per_wonder}。每座城市一座。
+
+## special.tomb_builder.extra
+可以一次用完全部次数，建起一座王陵：+{tomb_renown} 声望，你每拥有一座奇观再 +{per_wonder}。
+
+## special.gift_of_the_nile.name
+尼罗河的恩赐
+
+## special.gift_of_the_nile.desc
+泛滥平原从一开始就 +{plain_food} 食物，洪水也不会损害你的土地。河流泛滥时，沿岸的每座己方城市增加一位公民。
+
+## special.colonist.name
+殖民者
+
+## special.colonist.desc
+一种开拓者。它在海岸建立的城市一开始就有一座纪念碑。
+
+## special.colonist.extra
+它在海岸建立的城市一开始就有一座纪念碑。
+
+## special.olympic_games.name
+奥林匹克运动会
+
+## special.olympic_games.desc
+每 {every} 天可以花 {stake} 金币举办一次运动会，获得 {games_renown} 声望。每发现一位对手的城市再加 {per_rival}，殖民者每建立一座城市再加 {per_colony}。
+
+## special.haiku_poet.name
+俳句诗人
+
+## special.haiku_poet.desc
+一种使者。在每种风景前都能写下一件著作：山脉、海岸、森林和河流。
+
+## special.haiku_poet.extra
+在每种风景前都能写下一件著作：山脉、海岸、森林和河流。
+
+## special.kaizen.name
+改善
+
+## special.kaizen.desc
+你每已有一座同类建筑，再建造它的费用就降低 {less}%，最多 {least}%。
+
+## special.ballet_company.name
+芭蕾舞团
+
+## special.ballet_company.desc
+一种使者。你每拥有一座圆形剧场或歌剧院，每次文化交流就多带来 {per_stage} 声望，最多 {most}。
+
+## special.ballet_company.extra
+你每拥有一座圆形剧场或歌剧院，每次文化交流就多带来 {per_stage} 声望，最多 {most}。
+
+## special.siberia.name
+西伯利亚
+
+## special.siberia.desc
+森林和苔原上的营地无需公民也能产出。
+
+## special.karagoz_player.name
+卡拉格兹皮影艺人
+
+## special.karagoz_player.desc
+带着皮影戏的使者。每次文化交流还会带来 {show_culture} 文化，每第四次还会带来一件著作。
+
+## special.karagoz_player.extra
+每次文化交流还会带来 {show_culture} 文化，每第四次还会带来一件著作。
+
+## special.grand_architects.name
+建筑大师
+
+## special.grand_architects.desc
+拥有至少 {buildings} 座建筑的城市，所有产出 +{boost}%。
+
+## special.locomotive.name
+蒸汽机车
+
+## special.locomotive.desc
+研究铁路后，你的建造者变成蒸汽机车。它们能立刻到达铁路连接的任何城市，建成的设施直接就是升级后的。
+
+## special.locomotive.extra
+能立刻到达铁路连接的任何城市，建成的设施直接就是升级后的。
+
+## special.steam_power.name
+蒸汽动力
+
+## special.steam_power.desc
+研究铁路后，铁路每把一座城市与另一座城市相连，该城市就 +{rail_prod} 生产力，最多算 {most} 座城市。
+
+## special.film_crew.name
+电影摄制组
+
+## special.film_crew.desc
+一种使者。可以在每座自然奇观和你的每座奇观旁拍摄一部电影。每部电影让你的所有城市 +{film_culture} 文化和 +{film_gold} 金币。最多拍 {most} 部。
+
+## special.film_crew.extra
+可以在每座自然奇观和你的每座奇观旁拍摄一部电影。每部电影让你的所有城市 +{film_culture} 文化和 +{film_gold} 金币。
+
+## special.patents.name
+专利
+
+## special.patents.desc
+每个洞见还会带来 {patent_gold} 金币。
+
+## improvement.royal_tomb
+声望，每拥有一座奇观更多
+
+## kit.tomb_pays
++{renown} 声望
+
+## kit.tomb_here
+{city}已经有一座王陵。
+
+## kit.tomb_fresh
+建王陵需要次数未用过的陵墓工匠。
+
+## kit.nile
+河流泛滥，留下了沃土。{cities}增加了一位公民。
+
+## kit.wall
+修筑长城
+
+## kit.wall_gives
+通往{city}
+
+## kit.wall_begun
+长城正向{city}延伸。
+
+## kit.wall_linked
+长城已连接{city}，现在 +{culture} 文化。
+
+## kit.wall_whole
+长城连接了你的所有城市，现在 +{culture} 文化。
+
+## kit.wall_none
+没有其他需要连接的城市，或无法到达。
+
+## kit.wall_two
+修筑长城需要第二座城市。
+
+## kit.wall_start
+把它移动到你的一座城市，开始修筑长城。
+
+## kit.wall_now
+{count} 段，+{culture} 文化
+
+## kit.haiku
+写一首俳句
+
+## kit.haiku_gives
+关于{place}
+
+## kit.haiku_done
+每种风景都已写过俳句。
+
+## kit.haiku_where
+还没写过：{places}。
+
+## kit.at_mountain
+山脉
+
+## kit.at_coast
+海岸
+
+## kit.at_forest
+森林
+
+## kit.at_river
+河流
+
+## kit.about_mountain
+山
+
+## kit.about_coast
+海
+
+## kit.about_forest
+森林
+
+## kit.about_river
+河
+
+## kit.film
+拍摄电影
+
+## kit.film_gives
+每座城市：+{culture} 文化，+{gold} 金币
+
+## kit.film_done
+电影上映了。每座城市 +{culture} 文化和 +{gold} 金币。
+
+## kit.films_full
+{count} 部电影都已拍完。
+
+## kit.film_where
+把它移动到还没拍过的自然奇观或你的奇观旁。
+
+## kit.films_now
+已拍 {count} / {most} 部电影
+
+## kit.show
+皮影戏带来了 {culture} 文化。
+
+## kit.games_brings
+本届运动会的声望
+
+## kit.games_hold
+举办运动会 {gold}
+
+## kit.games_wait
+第 {day} 天可以举办下一届运动会。
+
+## kit.games_held
+运动会带来了 {renown} 声望。
+
+## kit.games_ready
+可以举办奥林匹克运动会了
+
+## kit.price_note
+价格明天会变化。
+
+## kit.stored
+已储存
+
+## kit.stored_grows
+已储存，明天增至 {amount}
+
+## kit.share
+存入比例
+
+## kit.spend_in
+送往
+
+## kit.spend
+运送 {prod}
+
+## kit.palace_pick
+每件艺术品带来
+
+## kit.star_pick
+选择一种资源
+
+## kit.star_worked
+开发中 {count}
+
+## kit.star_waits
+为瞻星台选择一种资源
+
+## kit.once
+每天可更改一次。
+
+## kit.open_house
+开设商馆
+
+## kit.open_house_gives
+{city}：+{gold} 金币
+
+## kit.paint
+创作一件艺术品
+
+## kit.paint_gives
+用完全部任务
+
+## kit.teach
+留在这里教书
+
+## kit.teach_gives
+{city}：+{science} 科学
+
+## kit.mission_renown
+文化交流，另加 {amount} 声望
+
+## kit.mission_science
+文化交流，+{amount} 科学
+
+## kit.mission_prod
+文化交流，+{amount} 生产力
+
+## kit.buy_gold
+用金币支付
+
+## kit.league_now
+现在每座城市 +{prod} 生产力。
+
+## kit.join
+，
+
+## kit.adds_prod
++{amount} 生产力
+
+## kit.adds_food
++{amount} 食物
+
+## kit.adds_renown
++{amount} 声望

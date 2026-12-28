@@ -20,7 +20,7 @@ try:
 except ImportError:      # pragma: no cover - Anki ships requests
     requests = None
 
-VERSION = "0.68.0"
+VERSION = "0.70.0"
 DEFAULT_SERVER = "https://136-67-196-233.sslip.io"
 TIMEOUT = 12
 
@@ -49,6 +49,11 @@ class SyncError(Exception):
     pass
 
 
+# Set by the add-on: this player's private key, and what to do if the server refuses it.
+player_key = lambda: None
+key_refused = lambda: None
+
+
 class Client:
     """Stateless-ish HTTP wrapper. All methods block; call them off-thread."""
 
@@ -63,6 +68,7 @@ class Client:
         url = f"{self.base_url}{path}"
         payload = dict(payload or {})
         payload["version"] = VERSION
+        payload["key"] = player_key()
         try:
             try:
                 resp = _http().post(url, json=payload, timeout=TIMEOUT)
@@ -82,6 +88,8 @@ class Client:
         except ValueError:
             raise SyncError(f"server returned {resp.status_code}")
         if resp.status_code >= 400:
+            if data.get("why") == "wrong_key" and payload["key"]:
+                key_refused()
             raise SyncError(data.get("error") or f"server returned {resp.status_code}")
 
         self.last_error = None
@@ -98,7 +106,7 @@ class Client:
 
     def create(self, uid, name, baseline, players=2, days=7, map_w=None, map_h=None,
                win_wonders=None, win_culture=None, win_tiles=None, wonder_sites=False,
-               bots=0, bot_level=None, start=False, public=False):
+               bots=0, bot_level=None, start=False, public=False, country=None):
         return self._post("/create", {"uid": uid, "name": name, "baseline": baseline,
                                       "players": players, "days": days,
                                       "map_w": map_w, "map_h": map_h,
@@ -106,7 +114,7 @@ class Client:
                                       "win_culture": win_culture, "win_tiles": win_tiles,
                                       "wonder_sites": bool(wonder_sites),
                                       "bots": int(bots or 0), "bot_level": bot_level,
-                                      "start": bool(start), "public": bool(public)})
+                                      "start": bool(start), "public": bool(public), "country": country})
 
     def public_games(self, uid):
         return self._post("/public_games", {"uid": uid})
@@ -117,9 +125,18 @@ class Client:
     def remove_bot(self, uid, code, bot):
         return self._post("/remove_bot", {"uid": uid, "code": code, "bot": bot})
 
-    def join(self, uid, name, baseline, code):
+    def join(self, uid, name, baseline, code, country=None):
         return self._post("/join", {"uid": uid, "name": name,
-                                    "baseline": baseline, "code": code})
+                                    "baseline": baseline, "code": code, "country": country})
+
+    def countries(self, uid, code=None, wallets=None):
+        return self._post("/countries", {"uid": uid, "code": code, "wallets": wallets or []})
+
+    def country(self, uid, code, country):
+        return self._post("/country", {"uid": uid, "code": code, "country": country})
+
+    def buy(self, uid, item, wallets=None):
+        return self._post("/buy", {"uid": uid, "item": item, "wallets": wallets or []})
 
     def start(self, uid, code):
         return self._post("/start", {"uid": uid, "code": code})
@@ -249,6 +266,10 @@ def public_empire(empire, world=None, rivals=()):
         # copied into the rows other clients receive (see _public_rows).
         "researching": empire.get("techs", {}).get("current"),
         "wonders": empire.get("wonders", []),
+        # 0.70+ (country_kit): rivals' powers may ask what you have researched.
+        **({"country_kit": True, "country": empire.get("country"), "fireproof": bool(state.special(empire, "fire_mountains")),
+            "walls": list((empire.get("kit") or {}).get("wall") or ())[:200]}
+           if empire.get("country_kit") else {}),
         "eurekas": empire.get("eurekas", []),
         "claimed_tiles": claimed,
         "culture": round(empire.get("resources", {}).get("culture", 0.0)),

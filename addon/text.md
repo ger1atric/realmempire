@@ -878,7 +878,7 @@ Off
 
 ## advice.mode.off_body
 
-No advice. You can turn it back on here.
+No advice. You can turn it back on in Settings.
 
 ## advice.start
 
@@ -1352,7 +1352,63 @@ It lets Builders upgrade farms and mines.
 
 You need it to win the game.
 
-# Language
+# Settings
+
+## settings.title
+
+Settings
+
+## settings.game
+
+Game
+
+## settings.map_note
+
+Strategy view is flat, and lighter on weaker computers.
+
+## settings.advisor_off
+
+No advice.
+
+## settings.anki
+
+In Anki
+
+## settings.review
+
+While you review
+
+## settings.review_note
+
+What finishes next, and what needs you.
+
+## settings.position
+
+Position
+
+## settings.home
+
+Home screen card
+
+## settings.home_note
+
+Your empire, and how the race stands.
+
+## mapview.title
+
+Map view
+
+## mapview.full
+
+3D view
+
+## mapview.strategy
+
+Strategy view
+
+## mapview.cant
+
+This computer can't show the 3D map.
 
 ## language.title
 
@@ -4133,6 +4189,42 @@ Nothing being researched
 ## review.about_reviews
 
 about {reviews}
+
+## review.head_unit
+
+{unit} is waiting
+
+## review.head_units
+
+{count} units are waiting
+
+## review.units
+
+Units
+
+## review.unit_waiting
+
+waiting
+
+## review.units_waiting
+
+{count} waiting
+
+## review.soon
+
+soon
+
+## review.head_soon
+
+{item} done soon
+
+## review.head_win_soon
+
+{victory} win soon
+
+## review.arrives_soon
+
+arrives soon
 
 ## review.on_the_move
 
@@ -7106,6 +7198,22 @@ Daily target reached. Production from your tiles is half from here; everything e
 
 {city} gains a citizen.
 
+## trial.told
+
+Every opponent is told when you start, and each time you finish a phase.
+
+## news.rival.trial_started
+
+{player} | started {item}
+
+## news.rival.trial_phase
+
+{player} | entered Phase {phase}
+
+## news.rival.trial_done
+
+{player} | finished Phase {phase}
+
 ## rival.trial_started
 
 {player} started the {item}.
@@ -7740,7 +7848,7 @@ done in about {cards} cards
 
 ## queue.done_next
 
-done with the next card
+done soon
 
 ## queue.in
 
@@ -7756,7 +7864,7 @@ Choose what to build
 
 ## queue.next
 
-with the next card
+soon
 
 ## queue.after
 
@@ -8504,7 +8612,7 @@ All done for now
 
 ## next.set_build_one
 
-{item} ready with the next card
+{item} ready soon
 
 ## next.set_research
 
@@ -8512,7 +8620,7 @@ All done for now
 
 ## next.set_research_one
 
-{item} learned with the next card
+{item} learned soon
 
 ## next.set_upkeep
 
@@ -9034,3 +9142,1483 @@ Finish the three phases of **Medical Breakthroughs**. They sit at the top of the
 - Build a Library in each city and add Observatories next to them. Chase Insights on the way.
 
 > A Spy can take science off your current phase. An Intelligence Bureau catches half of those sent to its city.
+
+## naturalcraft.grand_canyon
+
+Libraries built beside it make 50% more science
+
+## naturalcraft.eye_of_sahara
+
+Observatories built beside it make 4 more science every 10% of your reviews
+
+## naturalcraft.uluru
+
+Monuments built beside it make twice the culture
+
+## naturalcraft.golden_falls
+
+Aqueducts built beside it add 40% food, not 25%. Hospitals add 24%, not 15%
+
+## naturalcraft.iguazu_falls
+
+Workshops built beside it add 40% production, not 25%
+
+## naturalcraft.moonlit_lagoon
+
+Markets built beside it add 45% gold, not 30%
+
+## naturalcraft.lodestone_crag
+
+Watchtowers built beside it cut land upkeep by 70%, not 35%
+
+## naturalcraft.crater_lake
+
+Cities founded beside it start with 1 more citizen
+
+## naturalcraft.skyreach_spire
+
+Claiming land costs 10% less
+
+## naturalcraft.cappadocia
+
+The map within 10 tiles of it is revealed
+
+## naturalcraft.coral_reef
+
++2 science on Fishing Boats
+
+## naturalcraft.bora_bora
+
++3 gold on Fishing Boats
+
+## naturalcraft.giants_causeway
+
++2 production on Fishing Boats and Wind Farms
+
+## naturalcraft.baobab_avenue
+
++2 gold on Farms
+
+## naturalcraft.rainbow_mountains
+
++2 gold on Mines
+
+## naturalcraft.mount_fuji
+
++2 culture on Farms
+
+## naturalcraft.thundering_rapids
+
++2 renown on National Parks
+
+## naturalbeside.grand_canyon
+
+a Library here makes 50% more science
+
+## naturalbeside.eye_of_sahara
+
+an Observatory here makes 4 more science every 10% of your reviews
+
+## naturalbeside.uluru
+
+a Monument here makes twice the culture
+
+## naturalbeside.golden_falls
+
+an Aqueduct here adds 40% food, and a Hospital 24%
+
+## naturalbeside.iguazu_falls
+
+a Workshop here adds 40% production
+
+## naturalbeside.moonlit_lagoon
+
+a Market here adds 45% gold
+
+## naturalbeside.lodestone_crag
+
+a Watchtower here cuts land upkeep by 70%
+
+## naturalbeside.crater_lake
+
+a city founded here starts with 1 more citizen
+
+## naturalgain.library
+
+50% more science
+
+## naturalgain.observatory
+
++4 science every 10% of your reviews
+
+## naturalgain.monument
+
+twice the culture
+
+## naturalgain.aqueduct
+
+40% food, not 25%
+
+## naturalgain.hospital
+
+24% food, not 15%
+
+## naturalgain.workshop
+
+40% production, not 25%
+
+## naturalgain.market
+
+45% gold, not 30%
+
+## naturalgain.watchtower
+
+land upkeep cut by 70%, not 35%
+
+## natural.beside_tile
+
+Next to {wonder}: {bonus}
+
+## natural.gain
+
+Beside {wonder}: {bonus}
+
+## natural.popup_building
+
+You don't need to own the wonder. Build on your own land touching it.
+
+## natural.popup_improvement
+
+You don't need to own the wonder. Have a Builder improve a tile touching it, then work it.
+
+## natural.popup_city
+
+You don't need to own the wonder. Settle on a tile touching it.
+
+## place.choose_wonder
+
+Choose a tile for the {item}. It does better on the bright ones, beside {wonder}.
+
+## special.academy.name
+
+Academy
+
+## special.academy.desc
+
+A Library that can stand on any land. A Work of Writing kept in its city also gives +{science} science.
+
+## special.academy.extra
+
+A Work of Writing kept in this city also gives +{science} science.
+
+## special.star_tower.name
+
+Star Tower
+
+## special.star_tower.desc
+
+An Observatory that finds an Insight when it is built.
+
+## special.star_tower.extra
+
+Finds an Insight when it is built.
+
+## special.exam_hall.name
+
+Examination Hall
+
+## special.exam_hall.desc
+
+A Library. Each time its city gains a citizen, you get +{growth_science} science.
+
+## special.exam_hall.extra
+
+Each time this city gains a citizen, you also get +{growth_science} science.
+
+## special.exam_hall.grew
+
+The Examination Hall in {city}: +{science} science.
+
+## special.stepwell.name
+
+Stepwell
+
+## special.stepwell.desc
+
+An Aqueduct that needs no river. Farms beside it also give +{farm_prod} production.
+
+## special.stepwell.extra
+
+Farms beside it also give +{farm_prod} production.
+
+## special.guildhall.name
+
+Guildhall
+
+## special.guildhall.desc
+
+A Workshop. Each building finished in its city puts {carry} production toward the next.
+
+## special.guildhall.extra
+
+Each building finished in this city puts {carry} production toward the next.
+
+## special.textile_mill.name
+
+Textile Mill
+
+## special.textile_mill.desc
+
+A Workshop that gives +{river_prod} production for each river tile beside it. No Mine needed.
+
+## special.textile_mill.extra
+
+Also gives +{river_prod} production for each river tile beside it.
+
+## special.salon.name
+
+Salon
+
+## special.salon.desc
+
+An Archive that holds Art too. A Work of Writing and a Work of Art in its city give +{pair_renown} renown together.
+
+## special.salon.extra
+
+Also holds a Work of Art. A Work of Writing and a Work of Art kept in this city give +{pair_renown} renown together.
+
+## special.obelisk.name
+
+Obelisk
+
+## special.obelisk.desc
+
+A Monument. Wonders built beside it cost {cut}% less.
+
+## special.obelisk.extra
+
+Wonders built beside it cost {cut}% less.
+
+## special.forum.name
+
+Forum
+
+## special.forum.desc
+
+A Monument that turns {rate_pct}% more production into culture for each building beside it.
+
+## special.forum.extra
+
+Turns {rate_pct}% more production into culture for each building beside it.
+
+## special.shrine.name
+
+Mountain Shrine
+
+## special.shrine.desc
+
+A Monument that gives +{peak_renown} renown for each mountain beside it, up to {most}.
+
+## special.shrine.extra
+
+Also gives +{peak_renown} renown for each mountain beside it, up to {most}.
+
+## special.house_of_songs.name
+
+House of Songs
+
+## special.house_of_songs.desc
+
+An Amphitheater. Once you have one, each Insight you find gives +{culture} culture.
+
+## special.house_of_songs.extra
+
+Each Insight you find gives +{culture} culture.
+
+## special.bathhouse.name
+
+Bathhouse
+
+## special.bathhouse.desc
+
+A Granary that gives +{wood_prod} production for each forest or tundra tile beside it.
+
+## special.bathhouse.extra
+
+Also gives +{wood_prod} production for each forest or tundra tile beside it.
+
+## special.land_office.name
+
+Land Office
+
+## special.land_office.desc
+
+A Survey Office that lets you claim {claims} tiles for free.
+
+## special.land_office.extra
+
+Lets you claim {claims} tiles for free.
+
+## special.raider.name
+
+Raider
+
+## special.raider.desc
+
+A Warrior. Pillaging a rival's tile pays double the gold.
+
+## special.grand_bazaar.name
+
+Grand Bazaar
+
+## special.grand_bazaar.desc
+
+A Market that gives +{resource_gold} gold for each different resource you own.
+
+## special.grand_bazaar.extra
+
+Also gives +{resource_gold} gold for each different resource you own.
+
+## special.caravanserai.name
+
+Caravanserai
+
+## special.caravanserai.desc
+
+A Bank that builds a road to your nearest city. It gives +{road_gold} gold for each city joined to it by road.
+
+## special.caravanserai.extra
+
+Builds a road to your nearest city, and gives +{road_gold} gold for each city joined to it by road.
+
+## special.terrace.name
+
+Terrace Farm
+
+## special.terrace.desc
+
+A Farm for hills. It also gives +1 production for each mountain beside it.
+
+## special.polder.name
+
+Polder
+
+## special.polder.desc
+
+New land on shallow water: +{food} food and +{prod} production. {per_city} in each city, and Builders can wade out from the start.
+
+## special.voyageur.name
+
+Voyageur
+
+## special.voyageur.desc
+
+A Scout that sails shallow water. Each new resource it finds pays +{find_gold} gold.
+
+## special.voyageur.extra
+
+Sails shallow water. Each new resource it finds pays +{find_gold} gold.
+
+## special.courier.name
+
+Royal Courier
+
+## special.courier.desc
+
+A Scout. You start with The Wheel and Road Building, so it lays roads from the first day.
+
+## special.courier.extra
+
+Lays roads as it goes.
+
+## special.voyageur.found
+
+Your Voyageur found {resource}: +{gold} gold.
+
+## special.land_office.ready
+
+You can claim {count} tiles for free.
+
+## special.land_office.claimed
+
+Tile claimed for free. {left} more to claim.
+
+## special.polder.beside
+
+A Polder has to touch land.
+
+## special.polder.most
+
+This city has its {count} Polders already.
+
+## special.any_land
+
+Site: Any land this city can reach.
+
+## improvement.terrace
+
++{food} food, and +1 production for each mountain beside it
+
+## improvement.polder
+
++{food} food and +{prod} production
+
+## place.choose_best
+
+Choose a tile for the {item}. It does best on the bright ones.
+
+## country.was_taken
+
+{country} was taken, so you play as {yours}.
+
+## land.title
+
+Choose your country
+
+## land.countries
+
+Countries
+
+## land.now
+
+Your country in this game.
+
+## land.next
+
+Yours to play in your next game.
+
+## land.next_all
+
+Yours to play in your next games.
+
+## land.random
+
+Random
+
+## land.play
+
+Play as {country}
+
+## land.yours
+
+Your country
+
+## land.choose
+
+Choose
+
+## land.change
+
+Change
+
+## land.unlock
+
+Unlock for {price}
+
+## land.unlock_name
+
+Unlock {country}
+
+## land.all
+
+All {count} countries
+
+## land.browser
+
+Continue in your browser
+
+## land.finish
+
+Finish in your browser
+
+## land.finish_note
+
+It unlocks here once you pay.
+
+## land.again
+
+Open the page again
+
+## land.cancel
+
+Cancel
+
+## land.got
+
+{country} is unlocked
+
+## land.got_all
+
+{count} countries unlocked
+
+## land.taken
+
+{player} has this country
+
+## land.synced
+
+Your other computers get it when Anki syncs.
+
+## land.full
+
+Your purchase is already in use on 5 computers.
+
+## land.unlock_free
+
+Unlock free
+
+## land.beta
+
+A thank-you for beta testing: free, and yours to keep for life.
+
+## land.locked
+
+Locked
+
+## special.trading_post.name
+
+Trading Post
+
+## special.trading_post.desc
+
+A Market that can stand on any land. It also gives +{camp_gold} gold for each of your Camps beside it.
+
+## special.trading_post.extra
+
+Also gives +{camp_gold} gold for each of your Camps beside it.
+
+## special.wilderness.name
+
+Wilderness
+
+## special.wilderness.desc
+
+Each city can have one National Park in a forest of its own. It gives +{forest_prod} production for each forest beside it, +{water_food} food for each water tile and +{peak_renown} renown for each hill or mountain.
+
+## special.court_painter.name
+
+Court Painter
+
+## special.court_painter.desc
+
+An Envoy. In a rival's city it can paint you a Work of Art, using up all its missions at once.
+
+## special.court_painter.extra
+
+In a rival's city it can paint you a Work of Art instead, using up all its missions at once.
+
+## special.grand_palais.name
+
+Grand Palais
+
+## special.grand_palais.desc
+
+A Museum that can stand on any land. Choose gold, science or production, and each Work of Art in its city gives +{each} of it. You can change it once a day.
+
+## special.grand_palais.extra
+
+Choose gold, science or production, and each Work of Art in this city gives +{each} of it.
+
+## special.grand_tour.name
+
+Grand Tour
+
+## special.grand_tour.desc
+
+Each Work of Art gives +{tour_gold} gold for each rival whose city you have found, up to {most} rivals.
+
+## special.hanse_merchant.name
+
+Hanse Merchant
+
+## special.hanse_merchant.desc
+
+A Scout. In a rival's city it can open a trading house and stay there. The city that trained it then makes +{house_gold} gold. One for each city.
+
+## special.hanse_merchant.extra
+
+In a rival's city it can open a trading house and stay there. The city that trained it then makes +{house_gold} gold.
+
+## special.hanseatic_league.name
+
+Hanseatic League
+
+## special.hanseatic_league.desc
+
+Every city makes +{league_prod} production for each rival whose city you have found, up to {most} rivals.
+
+## special.elephant_team.name
+
+Elephant Team
+
+## special.elephant_team.desc
+
+A Builder with one more charge. It crosses forests, hills, marshes and badlands as fast as open land.
+
+## special.elephant_team.extra
+
+It crosses forests, hills, marshes and badlands as fast as open land.
+
+## special.spice_fleet.name
+
+Spice Fleet
+
+## special.spice_fleet.desc
+
+Send a fleet out for {stake} gold and it comes home with more. Longer voyages pay better, but a storm may take the fleet.
+
+## special.paradise_garden.name
+
+Paradise Garden
+
+## special.paradise_garden.desc
+
+A Monument that gives +{land_culture} culture for each kind of land beside it.
+
+## special.paradise_garden.extra
+
+Also gives +{land_culture} culture for each kind of land beside it.
+
+## special.silk_road.name
+
+Silk Road
+
+## special.silk_road.desc
+
+The first time one of your units reaches a rival's capital, you learn a technology they know.
+
+## special.polymath.name
+
+Polymath
+
+## special.polymath.desc
+
+An Envoy. Each Cultural Mission also brings {extra_renown} renown, {extra_science} science or {extra_prod} production. You choose which.
+
+## special.polymath.extra
+
+Each Cultural Mission also brings {extra_renown} renown, {extra_science} science or {extra_prod} production. You choose which.
+
+## special.medici_bank.name
+
+Medici Bank
+
+## special.medici_bank.desc
+
+You can buy Works with gold too, at {gold_per_culture} gold for each culture they cost.
+
+## special.royal_scholar.name
+
+Royal Scholar
+
+## special.royal_scholar.desc
+
+An Envoy. In a city of your own it can stay to teach, and that city makes +{scholar_science} science. One for each city.
+
+## special.royal_scholar.extra
+
+In a city of your own it can stay to teach, and that city makes +{scholar_science} science.
+
+## special.star_tower_070.desc
+
+An Observatory that can stand on any land. Choose a resource: every tile with it appears on your map, and the ones you work pay double. You can change it once a day.
+
+## special.star_tower_070.extra
+
+Choose a resource: every tile with it appears on your map, and the ones you work pay double.
+
+## special.hall_of_worthies.name
+
+Hall of Worthies
+
+## special.hall_of_worthies.desc
+
+Technologies a rival already has cost {cut}% less.
+
+## special.pochteca.name
+
+Pochteca
+
+## special.pochteca.desc
+
+A Scout. It finds an Insight at each volcano and natural wonder it reaches.
+
+## special.pochteca.extra
+
+It finds an Insight at each volcano and natural wonder it reaches.
+
+## special.fire_mountains.name
+
+Fire Mountains
+
+## special.fire_mountains.desc
+
+Eruptions never harm your land, and volcanic soil gives double.
+
+## special.camel_caravan.name
+
+Camel Caravan
+
+## special.camel_caravan.desc
+
+A Scout. Each rival city it reaches sends one more trader to your Souk the next day.
+
+## special.camel_caravan.extra
+
+Each rival city it reaches sends one more trader to your Souk the next day.
+
+## special.souk.name
+
+Souk
+
+## special.souk.desc
+
+A trader brings an offer every day. Take it, or haggle: {haggle}% of the time you get {more}% more, otherwise the trader leaves.
+
+## special.fluyt.name
+
+Fluyt
+
+## special.fluyt.desc
+
+A Settler that can sail. Cities you found by the sea begin with a Polder.
+
+## special.fluyt.extra
+
+It can sail. Cities you found by the sea begin with a Polder.
+
+## special.tulip_market.name
+
+Tulip Market
+
+## special.tulip_market.desc
+
+Buy and sell tulips. The price changes every day, and you can hold {most}.
+
+## special.stave_church.name
+
+Stave Church
+
+## special.stave_church.desc
+
+A Monument that gives +{writing_renown} renown for each Work of Writing in its city.
+
+## special.stave_church.extra
+
+Also gives +{writing_renown} renown for each Work of Writing in this city.
+
+## special.sagas.name
+
+Sagas
+
+## special.sagas.desc
+
+Every third time you pillage, you get a Work of Writing.
+
+## special.chasqui.name
+
+Chasqui
+
+## special.chasqui.desc
+
+A Scout that crosses mountains with ease and never wears out. Each of your cities it reaches puts {carries} production in your Storehouses, once a day.
+
+## special.chasqui.extra
+
+It crosses mountains with ease and never wears out. Each of your cities it reaches puts {carries} production in your Storehouses, once a day.
+
+## special.storehouses.name
+
+Storehouses
+
+## special.storehouses.desc
+
+Put away part of your production. It grows {grow}% a day, up to {limit}, and you can send it all to one city once a day.
+
+## kit.work_waits
+
+{name} is yours. It needs a free slot in one of your cities.
+
+## kit.caravan
+
+Your Camel Caravan reached a new city. One more trader comes tomorrow.
+
+## kit.chasqui
+
+Your Chasqui reached {city}: +{prod} production in your Storehouses.
+
+## kit.silk
+
+The Silk Road taught you {tech}.
+
+## kit.needs_rival_city
+
+Move it onto a rival's city.
+
+## kit.house_here
+
+You have a trading house here already.
+
+## kit.houses_full
+
+Each of your cities has a trading house already.
+
+## kit.painter_used
+
+It has carried out a mission already. A painting takes all of them.
+
+## kit.needs_own_city
+
+Move it into one of your cities to teach.
+
+## kit.scholar_here
+
+This city has a Royal Scholar already.
+
+## kit.house_open
+
+Trading house open. {city} now makes +{prod} production and +{gold} gold.
+
+## kit.scholar_settled
+
+Your Royal Scholar teaches in {city}: +{science} science.
+
+## kit.polymath_renown
+
+Your Polymath also brought {amount} renown.
+
+## kit.polymath_science
+
+Your Polymath also brought {amount} science.
+
+## kit.polymath_prod
+
+Your Polymath also brought {amount} production to {city}.
+
+## kit.tomorrow
+
+You can change this again tomorrow.
+
+## kit.sent_today
+
+You can send production again tomorrow.
+
+## kit.needs_tower
+
+Build a Star Tower first.
+
+## kit.star
+
+The Star Tower found every tile with {resource}.
+
+## kit.trader_gone
+
+This trader has left.
+
+## kit.haggled_already
+
+You have haggled with this trader already.
+
+## kit.haggle_won
+
+The trader offers more.
+
+## kit.haggle_lost
+
+The trader left.
+
+## kit.too_little_gold
+
+You need {need} gold and have {have}.
+
+## kit.too_little_culture
+
+You need {need} culture and have {have}.
+
+## kit.souk_done
+
+Traded.
+
+## kit.tulips_full
+
+You can't hold any more tulips.
+
+## kit.tulips_poor
+
+You don't have the gold for a tulip.
+
+## kit.tulips_none
+
+You have no tulips to sell.
+
+## kit.tulips_bought
+
+Tulips bought: {count}, for {gold} gold.
+
+## kit.tulips_sold
+
+Tulips sold: {count}, for {gold} gold.
+
+## kit.fleet_away
+
+Your fleet is still at sea.
+
+## kit.fleet_sent
+
+Your fleet has sailed. It is due back on day {day}.
+
+## kit.fleet_lost
+
+A storm took your Spice Fleet. Nothing came back.
+
+## kit.fleet_home
+
+Your Spice Fleet is home with {gold} gold.
+
+## kit.store_empty
+
+Your Storehouses are empty.
+
+## kit.store_sent
+
+Sent {prod} production to {city}.
+
+## kit.give
+
+You give
+
+## kit.get
+
+You get
+
+## kit.goes_to
+
+The production goes to {city}.
+
+## kit.take
+
+Take it
+
+## kit.haggle
+
+Haggle
+
+## kit.haggle_note
+
+Haggling could get you {amount}, or the trader may leave.
+
+## kit.souk_empty
+
+The next trader comes tomorrow.
+
+## kit.souk_waits
+
+A trader is at your Souk
+
+## kit.near
+
+Near port
+
+## kit.far
+
+Far port
+
+## kit.unknown
+
+Unknown sea
+
+## kit.near_note
+
+Back tomorrow. Always comes home.
+
+## kit.far_note
+
+Back in {days} days. {risk}% chance of a storm.
+
+## kit.send
+
+Send for {gold}
+
+## kit.fleet_note
+
+A fleet lost in a storm brings nothing back.
+
+## kit.fleet_due
+
+Your fleet is at sea, due back on day {day}.
+
+## kit.fleet_cargo
+
+{gold} gold is still aboard. It is unloaded when your treasury has room.
+
+## kit.fleet_waits
+
+Your Spice Fleet can sail
+
+## kit.price
+
+a tulip today
+
+## kit.price_up
+
+a tulip today, up from {was}
+
+## kit.price_down
+
+a tulip today, down from {was}
+
+## kit.paid
+
+You paid {gold}
+
+## kit.day
+
+Day {day}
+
+## kit.held
+
+Your tulips
+
+## kit.of
+
+{have} of {most}
+
+## kit.worth
+
+Worth today
+
+## kit.buy
+
+Buy {count} for {gold}
+
+## kit.buy_none
+
+Buy
+
+## kit.sell
+
+Sell {count} for {gold}
+
+## kit.tulips_room
+
+Your treasury has no room for the gold.
+
+## kit.sell_none
+
+Sell
+
+## special.imperial_engineer.name
+
+Imperial Engineer
+
+## special.imperial_engineer.desc
+
+A Builder. It can also raise the Great Wall from one of your cities to the next, one section for each tile it crosses.
+
+## special.imperial_engineer.extra
+
+It can also raise the Great Wall from one of your cities to the next, one section for each tile it crosses.
+
+## special.great_wall.name
+
+Great Wall
+
+## special.great_wall.desc
+
+Rivals can't cross it. Once it links two of your cities, each section gives +{section_culture} culture. If it links all your cities, and there are at least {all_cities}, it gives double.
+
+## special.tomb_builder.name
+
+Tomb Builder
+
+## special.tomb_builder.desc
+
+A Builder. It can use all its charges at once to raise a Royal Tomb: +{tomb_renown} renown, and {per_wonder} more for each wonder you own. One for each city.
+
+## special.tomb_builder.extra
+
+It can use all its charges at once to raise a Royal Tomb: +{tomb_renown} renown, and {per_wonder} more for each wonder you own.
+
+## special.gift_of_the_nile.name
+
+Gift of the Nile
+
+## special.gift_of_the_nile.desc
+
+Floodplains give +{plain_food} food from the start, and floods never harm your land. When a river floods it, each of your cities there gains a citizen.
+
+## special.colonist.name
+
+Colonist
+
+## special.colonist.desc
+
+A Settler. A city it founds on the coast begins with a Monument.
+
+## special.colonist.extra
+
+A city it founds on the coast begins with a Monument.
+
+## special.olympic_games.name
+
+Olympic Games
+
+## special.olympic_games.desc
+
+Every {every} days you can hold the Games for {stake} gold. They bring {games_renown} renown, {per_rival} more for each rival whose city you have found and {per_colony} more for each city a Colonist founded.
+
+## special.haiku_poet.name
+
+Haiku Poet
+
+## special.haiku_poet.desc
+
+An Envoy. It can write a Work of Writing at each kind of scenery: a mountain, the coast, a forest and a river.
+
+## special.haiku_poet.extra
+
+It can write a Work of Writing at each kind of scenery: a mountain, the coast, a forest and a river.
+
+## special.kaizen.name
+
+Kaizen
+
+## special.kaizen.desc
+
+A building costs {less}% less for each one of its kind you already have, up to {least}%.
+
+## special.ballet_company.name
+
+Ballet Company
+
+## special.ballet_company.desc
+
+An Envoy. Each Cultural Mission brings {per_stage} more renown for each Amphitheater and Opera House you have, up to {most}.
+
+## special.ballet_company.extra
+
+Each Cultural Mission brings {per_stage} more renown for each Amphitheater and Opera House you have, up to {most}.
+
+## special.siberia.name
+
+Siberia
+
+## special.siberia.desc
+
+Camps in forest and tundra work without a citizen.
+
+## special.karagoz_player.name
+
+Karagöz Player
+
+## special.karagoz_player.desc
+
+An Envoy with a shadow theater. Each Cultural Mission also brings {show_culture} culture, and every fourth one a Work of Writing.
+
+## special.karagoz_player.extra
+
+Each Cultural Mission also brings {show_culture} culture, and every fourth one a Work of Writing.
+
+## special.grand_architects.name
+
+Grand Architects
+
+## special.grand_architects.desc
+
+A city with at least {buildings} buildings makes {boost}% more of everything.
+
+## special.locomotive.name
+
+Locomotive
+
+## special.locomotive.desc
+
+Your Builders, once you learn Railroads. They reach any city on your railway right away, and what they build is already upgraded.
+
+## special.locomotive.extra
+
+It reaches any city on your railway right away, and what it builds is already upgraded.
+
+## special.steam_power.name
+
+Steam Power
+
+## special.steam_power.desc
+
+Once you learn Railroads, each city makes +{rail_prod} production for each other city its railway reaches, up to {most} cities.
+
+## special.film_crew.name
+
+Film Crew
+
+## special.film_crew.desc
+
+An Envoy. It can shoot a film beside each natural wonder and each wonder of yours. Every film gives all your cities +{film_culture} culture and +{film_gold} gold. You can make {most}.
+
+## special.film_crew.extra
+
+It can shoot a film beside each natural wonder and each wonder of yours. Every film gives all your cities +{film_culture} culture and +{film_gold} gold.
+
+## special.patents.name
+
+Patents
+
+## special.patents.desc
+
+Each Insight also gives {patent_gold} gold.
+
+## improvement.royal_tomb
+
+renown, and more for each wonder you own
+
+## kit.tomb_pays
+
++{renown} renown
+
+## kit.tomb_here
+
+{city} already has a Royal Tomb.
+
+## kit.tomb_fresh
+
+A Royal Tomb needs a Tomb Builder with all its charges.
+
+## kit.nile
+
+The river flooded and left rich soil. {cities} gained a citizen.
+
+## kit.wall
+
+Build the wall
+
+## kit.wall_gives
+
+To {city}
+
+## kit.wall_begun
+
+Your wall is on its way to {city}.
+
+## kit.wall_linked
+
+Your wall has reached {city}. It now gives +{culture} culture.
+
+## kit.wall_whole
+
+Your wall links all your cities. It now gives +{culture} culture.
+
+## kit.wall_none
+
+No other city needs the wall, or none can be reached.
+
+## kit.wall_two
+
+The wall needs a second city to lead to.
+
+## kit.wall_start
+
+Move it to one of your cities to start the wall.
+
+## kit.wall_now
+
+{count} sections, +{culture} culture
+
+## kit.haiku
+
+Write a haiku
+
+## kit.haiku_gives
+
+About {place}
+
+## kit.haiku_done
+
+You have a haiku about every kind of scenery.
+
+## kit.haiku_where
+
+Still to write about: {places}.
+
+## kit.at_mountain
+
+a mountain
+
+## kit.at_coast
+
+the coast
+
+## kit.at_forest
+
+a forest
+
+## kit.at_river
+
+a river
+
+## kit.about_mountain
+
+the mountain
+
+## kit.about_coast
+
+the coast
+
+## kit.about_forest
+
+the forest
+
+## kit.about_river
+
+the river
+
+## kit.film
+
+Shoot a film
+
+## kit.film_gives
+
+Every city: +{culture} culture, +{gold} gold
+
+## kit.film_done
+
+Your film is out. Every city makes +{culture} culture and +{gold} gold.
+
+## kit.films_full
+
+You have made all {count} films.
+
+## kit.film_where
+
+Move it beside a natural wonder or a wonder of yours that has no film yet.
+
+## kit.films_now
+
+{count} of {most} films made
+
+## kit.show
+
+The shadow play brought {culture} culture.
+
+## kit.games_brings
+
+renown from these Games
+
+## kit.games_hold
+
+Hold the Games for {gold}
+
+## kit.games_wait
+
+You can hold the next Games on day {day}.
+
+## kit.games_held
+
+The Games brought {renown} renown.
+
+## kit.games_ready
+
+You can hold the Olympic Games
+
+## kit.price_note
+
+The price changes tomorrow.
+
+## kit.stored
+
+stored
+
+## kit.stored_grows
+
+stored, grows to {amount} tomorrow
+
+## kit.share
+
+Put away
+
+## kit.spend_in
+
+Send to
+
+## kit.spend
+
+Send {prod}
+
+## kit.palace_pick
+
+Each Work of Art gives
+
+## kit.star_pick
+
+Choose a resource
+
+## kit.star_worked
+
+{count} worked
+
+## kit.star_waits
+
+Choose a resource for your Star Tower
+
+## kit.once
+
+You can change this once a day.
+
+## kit.open_house
+
+Open a trading house
+
+## kit.open_house_gives
+
+{city}: +{gold} gold
+
+## kit.paint
+
+Paint a Work of Art
+
+## kit.paint_gives
+
+Uses all its missions
+
+## kit.teach
+
+Stay and teach here
+
+## kit.teach_gives
+
+{city}: +{science} science
+
+## kit.mission_renown
+
+Mission, +{amount} renown more
+
+## kit.mission_science
+
+Mission, +{amount} science
+
+## kit.mission_prod
+
+Mission, +{amount} production
+
+## kit.buy_gold
+
+Pay with gold
+
+## kit.league_now
+
+Every city now makes +{prod} production.
+
+## kit.join
+
+,
+
+## kit.adds_prod
+
++{amount} production
+
+## kit.adds_food
+
++{amount} food
+
+## kit.adds_renown
+
++{amount} renown

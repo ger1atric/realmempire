@@ -123,7 +123,7 @@ def _nameless(text, data):
 
 # What a game's map was made with. Its seed alone isn't enough to make it again.
 _MAP_RULES = ("expanded_biomes", "varied_terrain", "resource_rarity", "border_rivers", "more_wonders",
-              "more_resources", "wonder_land", "new_lands", "wonder_ground", "trial_unlocks", "foxglove_spread")
+              "more_resources", "wonder_land", "wonder_craft", "country_craft", "country_kit", "new_lands", "wonder_ground", "trial_unlocks", "foxglove_spread")
 
 
 def details(kind, data, size, view):

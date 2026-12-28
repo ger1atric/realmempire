@@ -6,7 +6,10 @@
    (level()). Each is made when first needed; until then the other stands in.
    The building is done beside the page, in a worker running these same files (M3.serve), so
    the map keeps moving meanwhile. Without one, the page builds them itself in small pieces.
-   Unexplored land is a bank of cloud: nothing about it reaches the picture. */
+   Unexplored land is a bank of cloud: nothing about it reaches the picture.
+   On a looping map (0.69+) the tiles by the join are kept twice: a hidden copy stands past each
+   end, so everything built there finds its neighbours where they'd be. Only the real ones are
+   drawn, wherever the camera is nearest them (map3d's shift). */
 (function(){
 var M3=window.M3;if(!M3||!M3.u)return;
 var shade=M3.shade,lerp=M3.u.lerp,mixc=M3.u.mixc,rng=M3.u.rng,hex=M3.u.hex,Q3=Math.sqrt(3),B4=4;
@@ -23,22 +26,25 @@ var FOG=[0,[206,216,228],0],STONE=[168,152,128],SNOW=[240,244,250],ROCK=[128,124
 function corner(t,i){var a=(i*60-90)*Math.PI/180;return[t.x+Math.cos(a),t.z+Math.sin(a)]}
 
 M3.World=function(R){
+ var GH=6,g0=0,lap=0;/* hidden columns past each end, and how far round; both 0 on a map with edges */
  var recs=[],by={},grid=[],gw=0,gh=0,blocks=[],queue=[],st=null,W={tiles:by,built:0},far=0;
  var G=new M3.Mesh(),ter=new M3.Mesh(),clo=new M3.Mesh(),wat=new M3.Mesh(),bor=new M3.Mesh(),sma=new M3.Mesh();
- function at(c,r){return c<0||r<0||c>=gw||r>=gh?undefined:grid[r*gw+c]}
+ function at(c,r){return c<-g0||r<0||c>=gw+g0||r>=gh?undefined:grid[r*(gw+2*g0)+c+g0]}
 
  /* a new map: one record per tile */
- W.setMap=function(map){R.clear();W.edge=null;R.level={};recs=[];by=W.tiles={};gw=map.width;gh=map.height;grid=new Array(gw*gh);blocks=[];queue=[];job=null;st=null;turn++;fly=[];got=[];
-  for(var k in map.tiles){var t=map.tiles[k],o={k:k,t:t,x:Q3*(t.col+.5*(t.row&1)),z:1.5*t.row,sh:null,pv:0,col:t.col,row:t.row,r:[],p:[],ko:0,v:1,u:0,s:FOG};recs.push(o);by[k]=o;grid[t.row*gw+t.col]=o}
-  recs.forEach(function(o){var d=o.row&1,c=o.col,r=o.row;o.n=[at(c+1,r),at(c+d,r-1),at(c+d-1,r-1),at(c-1,r),at(c+d-1,r+1),at(c+d,r+1)];o.L=[o].concat(o.n.filter(Boolean))});
+ W.setMap=function(map){R.clear();W.edge=null;R.level={};recs=[];by=W.tiles={};gw=map.width;gh=map.height;g0=0;for(var k in map.tiles){if(map.tiles[k].q>=500)g0=GH;break}lap=R.wide=g0?Q3*gw:0;grid=new Array((gw+2*g0)*gh);blocks=[];queue=[];job=null;st=null;turn++;fly=[];got=[];
+  function rec(k,t,c){var o={k:k,t:t,x:Q3*(c+.5*(t.row&1)),z:1.5*t.row,sh:null,pv:0,col:t.col,row:t.row,at:c,gh:c!==t.col,r:[],p:[],ko:0,v:1,u:0,s:FOG};recs.push(o);return grid[t.row*(gw+2*g0)+c+g0]=o}
+  for(k in map.tiles){var t=map.tiles[k];by[k]=rec(k,t,t.col)}
+  if(g0)for(k in map.tiles){t=map.tiles[k];if(t.col<g0){by[k].hi=rec(k,t,t.col+gw);by[k].hi.lo=by[k]}if(t.col>=gw-g0){by[k].lo=rec(k,t,t.col-gw);by[k].lo.hi=by[k]}}
+  recs.forEach(function(o){var d=o.row&1,c=o.at,r=o.row;o.n=[at(c+1,r),at(c+d,r-1),at(c+d-1,r-1),at(c-1,r),at(c+d-1,r+1),at(c+d,r+1)];o.L=[o].concat(o.n.filter(Boolean))});
   var bw=Math.ceil(gw/B4),bh=Math.ceil(gh/B4);for(var i=0;i<bw*bh;i++)blocks.push({id:i,t:[],sig:[null,null],cs:null,bs:null,ball:[0,0,0,0]});
-  recs.forEach(function(o){blocks[(o.row/B4|0)*bw+(o.col/B4|0)].t.push(o)});blocks=blocks.filter(function(b){return b.t.length});
+  recs.forEach(function(o){if(!o.gh)blocks[(o.row/B4|0)*bw+(o.col/B4|0)].t.push(o)});blocks=blocks.filter(function(b){return b.t.length});
   blocks.forEach(function(b){var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;b.t.forEach(function(o){x0=Math.min(x0,o.x);x1=Math.max(x1,o.x);z0=Math.min(z0,o.z);z1=Math.max(z1,o.z)});b.ball=[(x0+x1)/2,.5,(z0+z1)/2,Math.hypot((x1-x0)/2+1.1,(z1-z0)/2+1.2,2.2)]});
-  W.w=Q3*(gw+.5);W.d=1.5*gh;scenery();if(ask)ask({turn:turn,map:map})};
+  crew={};W.w=lap||Q3*(gw+.5);W.d=1.5*gh;scenery();if(lap)ice();if(ask)ask({turn:turn,map:map})};
  /* ---------- looks that follow from the map alone: which kind of forest grows where, where the
     beaches are, and the few odd things to come across. None of it means anything to the rules. */
  function scenery(){var LOW={grassland:1,plains:1,savanna:1,desert:1},DRY={desert:1,savanna:1,badlands:1},pick={};
-  recs.forEach(function(o){var y=o.t.terrain,lat=Math.abs(2*o.row/Math.max(1,gh-1)-1)+(vn(o.x*.16+5,o.z*.16)-.5)*.3,wet=0,dry=0,ice=0,shore=0;o.lat=lat;o.sea=y==="ocean"||y==="coast";
+  recs.forEach(function(o){if(o.gh)return;var y=o.t.terrain,lat=Math.abs(2*o.row/Math.max(1,gh-1)-1)+(vn(o.x*.16+5,o.z*.16)-.5)*.3,wet=0,dry=0,ice=0,shore=0;o.lat=lat;o.sea=y==="ocean"||y==="coast";
    o.n.forEach(function(n){[n].concat(n?n.n:[]).forEach(function(m){if(!m)return;var e=m.t.terrain;if(DRY[e])dry++;else if(e==="tundra")ice++;else if(e==="coast"||e==="marsh"||e==="forest"||m.t.river)wet++});if(n&&(n.t.terrain==="coast"||n.t.terrain==="ocean"))shore++});
    /* one kind to a wood, near enough: neighbours mostly agree */
    var w=vn(o.x*.22+30,o.z*.22+9);o.wood=lat>.84||ice>1?"snow":lat>.62?(w<.5?"pine":"birch"):lat>.46?(w<.42?"autumn":w<.72?"mixed":"birch"):lat<.4&&wet>=dry*2+5&&w>.3?"jungle":"mixed";
@@ -48,7 +54,8 @@ M3.World=function(R){
     else if(shoal?c1<.38:c1>.95&&shore<5){o.sb=[[X1,Z1,z1,.004+z1*.016,Math.cos(a1),Math.sin(a1),l1]];if(r1()<.4){var a2=a1+1.2+r1();o.sb.push([X1+Math.cos(a2)*(.3+z1*.35),Z1+Math.sin(a2)*(.3+z1*.35),.2+r1()*.16,.006,Math.cos(a1+.4),Math.sin(a1+.4),1.7])}}}
    if(o.t.resource||o.t.river||o.t.volcano||o.t.natural_wonder||o.t.near_wonder||o.t.volcanic_soil||o.t.ash_ring)return;
    var kind=y==="desert"||y==="badlands"?"arch":y==="grassland"&&!shore?"tree":y==="highland"&&!shore?"stones":y==="coast"&&shore<6&&o.n.some(function(n){return n&&LOW[n.t.terrain]&&!n.t.river})&&!o.cold?"wreck":null,v=hh(o.col*3.1+gw,o.row*7.7+gh);
-   o.lm=null;if(kind&&(!pick[kind]||v>pick[kind][0]))pick[kind]=[v,o]});for(var k in pick)pick[k][1].lm=k}
+   o.lm=null;if(kind&&(!pick[kind]||v>pick[kind][0]))pick[kind]=[v,o]});for(var k in pick)pick[k][1].lm=k;
+  recs.forEach(function(o){if(!o.gh)return;var q=by[o.k];['lat','wood','warm','cold','be','shore','rf','sea','lm'].forEach(function(n){o[n]=q[n]});o.sb=q.sb&&q.sb.map(function(b){b=b.slice();b[0]+=o.x-q.x;return b})})}
 
  /* the state now: works out what each tile shows and queues the blocks that differ.
     s: {land(uid) -> its country,known,live,city,bld,won,damaged,roads,villages,forts,owner(k)->{c,kind}|null,color(uid),river,
@@ -60,16 +67,17 @@ M3.World=function(R){
    o.col3=o.g?mixc(o.s[1],o.g[0],o.g[1]):o.s[1];o.r=[];o.p=[];
    /* dunes, pools and snow, on land nothing has been built on */
    var wild=o.ko&&!o.u&&!o.nat&&!(o.v&&t.improvement)&&!s.busy[k];o.du=wild&&t.terrain==="desert"&&!t.resource?1:0;o.po=wild&&t.terrain==="marsh"&&!t.resource&&!s.roads[k]?1:0;o.fl=o.ko&&s.flooded&&s.flooded[k]&&!o.u&&!o.sea&&!o.nat&&!o.vol?1:0;if(o.fl)o.po=1;o.sn=o.ko&&t.terrain==="tundra"&&!o.u?1:0;o.oz=o.ko&&t.resource==="oasis"&&!o.u&&!o.nat&&!(o.v&&t.improvement)?1:0});
-  rivers(s.river);shapes(s.naturals);peaks();R.vol=[];recs.forEach(function(o){if(o.vol&&R.vol.length<24){var e=s.volcanoes[o.k];R.vol.push(o.x,o.z,e&&e.last?1:0)}});
+  rivers(s.river);shapes(s.naturals);peaks();R.vol=[];recs.forEach(function(o){if(o.vol&&!o.gh&&R.vol.length<24){var e=s.volcanoes[o.k];R.vol.push(o.x,o.z,e&&e.last?1:0)}});
   recs.forEach(function(o){o.core=o.ko?[o.t.terrain,o.v,o.u,o.pv,o.nat&&o.sh?o.sh.key:"",o.vol,o.nat?1:0,o.g?o.g[0][0]+":"+o.g[1]:"",o.rk,o.pk,o.du,o.po,o.fl,o.oz,o.cf,o.sea&&o.t.terrain==="ocean"?deep(o):0].join():""});
   recs.forEach(function(o){var a=o.ko?o.core:"";for(var i=0;i<6;i++){var n=o.n[i];a+="|"+(n&&n.ko?n.core:"")}
    if(o.ko){var t=o.t,k=o.k,f=o.v;a+="/"+(o.c?"c"+o.c.uid+o.c.pop+o.c.land+o.c.cap:o.b?"b"+o.b.id+o.b.done+(o.b.step||0)+o.b.uid+s.land(o.b.uid)+(o.b.wings?"W":""):o.w?"w"+o.w.id+o.w.done+(o.w.step||0)+o.w.uid+s.land(o.w.uid):"")+[t.resource,f&&t.improvement,f&&t.upgraded,f&&t.chopped,f&&s.villages[k]?1:0,f&&s.scorched[k]?1:0,f&&s.pillaged[k]?1:0,s.damaged[k]?1:0,s.fertile[k]?1:0,s.ashfall[k]?1:0,s.flooded&&s.flooded[k]?1:0,s.forts[k]||"",s.busy[k]?1:0,s.outposts[k]||"",s.stations&&s.stations[k]?1:0].join();
-    if(o.vol){var vi=s.volcanoes[k];a+="v"+(vi&&vi.last?1:0)}if(s.roads[k])a+=(s.rails?"R":"r")+o.n.map(function(n){return n&&n.ko&&s.roads[n.k]?n.c||n.b||n.w?2:1:0}).join("")}
+    if(o.vol){var vi=s.volcanoes[k];a+="v"+(vi&&vi.last?1:0)}if(s.wall&&s.wall[k])a+="W"+o.n.map(function(n){return wl(n)}).join("");if(s.roads[k])a+=(s.rails?"R":"r")+o.n.map(function(n){return n&&n.ko&&s.roads[n.k]?n.c||n.b||n.w?2:1:0}).join("")}
    o.sig=a});
-  recs.forEach(function(o){o.nw=o.rm=o.rw=null});s.naturals.forEach(function(w){var L=known(w);if(!L.length)return;var g=L[0].sh;L[0].nw={g:g,v:L.some(function(q){return q.v})?1:0};L[0].sig+="n"+g.key+L[0].nw.v});
+  recs.forEach(function(o){o.nw=o.rm=o.rw=null});s.naturals.forEach(function(w){known(w).forEach(function(L){var g=L[0].sh;L[0].nw={g:g,v:L.some(function(q){return q.v})?1:0};L[0].sig+="n"+g.key+L[0].nw.v})});
+  recs.forEach(function(o){if(o.gh)o.own=o.ko?s.owner(o.k):null});
   blocks.forEach(function(b){var g="",e="";b.t.forEach(function(o){g+=o.sig+";";o.own=o.ko?s.owner(o.k):null});b.want=g});
   blocks.forEach(function(b){var e="";b.t.forEach(function(o){if(!o.ko)return;var w=o.own;e+=(w?w.c+w.kind:"")+(o.nat?"n":"")+","+o.n.map(function(n){return n&&n.own?n.own.c:n&&n.nat&&o.nat?"n":""}).join()+";"});b.wantB=e+(b.want===b.cs?"":"*")});
-  tell(s);var ek=recs.map(function(o){return o.ko&&(o.col<1||o.row<1||o.col>gw-2||o.row>gh-2)?1:0}).join("");if(ek!==W.edge){W.edge=ek;beyond()}
+  tell(s);var ek=recs.map(function(o){return o.ko&&(!lap&&(o.col<1||o.col>gw-2)||o.row<1||o.row>gh-2)?1:0}).join("");if(ek!==W.edge){W.edge=ek;beyond()}
   line()};
  function line(){queue=blocks.filter(function(b){return b.want!==b.sig[far]||b.wantB!==b.bs});show()}
  function show(){blocks.forEach(function(b){R.level[b.id]=b.sig[far]===null?b.sig[1-far]===null?far:1-far:far})}
@@ -79,7 +87,7 @@ M3.World=function(R){
  /* builds queued blocks, nearest to x,z first, until ms have passed. True when some are left.
     seen: only the blocks on screen, for while the map moves. */
  W.work=function(ms,x,z,seen){if(ask&&ms<100)return haul(ms,x,z);if(!queue.length)return false;var t0=performance.now(),b;function go(){do{b=queue[queue.length-1];if(seen&&!R.sees(b.ball))return;if(step(b))queue.pop()}while(queue.length&&performance.now()-t0<ms)}
-  function away(b){return Math.hypot(b.ball[0]-x,b.ball[2]-z+2)+(R.sees(b.ball)?0:1e3)}var d=new Map();queue.forEach(function(q){d.set(q,job&&job.b===q&&job.far===far&&(!seen||R.sees(q.ball))?-1:away(q))});queue.sort(function(a,b){return d.get(b)-d.get(a)});
+  function away(b){return Math.hypot(b.ball[0]+R.lap(b.ball[0])-x,b.ball[2]-z+2)+(R.sees(b.ball)?0:1e3)}var d=new Map();queue.forEach(function(q){d.set(q,job&&job.b===q&&job.far===far&&(!seen||R.sees(q.ball))?-1:away(q))});queue.sort(function(a,b){return d.get(b)-d.get(a)});
   go();return queue.length>0};
  W.left=function(){return queue.length};
 
@@ -93,7 +101,7 @@ M3.World=function(R){
   recs.forEach(function(o){if(o.own)own[o.k]=o.own;if(o.told!==o.sig){o.told=o.sig;T[o.k]=o.t}});p.city=city;said++;blocks.forEach(function(b){b.own=0});ask({turn:turn,tiles:T,st:p,own:own,land:land,cols:cols})}
  function flat(e){return e.replace("*","")}
  function want(L,f){for(var i=0;i<L.length&&fly.length<3;i++){var b=L[i];if(fly.some(function(q){return q.id===b.id&&q.f===f}))continue;fly.push({id:b.id,f:f});ask({turn:turn,id:b.id,f:f,land:b.want!==b.sig[f],clo:b.want!==b.cs,bor:b.wantB!==b.bs})}}
- function haul(ms,x,z){var t0=performance.now();fit(ms);if(queue.length&&fly.length<3){var d=new Map();queue.forEach(function(b){d.set(b,Math.hypot(b.ball[0]-x,b.ball[2]-z+2)+(R.sees(b.ball)?0:1e3))});want(queue.filter(function(b){return!b.own}).sort(function(a,b){return d.get(a)-d.get(b)}),far);
+ function haul(ms,x,z){var t0=performance.now();fit(ms);if(queue.length&&fly.length<3){var d=new Map();queue.forEach(function(b){d.set(b,Math.hypot(b.ball[0]+R.lap(b.ball[0])-x,b.ball[2]-z+2)+(R.sees(b.ball)?0:1e3))});want(queue.filter(function(b){return!b.own}).sort(function(a,b){return d.get(a)-d.get(b)}),far);
    /* one the worker sees differently is built here (it shouldn't happen) */if(!fly.length&&queue[queue.length-1].own){do if(step(queue[queue.length-1]))queue.pop();while(queue.length&&performance.now()-t0<ms);return queue.length>0}}return got.length>0}
  /* a finished block arrives. True when it's one for the view on screen */
  W.take=function(m){if(m.turn!==turn)return false;fly=fly.filter(function(q){return q.id!==m.id||q.f!==m.f});got.push(m);return m.f===far};
@@ -136,8 +144,9 @@ M3.World=function(R){
     stretch at a corner with the most water carries the others on, so it needs no direction. */
  function along(L){var at={};recs.forEach(function(o){o.rk="";o.fa=null;o.mo=null;o.mb=null});
   function wide(f){return .03+.058*Math.min(1,Math.sqrt((f-1)/22))}
-  function spot(p){var q=[Math.round(p[0]*50),Math.round(p[1]*50)].join(),r=rng("rc"+q);return at[q]||(at[q]={p:[p[0]+(r()-.5)*.13,p[1]+(r()-.5)*.13],e:[]})}
-  L.forEach(function(s){var a=by[s[0]],b=by[s[1]];if(!a||!b||!a.ko&&!b.ko)return;var j=a.n.indexOf(b);if(j<0)return;var u=spot(corner(a,SIDE[j][0])),v=spot(corner(a,SIDE[j][1])),r=rng("rs"+s[0]+s[1]),
+  function spot(p){var q=[Math.round(p[0]*50),Math.round(p[1]*50)].join(),id=lap?(Math.round(p[0]/Q3*2)%(2*gw)+2*gw)%(2*gw)+"_"+Math.round(p[1]*2):q,r=rng("rc"+id);return at[q]||(at[q]={id:id,p:[p[0]+(r()-.5)*.13,p[1]+(r()-.5)*.13],e:[]})}
+  var pairs=[];L.forEach(function(s){var a=by[s[0]],b=by[s[1]];if(!lap)return pairs.push([a,b,s]);[a,a&&a.lo,a&&a.hi].forEach(function(o){if(o)pairs.push([o,o.n.filter(function(n){return n&&n.k===s[1]})[0],s])})});
+  pairs.forEach(function(e){var a=e[0],b=e[1],s=e[2];if(!a||!b||!a.ko&&!b.ko)return;var j=a.n.indexOf(b);if(j<0)return;var u=spot(corner(a,SIDE[j][0])),v=spot(corner(a,SIDE[j][1])),r=rng("rs"+s[0]+s[1]),
     e={a:a,b:b,f:s[2],w:wide(s[2]),m:[(u.p[0]+v.p[0])/2+(r()-.5)*.1,(u.p[1]+v.p[1])/2+(r()-.5)*.1]};u.e.push(e);v.e.push(e);a.rk+="s"+j+":"+s[2];b.rk+="s"+b.n.indexOf(a)+":"+s[2]});
   function put(T,a,b,w0,w1){var s=[a,b,w0,w1];T.forEach(function(t){t.r.push(s)})}
   function bend(e,g,a,m,b,w0,w1){var T=[];[e.a,e.b,g.a,g.b].forEach(function(t){[t].concat(t.n).forEach(function(n){if(n&&n.ko&&T.indexOf(n)<0)T.push(n)})});
@@ -146,9 +155,9 @@ M3.World=function(R){
    if(E.length>1)for(var i=1;i<E.length;i++)bend(E[i],o,E[i].m,c.p,o.m,E[i].w,o.w);
    else{var sea=[o.a,o.b].concat(o.a.n).some(function(t){return t&&t.sea&&Math.hypot(t.x-c.p[0],t.z-c.p[1])<1.2});bend(o,o,o.m,[(o.m[0]+c.p[0])/2,(o.m[1]+c.p[1])/2],c.p,o.w,sea?o.w*1.5:.02);
     var by3=[];[o.a,o.b].concat(o.a.n,o.b.n).forEach(function(t){if(t&&by3.indexOf(t)<0&&Math.hypot(t.x-c.p[0],t.z-c.p[1])<1.25)by3.push(t)});
-    if(sea)mouth(o,c.p,by3);else{/* it rises on high ground: a cascade comes down to it from the nearest height */var T=null,rank={mountain:2,hills:1};by3.forEach(function(t){var v=rank[t.t.terrain];if(v&&t.ko&&!t.u&&!t.nat&&!t.vol&&(!T||v>rank[T.t.terrain]))T=t});if(T){(T.fa=T.fa||[]).push([c.p[0],c.p[1],Math.max(.062,o.w*1.5),rank[T.t.terrain]]);T.rk+="f"}}}}
+    if(sea)mouth(o,c.p,by3,lap?c.id:c.p.join());else{/* it rises on high ground: a cascade comes down to it from the nearest height */var T=null,rank={mountain:2,hills:1};by3.forEach(function(t){var v=rank[t.t.terrain];if(v&&t.ko&&!t.u&&!t.nat&&!t.vol&&(!T||v>rank[T.t.terrain]))T=t});if(T){(T.fa=T.fa||[]).push([c.p[0],c.p[1],Math.max(.062,o.w*1.5),rank[T.t.terrain]]);T.rk+="f"}}}}
   /* a grown river drops its sand as it meets the sea: low banks, with channels between them */
-  function mouth(e,p,T){if(e.f<4)return;var dx=p[0]-e.m[0],dz=p[1]-e.m[1],l=Math.hypot(dx,dz)||1,k=Math.min(1.25,.8+e.f*.03),r=rng("mo"+p.join()),B;dx/=l;dz/=l;
+  function mouth(e,p,T,id){if(e.f<4)return;var dx=p[0]-e.m[0],dz=p[1]-e.m[1],l=Math.hypot(dx,dz)||1,k=Math.min(1.25,.8+e.f*.03),r=rng("mo"+id),B;dx/=l;dz/=l;
    B=[[.12,.34,.4],[.16,-.36,.36],[.62,.05,.42],[.6,.52,.26],[.52,-.55,.24]].slice(0,e.f>9?5:3).map(function(b){var u=(b[0]+(r()-.5)*.1)*k,v=(b[1]+(r()-.5)*.08)*k,a=b[1]*1.1,c=dx*Math.cos(a)-dz*Math.sin(a),d=dz*Math.cos(a)+dx*Math.sin(a);return[p[0]+dx*u-dz*v,p[1]+dz*u+dx*v,b[2]*k,.018,c,d]});
    var L=[];T.forEach(function(t){t.mo=p;[t].concat(t.n).forEach(function(n){if(n&&n.ko&&L.indexOf(n)<0)L.push(n)})});L.forEach(function(t){t.mb=(t.mb||[]).concat(B);t.rk+="m"+B.length})}
   recs.forEach(function(o){o.fine=o.ko&&o.r.some(function(s){return Math.hypot((s[0][0]+s[1][0])/2-o.x,(s[0][1]+s[1][1])/2-o.z)<1.2})})}
@@ -156,12 +165,14 @@ M3.World=function(R){
  function rd(t,x,z){var m=9;for(var i=0;i<t.r.length;i++){var s=t.r[i],a=s[0],b=s[1],dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,u=l?Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l)):0,ex=x-a[0]-dx*u,ez=z-a[1]-dz*u,d=Math.sqrt(ex*ex+ez*ez)-s[2]-(s[3]-s[2])*u;if(d<m)m=d}return m}
 
  /* ---------- natural wonders: one shape in the land over the tiles you know of each ---------- */
- function known(w){return w.keys.filter(function(k){return by[k]&&by[k].ko}).map(function(k){return by[k]})}
- function shapes(list){recs.forEach(function(o){o.sh=null});list.forEach(function(w){var L=known(w),S=D.SHAPE[w.id];if(!L.length||!S)return;var x=0,z=0;L.forEach(function(q){x+=q.x;z+=q.z});x/=L.length;z/=L.length;
+ /* the known tiles of one, together; on a looping map, once for each place it can be seen from */
+ function known(w){var L=w.keys.filter(function(k){return by[k]&&by[k].ko}).map(function(k){return by[k]}),a=L[0];if(!a||!lap)return a?[L]:[];
+  return[a,a.lo,a.hi].filter(Boolean).map(function(a){return L.map(function(q){return[q,q.lo,q.hi].filter(function(o){return o&&Math.abs(o.x-a.x)<lap/3})[0]}).filter(Boolean)})}
+ function shapes(list){recs.forEach(function(o){o.sh=null});list.forEach(function(w){known(w).forEach(function(L){var S=D.SHAPE[w.id];if(!S)return;var x=0,z=0;L.forEach(function(q){x+=q.x;z+=q.z});x/=L.length;z/=L.length;
    var b=L[1]||null,ax=b?[b.x-L[0].x,b.z-L[0].z]:[1,0],l=Math.hypot(ax[0],ax[1]),g={id:w.id,x:x,z:z,n:L.length,S:S,key:w.id+L.map(function(q){return q.k}).join("+"),tiles:L.map(function(q){return[q.x-x,q.z-z]}),ax:[ax[0]/l,ax[1]/l]};if(g.ax[0]<0)g.ax=[-g.ax[0],-g.ax[1]];
    g.river=function(u,v){var t=near(x+u,z+v);return t&&t.r.length?rd(t,x+u,z+v)+.1:9};
    D.plan(g);if(g.stream){/* its stream joins the nearest point of the river */var a=[x+g.stream[0],z+g.stream[1]],best=null;L.forEach(function(t){t.r.forEach(function(s){[0,.5,1].forEach(function(u){var p=[lerp(s[0][0],s[1][0],u),lerp(s[0][1],s[1][1],u)],d=Math.hypot(p[0]-a[0],p[1]-a[1]);if(!best||d<best[0])best=[d,p]})})});if(best){var T=near(a[0],a[1])||L[0];var s=[a,best[1],.05,.045];T.r.push(s);T.n.forEach(function(n){if(n&&n.ko)n.r.push(s)})}}
-   L.forEach(function(t){t.L.forEach(function(q){if(q.ko)q.sh=g})})})}
+   L.forEach(function(t){t.L.forEach(function(q){if(q.ko)q.sh=g})})})})}
 
  /* ---------- mountains: sharp peaks, joined into ranges with known neighbours ---------- */
  function high(o){return o&&o.ko&&o.t.terrain==="mountain"&&!o.nat&&!o.vol}
@@ -171,7 +182,9 @@ M3.World=function(R){
 
  /* ---------- the shape of the land at a point ---------- */
  function near(x,z){var r=Math.round(z/1.5),b=null,bd=1.05;for(var j=r-1;j<=r+1;j++){var c=Math.round(x/Q3-.5*(j&1));for(var i=c-1;i<=c+1;i++){var t=at(i,j);if(t){var dx=x-t.x,dz=z-t.z,d=dx*dx+dz*dz;if(d<bd){bd=d;b=t}}}}return b}
- W.near=near;
+ /* any x to the same place on the drawn stretch of a looping map */
+ function home(x){return lap?x-lap*Math.floor((x+SEAM)/lap):x}
+ W.near=function(x,z){var t=near(home(x),z);return t&&by[t.k]};
  var out={sn:0,h:0,c:null,v:1,rv:9,u:0,mt:0,vol:0,sea:0,fog:0};
  /* open sea is darker the more sea there is around it */
  function deep(q){if(q.dq===undefined){var n=0;q.n.forEach(function(o){if(!o||!o.ko||o.t.terrain==="ocean")n++});q.dq=.62+.38*n/6}return q.dq}
@@ -180,7 +193,13 @@ M3.World=function(R){
  function cone(p,d,c,n){var rim=.19,k=p[4]*3,u,gl,h,e=1+(vn(c*2.6+k+9,n*2.6)-.5)*.16-.17*ss(.72,.98,n+c*.25)-.05*ss(.6,1,-n);
   if(d<rim)return p[2]*(lerp(.74,e*.985,ss(.42,1,d/rim)));u=(d-rim)/(1-rim);h=p[2]*(Math.pow(1-u,1.75)*lerp(e,1,ss(0,.3,u))*.86+.14*(1-u)*(1-u*.4)*e);
   gl=1-Math.abs(vn(c*3.4+k+d*1.1,n*3.4+k)*2-1)-.5+(vn(c*8+k,n*8+d*3)-.5)*.6;return Math.max(0,h+gl*.2*ss(0,.22,u)*(1-u)*(1-u*.35)+(vn(p[0]+c*d*7,p[1]+n*d*7)-.5)*.07*(1-u))}
- function samp(t,x,z,nocol){var h=0,ws=0,ns=0,pv=0,cr=0,cg=0,cb=0,cw=0,v=0,rough=0,sea=0,u=0,fog=0,ri=0,mt=0,du=0,po=0,fl=0,cf=0,be=0,hs=0,sn=0,sd=0,ld=0,kw=0,wx,wz,L=t.L,jx,jz;
+ /* the bumps in the ground follow from x and z, so on a looping map they wouldn't meet where its ends do.
+    Over the last few tiles they turn into those just before the beginning. */
+ var SEAM=1.3,FADE=5,tmp={};
+ function samp(t,x,z,nocol){if(!lap)return samp0(t,x,z,nocol);var e=lap-SEAM,q,k,u;if(x>=e){if(q=t.lo){q.wt=t.wt;t=q;x-=lap}}else if(x<-SEAM){if(q=t.hi){q.wt=t.wt;t=q;x+=lap}}
+  if(x<=e-FADE||!t.lo)return samp0(t,x,z,nocol);samp0(t,x,z,nocol);for(k in out)tmp[k]=out[k];q=t.lo;q.wt=t.wt;samp0(q,x-lap,z,nocol);u=ss(e-FADE,e,x);
+  for(k in out)if(typeof out[k]==="number")out[k]=lerp(tmp[k],out[k],u);if(!nocol)out.c=mixc(tmp.c,out.c,u);return out}
+ function samp0(t,x,z,nocol){var h=0,ws=0,ns=0,pv=0,cr=0,cg=0,cb=0,cw=0,v=0,rough=0,sea=0,u=0,fog=0,ri=0,mt=0,du=0,po=0,fl=0,cf=0,be=0,hs=0,sn=0,sd=0,ld=0,kw=0,wx,wz,L=t.L,jx,jz;
   if(!nocol){jx=x+(vn(x*3.3,z*3.3)-.5)*.34;jz=z+(vn(x*3.3+40,z*3.3)-.5)*.34;wx=x+(vn(x*1.3+60,z*1.3)-.5)*1.1;wz=z+(vn(x*1.3,z*1.3+60)-.5)*1.1}
   for(var i=0;i<L.length;i++){var q=L[i],ax=x-q.x,az=z-q.z,d2=(ax*ax+az*az)/2.56;if(d2<1){var w=(1-d2)*(1-d2);w*=w;ws+=w;h+=w*(q.u?.07:q.nat?Math.min(.1,q.s[0]):q.ko&&q.t.floodplain?Math.min(.015,q.s[0]):q.s[0]);v+=w*q.v;if(q.cf)cf+=w;if(q.be&&q.ko&&!q.u)be+=w;if(q.sea){sea+=w;hs+=w*q.s[0]}else if(q.du)du+=w;else if(q.fl)fl+=w;else if(q.po)po+=w;if(!q.ko)fog+=w;pv+=w*q.pv;if(t.sh&&q.nat===t.sh.id)ns+=w;if(q.u)u+=w;else rough+=w*(q.nat?.03:q.s[2])}
    if(!nocol&&t.wt){var kx=wx-q.x,kz=wz-q.z,k2=(kx*kx+kz*kz)/3.3;if(k2<1){k2=(1-k2)*(1-k2);kw+=k2;if(!q.ko)sd+=k2*.5;else if(!q.sea)ld+=k2;else sd+=k2*(q.t.terrain==="ocean"?deep(q):.2)}}
@@ -199,7 +218,7 @@ M3.World=function(R){
   var r=t.r.length?rd(t,x,z):9;out.rv=r;if(t.mo)out.be=Math.max(out.be,1-ss(.2,.62,Math.hypot(x-t.mo[0],z-t.mo[1])+(vn(x*4,z*4)-.5)*.2));if(r<.2)h=lerp(Math.min(h,-.17),h,ss(-.035,.2,r));
   out.h=h;out.sn=cw?sn/cw:0;out.v=v;out.u=u;out.pv=pv/ws;out.mt=mt;out.vol=ri;out.sea=sea;out.fog=fog;if(!nocol)out.c=cw?[cr/cw,cg/cw,cb/cw]:t.col3;if(!nocol&&oz<.75)out.c=mixc([112,150,66].map(function(v){return v*(out.c[0]>2?1:1/255)}),out.c,ss(.4,.55,oz));return out}
  function H(x,z){var t=near(x,z);return t?samp(t,x,z,true).h:0}
- W.height=H;
+ W.height=function(x,z){return H(home(x),z)};
 
  /* ---------- models stand on the land ---------- */
  /* a built tile's own turn: the building, its yard and the houses round it stand turned by V.a and, half the time, the other way round */
@@ -248,18 +267,33 @@ M3.World=function(R){
 
  /* ---------- clouds over land you haven't found ----------
     a flat bank of white, thinning out over the last known tiles; the shader draws the billows */
- function hid(c,r){var o=at(c,r);return!o||!o.ko}
+ function hid(c,r){if(lap){/* past the top and bottom: ice where you know the last row, then cloud */if(r<-2||r>gh+1)return true;r=Math.max(0,Math.min(gh-1,r))}var o=at(c,r);return!o||!o.ko}
  var rim=0;/* set by cloudAt: how much of that cloud is past the map's edge, where it settles low like mist */
- function cloudAt(x,z){var r0=Math.round(z/1.5),s=0,w=0,f=0;for(var r=r0-1;r<=r0+1;r++){var c0=Math.round(x/Q3-.5*(r&1));for(var c=c0-1;c<=c0+1;c++){var dx=x-Q3*(c+.5*(r&1)),dz=z-1.5*r,d=(dx*dx+dz*dz)/2.56;if(d<1){d=(1-d)*(1-d);if(c<0||r<0||c>=gw||r>=gh){d*=8;f+=d}w+=d;if(hid(c,r))s+=d}}}rim=s?f/s:0;return w?s/w:1}
+ function cloudAt(x,z){var r0=Math.round(z/1.5),s=0,w=0,f=0;for(var r=r0-1;r<=r0+1;r++){var c0=Math.round(x/Q3-.5*(r&1));for(var c=c0-1;c<=c0+1;c++){var dx=x-Q3*(c+.5*(r&1)),dz=z-1.5*r,d=(dx*dx+dz*dz)/2.56;if(d<1){d=(1-d)*(1-d);if(!lap&&(c<0||r<0||c>=gw||r>=gh)){d*=8;f+=d}w+=d;if(hid(c,r))s+=d}}}rim=s?f/s:0;return w?s/w:1}
  function cloud(t){cloudHex(t.x,t.z,t.col,t.row)}
  function cloudHex(cx,cz,col,row){var d=row&1,N6=[[1,0],[d,-1],[d-1,-1],[-1,0],[d-1,1],[d,1]],h=hid(col,row),n=N6.filter(function(e){return hid(col+e[0],row+e[1])}).length;if(!h&&!n)return;
-  var N=h&&n===6?1:7,up=[0,1,0],white=[255,255,255],i,j,s;function V(s,i,j){var a0=(s*60-90)*Math.PI/180,a1=((s+1)*60-90)*Math.PI/180,u=(i-j)/N,v=j/N,x=cx+Math.cos(a0)*u+Math.cos(a1)*v,z=cz+Math.sin(a0)*u+Math.sin(a1)*v,a=cloudAt(x,z),out=Math.max(0,-x-.9,-z-1,x-W.w,z-W.d+.6);return[[x,lerp(lerp(.3+.16*a,.0,rim),.46,ss(.3,5,out)),z],N===1?1:a]}
+  var N=h&&n===6?1:7,up=[0,1,0],white=[255,255,255],i,j,s;function V(s,i,j){var a0=(s*60-90)*Math.PI/180,a1=((s+1)*60-90)*Math.PI/180,u=(i-j)/N,v=j/N,x=cx+Math.cos(a0)*u+Math.cos(a1)*v,z=cz+Math.sin(a0)*u+Math.sin(a1)*v,a=cloudAt(x,z),out=lap?Math.max(0,-z-4,z-W.d-2.5):Math.max(0,-x-.9,-z-1,x-W.w,z-W.d+.6);return[[x,lerp(lerp(.3+.16*a,.0,rim),.46,ss(.3,5,out)),z],N===1?1:a]}
   function T(a,b,c){[a,b,c].forEach(function(p){clo.raw(p[0],up,white,p[1])})}
   for(s=0;s<6;s++)for(i=0;i<N;i++)for(j=0;j<=i;j++){T(V(s,i,j),V(s,i+1,j),V(s,i+1,j+1));if(j<i)T(V(s,i,j),V(s,i+1,j+1),V(s,i,j+1))}}
  /* the same bank carries on past the edges of the map */
- function beyond(){clo.n=0;var E=4,F=90,c,r;for(r=-E;r<gh+E;r++)for(c=-E;c<gw+E;c++)if(!(c>=0&&r>=0&&c<gw&&r<gh))cloudHex(Q3*(c+.5*(r&1)),1.5*r,c,r);
+ function beyond(){var E=4,F=90,c,r,i;
+  if(lap){E=6;for(i=0;i<gw/B4;i++){clo.n=0;for(r=-E;r<gh+E;r++)if(r<0||r>=gh)for(c=i*B4;c<Math.min(gw,i*B4+B4);c++)cloudHex(Q3*(c+.5*(r&1)),1.5*r,c,r);R.set("clouds","rim"+i,clo,[Q3*(i*B4+2),0,W.d/2,W.d/2+14])}
+   clo.n=0;[[-E*1.5-F,-E*1.5],[1.5*(gh+E-1),1.5*(gh+E-1)+F]].forEach(function(z){var a=W.w/2-F*2,b=W.w/2+F*2;[[a,z[0]],[a,z[1]],[b,z[1]],[a,z[0]],[b,z[1]],[b,z[0]]].forEach(function(p){clo.raw([p[0],.46,p[1]],[0,1,0],[255,255,255],1)})});R.set("clouds","beyond",clo,[W.w/2,0,W.d/2,1e4]);return}
+  clo.n=0;for(r=-E;r<gh+E;r++)for(c=-E;c<gw+E;c++)if(!(c>=0&&r>=0&&c<gw&&r<gh))cloudHex(Q3*(c+.5*(r&1)),1.5*r,c,r);
   var x0=Q3*(-E+.5),x1=Q3*(gw+E-.5),z0=-1.5*E,z1=1.5*(gh+E-1),y=.46;function q(a,b,c,d){[[a,b],[a,d],[c,d],[a,b],[c,d],[c,b]].forEach(function(p){clo.raw([p[0],y,p[1]],[0,1,0],[255,255,255],1)})}
   q(x0-F,z0-F,x1+F,z0);q(x0-F,z1,x1+F,z1+F);q(x0-F,z0,x0,z1);q(x1,z0,x1+F,z1);R.set("clouds","beyond",clo,[W.w/2,0,W.d/2,1e4])}
+
+ /* ---------- the ice that closes off the top and bottom of a looping map ---------- */
+ function ice(){var K=22,rows=[0,.05,.3,.6,1,1.5,2.05,2.7,3.4,4.2,5.1,6.2,7.6,9.5],n=Math.ceil(gw/B4),WHITE=[240,245,250],BLUE=[168,204,226];
+  /* noise that meets itself after one lap */
+  function nz(x,z){var u=ss(lap-5,lap,x),v=u<1?vn(x,z):0;return u?lerp(v,vn(x-lap,z),u):v}
+  function edge(x,s){/* how far the shelf reaches over the last row: tongues and bays */var q=nz(x*1,s*40+3),w=nz(x,s*40+50);return .06+.42*ss(.25,.8,q)+.22*w}
+  function high(x,v,s){var r=1-Math.abs(2*nz(x,v*1.3+s*70+9)-1),d=1-Math.abs(2*nz(x,v*.8+s*70+30)-1);return .05+ss(0,.5,v)*(.05+.2*Math.pow(r,5)+.12*Math.pow(d,7)+.05*nz(x,v*2+s*70+60))*(1-.5*ss(4,8,v))}
+  [0,1].forEach(function(s){var z0=s?W.d-1.5+.46:-.46,dir=s?1:-1;for(var c=0;c<n;c++){var x0=Q3*c*B4,w=Math.min(Q3*B4,lap-x0),M=new M3.Mesh(),i,j,G2=[];
+   for(j=0;j<rows.length;j++){G2.push([]);for(i=0;i<=K;i++){var x=x0+w*i/K,v=rows[j],y=j?high(x,v,s):-.22,e=.06,nx=j?(high(x-e,v,s)-high(x+e,v,s))/(2*e):0,nv=j>1?(high(x,v-e,s)-high(x,v+e,s))/(2*e):-1.4,f=j>1?ss(.55,.9,1-Math.abs(2*nz(x,v*1.3+s*70+9)-1)):0;
+     G2[j].push({p:[x,y,z0+dir*(v-edge(x,s)*(1-ss(.6,2,v)))],n:M3.v.norm([nx,1,nv*dir]),c:j<2?BLUE:mixc(WHITE,BLUE,Math.min(.75,.42*f+.5*(1-ss(.05,.5,v))+.25*ss(.5,.8,nz(x,v*.7+s*70+90))))})}}
+   for(j=0;j<rows.length-1;j++)for(i=0;i<K;i++){var a=G2[j][i],b=G2[j][i+1],d=G2[j+1][i+1],e=G2[j+1][i];(s?[a,e,d,a,d,b]:[a,b,d,a,d,e]).forEach(function(q){M.raw(q.p,q.n,q.c,1,8)})}
+   R.set("land","ice"+s+"-"+c,M,[x0+w/2,0,z0+dir*4,9])}})}
 
  /* ---------- borders: a ribbon just inside each empire's edge ----------
     solid where you can see now; dashed for land as you last saw it */
@@ -289,6 +323,20 @@ M3.World=function(R){
   return t.rw=L}
  /* how far a point is from the middle of the nearest road on its tile */
  function off(t,x,z){if(!st||!st.roads[t.k]||!t.ko)return 9;var L=ways(t),m=9;for(var i=0;i<L.length;i++)for(var P=L[i],j=0;j<P.length-1;j++){var a=P[j],b=P[j+1],dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,u=l?Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l)):0,d=Math.hypot(x-a[0]-dx*u,z-a[1]-dz*u);if(d<m)m=d}return m}
+ /* ---------- China's Great Wall ----------
+    along the back of each tile it crosses, so what stands there stays in view, and up to the
+    city it ends at. A tower on every tile */
+ function wl(t){return!t||!t.ko?0:st.wall&&st.wall[t.k]?1:t.c?2:0}
+ function wmid(t){return[t.x,t.z-(t.c?0:.38)]}
+ function warms(t){var m=wmid(t);return t.n.filter(function(n){return wl(n)&&!(wl(n)===1&&t.n.some(function(c){return c&&c!==n&&wl(c)===1&&n.n.indexOf(c)>=0&&c.k<t.k&&c.k<n.k}))}).map(function(n){var q=wmid(n),f=n.c?.62:.5;return[m,[m[0]+(q[0]-m[0])*f,m[1]+(q[1]-m[1])*f]]})}
+ function offwall(t,x,z){if(wl(t)!==1)return 9;var m=9;warms(t).forEach(function(P){var a=P[0],dx=P[1][0]-a[0],dz=P[1][1]-a[1],u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));m=Math.min(m,Math.hypot(x-a[0]-dx*u,z-a[1]-dz*u))});return m}
+ function greatwall(t){var c=[178,164,140],tx=G.tex,m=wmid(t);G.lit=t.v;G.m=0;G.tex=7;
+  function hh(x,z){return Math.max(samp(near(x,z)||t,x,z,true).h,-.02)}
+  warms(t).forEach(function(P){var a=P[0],b=P[1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,n=far?4:Math.max(4,Math.round(l/.1)),r=Math.atan2(-dz,dx),w=l/n;
+   for(var i=0;i<n;i++){var u=(i+.5)/n,x=a[0]+dx*u,z=a[1]+dz*u,y=Math.max(hh(x-dx/l*w/2,z-dz/l*w/2),hh(x+dx/l*w/2,z+dz/l*w/2));G.at(x,y,z,r,1);G.box(0,-.16,0,w*1.02,.3,.1,c,[196,184,160]);
+    if(!far){[-1,1].forEach(function(s){G.box(0,.14,s*.043,w*1.02,.022,.016,M3.shade(c,1.05));G.box(-w*.24,.16,s*.043,w*.42,.026,.016,M3.shade(c,1.1))})}}});
+  G.at(m[0],hh(m[0],m[1]),m[1],0,1);G.box(0,-.16,0,.2,.43,.2,M3.shade(c,.97),[200,188,164]);G.box(0,.25,0,.225,.025,.225,M3.shade(c,1.08));if(!far){[-1,1].forEach(function(s){[-1,0,1].forEach(function(q){G.box(q*.088,.275,s*.1,.045,.035,.022,M3.shade(c,1.1));G.box(s*.1,.275,q*.088,.022,.035,.045,M3.shade(c,1.1))});G.box(s*.045,.13,.101,.035,.055,.004,[58,50,44])});G.box(0,.275,0,.11,.06,.11,[190,178,154]);G.cyl(0,.335,0,.7071*.17,.02,.06,4,[96,92,96],Math.PI/4)}
+  G.tex=tx}
  function road(t){var rail=st.rails,town=t.c||t.b||t.w,v=Math.max(t.v,far?.6:.4),W1=far?.17:.135,R=far?[-1,-.5,0,.5,1]:[-1,-.7,-.42,-.27,0,.27,.42,.7,1],q=rng("rx"+t.k),up=[0,1,0];
   function deck(rv){return .03+.042*(1-ss(-.07,.16,rv))}
   function tone(d,x,z,g){var n=(vn(x*9,z*9)-.5)*.03,e=1-ss(far?.07:.068,far?.165:.128,d+n);
@@ -339,7 +387,7 @@ M3.World=function(R){
   /* trees keep clear of a unit standing here and of the road */
   var way=s.roads[k],lab=s.stations&&s.stations[k]&&!t.sea&&!t.u&&!t.nat&&!t.vol?live&&T.improvement?2:1:0;
   var field=T.resource&&!t.sea&&!(live&&T.improvement);/* a resource in the open: trees stand behind or beside it, grass stays out */
-  function tree(t,x,z,g,r,kind){if(field){var fz=z-.1,fd=Math.hypot(x,fz)||.01,fr=.6;if(fd<fr){x=x/fd*(fr+fd*.2);z=.1+fz/fd*(fr+fd*.2);}if(z>.1&&Math.abs(x)<.62){z=-.52-.3*Math.min(1,z);x*=.8}}if(s.busy[k]&&Math.hypot(x,z-.12)<.5)return;if(lab&&(lab===1?Math.hypot(x-.02,z+.3)<.36:Math.hypot(x-.6,z+.48)<.24))return;if(way&&off(t,t.x+x,t.z+z)<.2)return;D.tree(t,x,z,g,r,kind)}
+  function tree(t,x,z,g,r,kind){if(field){var fz=z-.1,fd=Math.hypot(x,fz)||.01,fr=.6;if(fd<fr){x=x/fd*(fr+fd*.2);z=.1+fz/fd*(fr+fd*.2);}if(z>.1&&Math.abs(x)<.62){z=-.52-.3*Math.min(1,z);x*=.8}}if(s.busy[k]&&Math.hypot(x,z-.12)<.5)return;if(lab&&(lab===1?Math.hypot(x-.02,z+.3)<.36:Math.hypot(x-.6,z+.48)<.24))return;if(way&&off(t,t.x+x,t.z+z)<.2||offwall(t,t.x+x,t.z+z)<.17)return;D.tree(t,x,z,g,r,kind)}
   function boulder(t,x,z,g,r,c){if(!(way&&off(t,t.x+x,t.z+z)<.24))rock(t,x,z,g,r,c)}
   function clear(x,z){return!(field&&Math.hypot(x,z-.1)<.5)&&!(s.busy[k]&&Math.hypot(x,z-.12)<.3)&&!(way&&off(t,t.x+x,t.z+z)<.115)&&!wet(t,x,z)&&!(t.be&&out.be>.3)}
   /* small things that only a close view shows: their own source of chance, so the plain build can skip them */
@@ -351,16 +399,17 @@ M3.World=function(R){
   function stones(n,c){small(n,.92,function(){G.m=2;G.blob(0,.002,0,.014+few()*.022,.7,shade(c,.88+few()*.24),few,.28);G.m=0})}
   function flowers(n,cs){if(far)return;var from=G.n;for(var j=0;j<n;j++){var a=few()*6.28,d=Math.sqrt(few())*.75,cx=Math.cos(a)*d,cz=Math.sin(a)*d,c=cs[Math.floor(few()*cs.length)];for(var i=0;i<9;i++){var x=cx+(few()-.5)*.3,z=cz+(few()-.5)*.24;if(clear(x,z)){put(t,x,z,few()*6,1);D.flower(c,few)}}}sma.take(G,from)}
   if(s.roads[k]&&!t.sea)road(t);
+  if(wl(t)===1)greatwall(t);
   if(t.nw&&D.NAT[t.nw.g.id]){G.tex=8;var w=t.nw,g=w.g,ph=function(x,z){return H(g.x+x,g.z+z)},pp=function(x,z,rot,kk,dy){var h=dy!==undefined?dy+.12:ph(x,z)-.01;pp.y=h;G.lit=w.v;G.m=0;G.at(g.x+x,h,g.z+z,rot,kk)};pp.h=ph;D.NAT[g.id](pp,g);G.m=0;G.tex=0}
   G.tex=t.c||t.w||t.b||live&&(s.villages[k]||T.improvement)?7:0;/* what's built has the look of its stone, brick, timber and tiles */
   if(t.c){D.city(t,hex(s.color(t.c.uid)),{pop:t.c.pop||1,land:t.c.land,cap:t.c.cap,river:st.river.sides&&t.rk})}
-  else if(t.w||t.b){if(t.b)own(t,t.b.id);var e=t.w||t.b,oc=hex(s.color(e.uid)),set=t.w?D.WON:D.B;var two=V&&V.alt&&D.B2[e.id],md=two||set[e.id]||set.other||D.B.other;if(!e.done)D.rise(t,r,oc,md,((e.step===undefined?2:e.step)+.5)/5,!two&&e.id==="market");else{G.dye=V&&V.dye||null;md(t,r,oc);G.dye=null}G.m=0;if(V&&e.done&&e.id!=='monument'&&e.id!=='healing_temple')yard(t,r);
+  else if(t.w||t.b){var e=t.w||t.b,sp=!t.w&&e.sp&&D.B[e.sp];if(t.b)own(t,t.b.id);if(sp){V.a=V.s=0;V.c=V.m=1;V.alt=false;V.dye=null;e={id:e.sp,uid:e.uid,done:e.done,step:e.step}}/* a country's own building stands as it was drawn */var oc=hex(s.color(e.uid)),set=t.w?D.WON:D.B;var two=V&&V.alt&&D.B2[e.id],md=two||set[e.id]||set.other||D.B.other;if(!e.done)D.rise(t,r,oc,md,((e.step===undefined?2:e.step)+.5)/5,!two&&e.id==="market");else{G.dye=V&&V.dye||null;md(t,r,oc);G.dye=null}G.m=0;if(V&&e.done&&e.id!=='monument'&&e.id!=='healing_temple')yard(t,r);
    var mono=e.id==="monument",hall=e.id==="healing_temple";if(t.op)sc(t.op.trees,function(x,z){if(Math.hypot(x,z)>.7)tree(t,x,z,.9,r,t.op.kind)},.92);else D.houses(t,r,t.w||hall?7:mono?17:V?[13,8,10,9][V.yard]:13,t.w||hall?[.74,.93]:[mono?.36:.57,.9],s.land(e.uid),0,0,V&&V.yard===2?.56:.44);sc(t.op?0:t.w?6:4,function(x,z){if(Math.hypot(x,z)>(t.w?.74:.62)&&!(z>.1&&Math.abs(x)<.48))tree(t,x,z,.75,r,t.w?"olive":"round")});
    if(s.damaged[k]||(live&&s.pillaged[k]))ruin(t,r);V=null}
   else if(t.nat){}
   else if(t.vol){volcano(t,r)}
   else if(live&&s.villages[k]){[[-.22,-.1],[.2,-.16],[.02,.24],[-.32,.28],[.36,.22]].forEach(function(p){put(t,p[0],p[1],0,1.1);G.cyl(0,-.02,0,.09,.09,.09,9,[206,176,130]);G.cyl(0,.07,0,.13,0,.13,9,[190,136,74]);G.box(0,-.0,.088,.04,.06,.01,[84,58,40])});put(t,-.03,.02,0,1);D.flame(0,0,0,.9);sc(5,function(x,z){if(Math.hypot(x,z)>.6)tree(t,x,z,.8,r,"round")})}
-  else if(live&&T.improvement&&D.IMP[T.improvement]){var im=T.improvement;own(t,im,im==='mine'?.35:T.resource?.5:im==='farm'||im==='fishing'||im==='heritage'?1.5:1);var rs=im!=='mine'&&T.resource,P=rs&&!t.sea&&D.PLOT[im]?D.PLOT[im][V.alt&&!(im==='camp'&&T.upgraded)?1:0]:null;if(P)settle(t,P);else if(rs){V.a=V.s=0;V.c=V.m=1}D.plotted(P);(V.alt&&D.I2[im]||D.IMP[im])(t,r,T.upgraded,rs);D.plotted(null);G.m=0;if(P)stock(t,r,rs,P);else if(rs==='fish'&&im==='fishing')netted(t);G.m=0;if(s.pillaged[k])ruin(t,r)}
+  else if(live&&T.improvement&&D.IMP[T.improvement]){var im=T.improvement;own(t,im,im==='mine'?.35:T.resource?.5:im==='farm'||im==='fishing'||im==='heritage'?1.5:1);if(im==='terrace'||im==='polder'){V.a=V.s=0;V.c=V.m=1}var rs=im!=='mine'&&T.resource,P=rs&&!t.sea&&D.PLOT[im]?D.PLOT[im][V.alt&&!(im==='camp'&&T.upgraded)?1:0]:null;if(P)settle(t,P);else if(rs){V.a=V.s=0;V.c=V.m=1}D.plotted(P);(V.alt&&D.I2[im]||D.IMP[im])(t,r,T.upgraded,rs);D.plotted(null);G.m=0;if(P)stock(t,r,rs,P);else if(rs==='fish'&&im==='fishing')netted(t);G.m=0;if(s.pillaged[k])ruin(t,r)}
   else if(T.volcanic_soil&&s.scorched[k])scorch(t,r);
   else if(t.lm&&!T.resource&&!s.busy[k]&&!way&&t.lm!=="wreck"&&!s.forts[k]&&!s.outposts[k]){landmark(t)}
   else if(!t.sea){var f=s.busy[k]?.5:1;
@@ -534,21 +583,21 @@ M3.World=function(R){
 
  /* ---------- units: few and quick to change, so all in one block of their own ----------
     list: [{k,type,color,mine,way:[from,to]}]; way is where each is heading, or last came from. Returns where each stands. */
- var hold=new M3.Mesh();
- W.units=function(list){var spots=[],used={};hold.n=0;hold.take(G,0);/* a block may be half built in it */list.forEach(function(u){var t=by[u.k];if(!t){spots.push(null);return}var j=used[u.k]=(used[u.k]||0)+1,P=t.c?[[0,.98],[.62,.72],[-.62,.72]]:t.b||t.w||t.nat?[[0,.6],[-.5,.45],[.5,.45]]:[[0,.05],[-.45,.4],[.45,.4],[-.55,0],[.55,0],[0,-.5]];if(t.v&&t.t.improvement==="mine"){own(t,'mine',.35);P=[[.24,.46],[-.45,.5],[.55,.48]].map(function(p){return vx(p[0],p[1])});V=null}/* beside the way in, never before it */if(t.sea)P=[[0,0]];
-   if(!u.mine)P=P.slice(1).concat(P[0]);var p=P[(j-1)%P.length];if(!t.sea)for(var i=0;i<P.length;i++){var e=P[(i+j-1)%P.length];if(!wet(t,e[0],e[1],.015)){p=e;break}}
-   var A=u.way&&by[u.way[0]],Z=u.way&&by[u.way[1]];D.unit(t,u.type,hex(u.color),p[0],p[1],1,A&&Z&&A!==Z?[Z.x-A.x,Z.z-A.z]:null);G.m=0;spots.push([t.x+p[0],G.oy,t.z+p[1]])});
-  R.set("units",0,G,[W.w/2,0,W.d/2,1e4]);G.n=0;G.take(hold,0);return spots};
+ var hold=new M3.Mesh(),crew={};/* on a looping map, each block's units on their own, to go where it goes */
+ W.units=function(list){var spots=[],used={},mob={};hold.n=0;hold.take(G,0);/* a block may be half built in it */list.forEach(function(u){var t=by[u.k];if(!t){spots.push(null);return}var j=used[u.k]=(used[u.k]||0)+1,P=t.c?[[0,.98],[.62,.72],[-.62,.72]]:t.b||t.w||t.nat?[[0,.6],[-.5,.45],[.5,.45]]:[[0,.05],[-.45,.4],[.45,.4],[-.55,0],[.55,0],[0,-.5]];if(t.v&&t.t.improvement==="mine"){own(t,'mine',.35);P=[[.24,.46],[-.45,.5],[.55,.48]].map(function(p){return vx(p[0],p[1])});V=null}/* beside the way in, never before it */if(t.sea)P=[[0,0]];
+   if(!u.mine)P=P.slice(1).concat([P[0]]);var p=P[(j-1)%P.length];if(!t.sea)for(var i=0;i<P.length;i++){var e=P[(i+j-1)%P.length];if(!wet(t,e[0],e[1],.015)){p=e;break}}
+   var A=u.way&&by[u.way[0]],Z=u.way&&by[u.way[1]],from=G.n,dx=A&&Z?Z.x-A.x:0;if(lap)dx-=lap*Math.round(dx/lap);D.unit(t,u.as||u.type,hex(u.color),p[0],p[1],1,A&&Z&&A!==Z?[dx,Z.z-A.z]:null);G.m=0;if(lap){var id=(t.row/B4|0)*1e3+(t.col/B4|0);(mob[id]=mob[id]||{m:new M3.Mesh(),b:[Q3*((t.col/B4|0)*B4+2),.5,1.5*((t.row/B4|0)*B4+1.5),6]}).m.take(G,from)}spots.push([t.x+p[0],G.oy,t.z+p[1]])});
+  if(lap){for(var id in crew)if(!mob[id])R.set("units",id,null);for(id in mob)R.set("units",id,mob[id].m,mob[id].b);crew=mob}else R.set("units",0,G,[W.w/2,0,W.d/2,1e4]);G.n=0;G.take(hold,0);return spots};
 
  /* a tile's outline lying on the land, pulled in by inset: 18 points */
  W.ring=function(o,inset){var c=o.rg||(o.rg={}),r=c[inset];if(r)return r;r=c[inset]=[];for(var i=0;i<6;i++){var a=corner(o,i),b=corner(o,(i+1)%6);for(var j=0;j<3;j++){var x=lerp(lerp(a[0],b[0],j/3),o.x,inset),z=lerp(lerp(a[1],b[1],j/3),o.z,inset);r.push([x,y(x,z,o,.03),z])}}return r};
  /* the tile under a screen point (0..1): follows the eye's line down to the land, so
     a click on a mountain's side is a click on that mountain */
- W.pick=function(u,v){var e=R.eye,d=R.ray(u,v);if(d[1]>-.02)return null;var s=(2.5-e[1])/d[1],end=-e[1]/d[1],last=null,n=60;if(s<0)s=0;for(var i=0;i<=n;i++){var k=lerp(s,end,i/n),x=e[0]+d[0]*k,h=e[1]+d[1]*k,z=e[2]+d[2]*k,t=near(x,z);if(!t)continue;last=t;var g=samp(t,x,z,true).h;if(t.u){var q=Math.hypot(x-t.x,z-t.z);g=Math.max(g,q<.5?t.w||t.c?.5:.34:.12)}if(h<=g)return t}return last};
+ W.pick=function(u,v){var e=R.eye,d=R.ray(u,v);if(d[1]>-.02)return null;var s=(2.5-e[1])/d[1],end=-e[1]/d[1],last=null,n=60;if(s<0)s=0;for(var i=0;i<=n;i++){var k=lerp(s,end,i/n),x=e[0]+d[0]*k,h=e[1]+d[1]*k,z=e[2]+d[2]*k,t=near(x=home(x),z);if(!t)continue;last=t;var g=samp(t,x,z,true).h;if(t.u){var q=Math.hypot(x-t.x,z-t.z);g=Math.max(g,q<.5?t.w||t.c?.5:.34:.12)}if(h<=g)return by[t.k]}return last&&by[last.k]};
  W.models=D;return W};
 
 /* runs in the worker: answers what W.help's post sends */
-M3.serve=function(post){var sets=[],told=0,W=M3.World({level:{},clear:function(){},sees:function(){return true},
+M3.serve=function(post){var sets=[],told=0,W=M3.World({level:{},clear:function(){},sees:function(){return true},lap:function(){return 0},
   set:function(l,id,m){if(!sets)return;if(!m||!m.n){sets.push({l:l,m:null});return}var v=/^(land|things)/.test(l)?m.volcanoLast():0,x=M3.pack(m);sets.push({l:l,m:{n:m.n,v:v,x:{v:x.v.slice(),i:x.i}}})}});
  return function(m){if(m.map){sets=null;W.setMap(m.map);return}
   if(m.st){sets=null;told++;for(var k in m.tiles){var t=W.tiles[k].t,n=m.tiles[k],i;for(i in t)if(!(i in n))delete t[i];for(i in n)t[i]=n[i]}

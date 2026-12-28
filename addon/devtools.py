@@ -33,7 +33,7 @@ _GAME_FLAGS = ("target_days", "wonder_sites", "unique_wonders", "spatial_buildin
                "province_frontier", "paired_provinces", "province_objectives",
                "territory_frontier", "survey_branch", "survey_before_carto",
                "tangible_eurekas", "challenging_eurekas", "random_eurekas",
-               "full_eureka_pools", "tiered_eurekas", "gold_land", "tile_production", "improvement_upgrades", "city_projects", "volcanoes", "prod_par", "no_peak_sites", "dear_techs", "trial_phases", "pillage", "works", "capital_boost", "wheel_steps", "rules_052", "half_past_day", "paced_lengths", "science_rework", "cheap_works", "double_science", "trial_unlocks", "wonder_land", "new_lands", "spy_missions", "espionage", "eureka_seed", "frontier_target",
+               "full_eureka_pools", "tiered_eurekas", "gold_land", "tile_production", "improvement_upgrades", "city_projects", "volcanoes", "prod_par", "no_peak_sites", "dear_techs", "trial_phases", "pillage", "works", "capital_boost", "wheel_steps", "rules_052", "half_past_day", "paced_lengths", "science_rework", "cheap_works", "double_science", "trial_unlocks", "wonder_land", "wonder_craft", "country_craft", "new_lands", "spy_missions", "espionage", "eureka_seed", "frontier_target",
                "science_trial")
 
 
@@ -109,19 +109,22 @@ def sandbox_new(data, env, args):
     baseline = _num(args, "baseline", env["baseline"](), rules.BASELINE_FLOOR, 5000, int)
     seed = _num(args, "seed", random.randint(1, 2 ** 31 - 1), 1, 2 ** 31 - 1, int)
 
-    keep = {k: data.get(k) for k in ("uid", "name", "tutorial_seen", "news_seen", "advisor_mode")}
+    keep = {k: data.get(k) for k in ("uid", "key", "name", "tutorial_seen", "news_seen", "advisor_mode", "history", "purchases")}
     data.clear()
     data.update(env["blank_save"]())
     data.update({k: v for k, v in keep.items() if v is not None})
     lands = not args.get("no_volcanoes")      # the practice game keeps its own small land
-    map_w, map_h = mapgen.size_for_players(players, lands)
+    map_w, map_h = mapgen.size_for_players(players, lands, lands and not args.get("edges"))
     data.update({
         "new_lands": lands, "wonder_ground": lands,
         "foxglove_spread": lands,         # the practice game has two by the start
+        "country_craft": lands,           # the practice game has enough to learn
+        "country_kit": lands,
+        "country": args.get("country") if lands else None,
         "sandbox": True, "code": SANDBOX_CODE, "seed": seed, "slot": 0, "wonder_sites": True,
         "science_victory": True, "unique_wonders": True,
         "spatial_buildings": True, "expanded_biomes": True, "varied_terrain": True,
-        "resource_rarity": True, "border_rivers": True, "more_wonders": True, "wonder_land": True,
+        "resource_rarity": True, "border_rivers": True, "more_wonders": True, "wonder_land": True, "wonder_craft": True,
         "more_resources": True,
         "espionage": True, "science_trial": True,
         # Frontier as a game made now plays it: land you must keep up, and the
@@ -139,11 +142,14 @@ def sandbox_new(data, env, args):
         "status": "active", "name": name, "target_days": days,
         "max_players": players, "map_w": map_w, "map_h": map_h,
     })
+    if lands:
+        mine = data["country"] or state.countries.country_for(seed, 0, True)
+        data["start_countries"] = [mine] + [state.countries.country_for(seed, s, True, (mine,)) for s in range(1, players)]
     env["reset_world_cache"]()
     env["begin_empire"](data, baseline, name)
     world = _world(data, env)
     # The same targets a real game of this size gets (they used to be easier here).
-    targets = rules.game_targets(state.total_land(world), players, days, lands=lands, trial=lands)
+    targets = rules.game_targets(state.total_land(world), players, days, lands=lands, trial=lands, craft=lands)
     data["win_culture"], data["win_tiles"] = targets["renown"], targets["frontier"]
     data["empire"]["frontier_target"] = data["win_tiles"]
 
@@ -237,7 +243,8 @@ def _add_ai_rival(data, env, world, slot, strategy=None, level=None):
     uid = f"{RIVAL_PREFIX}{slot}"
     me = data["empire"]
     level = level if level in ai.LEVELS else SANDBOX_AI_LEVEL
-    country = state.countries.country_for(data.get("seed"), slot)
+    craft = bool(me.get("country_craft"))
+    country = state.countries.country_for(data.get("seed"), slot, craft, (me["country"],) if craft else ())
     e = state.new_empire(uid, state.countries.leader_of(country), me["baseline"], (q, r))
     for flag in _GAME_FLAGS:
         if flag in me:
@@ -245,6 +252,8 @@ def _add_ai_rival(data, env, world, slot, strategy=None, level=None):
     e["frontier_target"] = e.get("frontier_target") or data.get("win_tiles")
     e["day"] = me.get("day", 1)
     e["country"] = country
+    e["country_kit"] = bool(me.get("country_kit"))
+    state.begin_country(e)
     state.found_city(e, world, q, r)
     state.set_research(e, "pottery")
     # Frontier first: it is the one that settles and explores, so even a
@@ -1157,7 +1166,7 @@ def snapshot(data, env, args):
     label = "".join(ch for ch in (args.get("label") or "") if ch.isalnum() or ch in "-_")[:24]
     name = time.strftime("%Y%m%d-%H%M%S") + (f"-{label}" if label else "")
     with open(os.path.join(_snap_dir(env), name + ".json"), "w", encoding="utf-8") as fh:
-        json.dump(data, fh)
+        json.dump({k: v for k, v in data.items() if k != "key"}, fh)       # the player's own, never shared
     return f"Saved snapshot {name}."
 
 
@@ -1168,11 +1177,10 @@ def restore(data, env, args):
         raise DebugError("Pick a snapshot.")
     with open(path, encoding="utf-8") as fh:
         saved = json.load(fh)
-    uid = data.get("uid")
+    mine = {k: data[k] for k in ("uid", "key") if data.get(k)}
     data.clear()
     data.update(saved)
-    if uid:
-        data["uid"] = uid
+    data.update(mine)
     env["reset_world_cache"]()
     return f"Restored {name}."
 

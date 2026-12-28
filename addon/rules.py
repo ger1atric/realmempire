@@ -138,6 +138,9 @@ LIBRARY_NETWORK_CAP = 0.50    # extra Libraries reward expansion without unbound
 # also count each city by its size there, not by the Focus weights.
 LIBRARY_SCIENCE_BASE = 0.10
 LIBRARY_SCIENCE_PER_POP = 0.04
+# 0.70+ games (country_kit): (base, per citizen) 15% more. Science won 15% of
+# three-player games with countries' powers in play, against 40-45% for the other two.
+LIBRARY_SCIENCE_070 = (0.115, 0.046)
 # 0.56.23: the Observatory's and Hospital's science grows with their own city:
 # (base, per citizen) science every 10% of your reviews, exactly as described,
 # on every review and at every game length. Before, a fixed amount was scaled by
@@ -218,6 +221,7 @@ RENOWN_TARGET_MULT_0564 = 1.06     # 0.56.15: Art +6 renown (was +4); was 1.00 (
 RENOWN_TARGET_MULT_064 = ((7, 1.3), (10, 1.22), (14, 1.065))
 FRONTIER_TARGET_MULT_064 = ((7, 1.12), (10, 0.895), (14, 1.115))
 FRONTIER_TARGET_MULT_068 = 1.06      # 0.68: Country doctors (was MC 39/31/30 without it)
+FRONTIER_TARGET_MULT_069 = 1.04     # and in 0.69+ games: natural wonders help Frontier more, Renown and Science less
 MISSION_SCIENCE_BASE_064 = 720
 # What a conversion project makes per point of production in prod_par games.
 # Doubling the old rates with the unit made Trade goods 3 gold a point: an
@@ -297,6 +301,10 @@ RESOURCES = {
 }
 FOXGLOVE_SPREAD_BASE = 10        # Foxglove tiles on any map, so small ones have plenty...
 FOXGLOVE_SPREAD_PER = 130        # ...and one more for this many land tiles, anywhere
+# 0.70+ maps (countries on suited starts): more of it. Players who owned a single tile
+# could not build the two Apothecaries Phase II asks for.
+FOXGLOVE_SPREAD_070 = (12, 50)   # tiles on any map, and one more for this many land tiles
+FOXGLOVE_SPREAD_GAP_070 = 3
 FOXGLOVE_SPREAD_GAP = 4          # ...at least this far apart
 # The practice game's map, and the one online game switched over early, place them by these:
 FOXGLOVE_NEAR = 2                # this many within FOXGLOVE_REACH tiles of every start
@@ -1381,6 +1389,7 @@ MOVE_TICK_FRACTION = 0.10
 TILE_PAYOUTS_MAX = 1000      # tile payouts a day: no real limit (a quarter each past QUARTER_PACE)
 RIVER_MOVE_COST = 0.5        # a river tile, once Sailing teaches you to use them
 SIM_MORE_RESOURCES = 1       # tools/race_sim plays 0.59 maps (0 for the first seven resources)
+SIM_LOOP = 1                 # tools/race_sim plays 0.69 maps, joined east to west (0 for maps with edges)
 SIM_NEW_LANDS = 1            # tools/race_sim plays 0.64 land, sailing, floods and quick units (0 for before)
 SIM_WONDER_GROUND = 1        # tools/race_sim plays 0.66 maps (0 for wonders on any land)
 SIM_WONDER_LAND = 1          # tools/race_sim plays 0.64 wonder bonuses (0 for the ones before)
@@ -1500,6 +1509,13 @@ IMPROVEMENTS = {
                    "terrain": ("grassland", "plains", "forest", "hills", "highland")},
     "wind_farm": {"name": "Wind Farm", "tech": "wind_power", "terrain": ("highland", "coast"), "prod": 7,
                   "sea": {"prod": 4}},
+    # Peru's and the Netherlands' own (SPECIALS). A Terrace Farm also pays 1 production
+    # for each mountain beside it (the tile's "peaks", state.set_improvement).
+    "terrace": {"name": "Terrace Farm", "terrain": ("hills",), "food": 3},
+    "polder": {"name": "Polder", "terrain": ("coast",), "food": 3, "prod": 3},
+    # Egypt's (0.70+): one for each city, and nobody has to work it (kits.city_yields).
+    "royal_tomb": {"name": "Royal Tomb", "terrain": ("grassland", "plains", "savanna", "marsh", "forest", "hills",
+                                                     "highland", "desert", "badlands", "tundra")},
 }
 # Hydraulics (improvement_upgrades games): a Builder can spend a charge to
 # upgrade one of these on your land. The tile keeps its improvement (so it
@@ -1509,6 +1525,7 @@ IMPROVEMENT_UPGRADES = {
     "mine": {"name": "Deep Mine", "prod": 2},
     "camp": {"name": "Lodge", "gold": 2},
     "plantation": {"name": "Farmstead", "food": 1, "prod": 1, "gold": 1},
+    "terrace": {"name": "Irrigated Terrace", "food": 2},
 }
 UPGRADE_TECH = "hydraulics"
 # 0.53.4 (every game): a Farm pays +3 food like a Mine's +3 production and a
@@ -1838,6 +1855,246 @@ WONDER_LAND = {
     "salt_flats":      {"give": {"prod": 1}},
     "eye_of_sahara":   {"give": {"culture": 1}},
 }
+# 0.69+ games (wonder_craft): this table instead. Many now pay for what you build
+# on a tile touching them. As above, and:
+#   building     these buildings are better there, and may stand there whatever
+#                their usual site rule (state.beside_wonder): `boost` is how much
+#                more of what they make, `science` a flat amount every payout
+#   newcomers    extra citizens a city founded beside it starts with
+# Monument Valley and Cappadocia reward finding them: WONDER_FOUND.
+WONDER_CRAFT = dict(WONDER_LAND, **{
+    "grand_canyon":    {"building": ("library",), "boost": 0.5},
+    "eye_of_sahara":   {"building": ("observatory",), "science": 2},
+    "uluru":           {"building": ("monument",), "boost": 1.0},
+    "golden_falls":    {"building": ("aqueduct", "hospital"), "boost": 0.6},
+    "iguazu_falls":    {"building": ("workshop",), "boost": 0.6},
+    "moonlit_lagoon":  {"building": ("market",), "boost": 0.5},
+    "lodestone_crag":  {"building": ("watchtower",), "boost": 1.0},
+    "coral_reef":      {"give": {"science": 1}, "improvement": ("fishing",)},
+    "bora_bora":       {"give": {"gold": 3}, "improvement": ("fishing",)},
+    "giants_causeway": {"give": {"prod": 2}, "improvement": ("fishing", "wind_farm")},
+    "baobab_avenue":   {"give": {"gold": 2}, "improvement": ("farm",)},
+    "rainbow_mountains": {"give": {"gold": 2}, "improvement": ("mine",)},
+    "mount_fuji":      {"give": {"culture": 2}, "improvement": ("farm",)},
+    "thundering_rapids": {"park": 2},
+    "crater_lake":     {"newcomers": 1},
+})
+WONDER_FOUND = {
+    "skyreach_spire":  {"claim_discount": 0.10},     # for the rest of the game
+    "cappadocia":      {"reveal": 10},               # tiles around it, once
+}
+# 0.69+ games (country_craft): what each country does its own way. A special building
+# is still its `base` everywhere in the code and in saves, with its own name, text and
+# extra effect (state.special); `any_land` drops the base's placement rule. Terrace
+# Farms and Polders are improvements of their own. Countries not here sit those games out.
+SPECIALS = {
+    "Greece": {"id": "academy", "kind": "building", "base": "library", "any_land": True, "science": 1},
+    "Korea": {"id": "star_tower", "kind": "building", "base": "observatory"},
+    "China": {"id": "exam_hall", "kind": "building", "base": "library", "growth_science": 30},
+    "India": {"id": "stepwell", "kind": "building", "base": "aqueduct", "any_land": True, "farm_prod": 1},
+    "Germany": {"id": "guildhall", "kind": "building", "base": "workshop", "carry": 10},
+    "United Kingdom": {"id": "textile_mill", "kind": "building", "base": "workshop", "any_land": True, "river_prod": 1},
+    "France": {"id": "salon", "kind": "building", "base": "archive", "art_slots": 1, "pair_renown": 2},
+    "Egypt": {"id": "obelisk", "kind": "building", "base": "monument", "wonder_cut": 0.20},
+    "Italy": {"id": "forum", "kind": "building", "base": "monument", "rate": 0.015},      # shown as 3% (prod_par)
+    "Japan": {"id": "shrine", "kind": "building", "base": "monument", "peak_renown": 1, "most": 3},
+    "Mexico": {"id": "house_of_songs", "kind": "building", "base": "amphitheater", "culture": 15},
+    "Russia": {"id": "bathhouse", "kind": "building", "base": "granary", "wood_prod": 1},
+    "United States": {"id": "land_office", "kind": "building", "base": "survey_office", "claims": 2},
+    "Norway": {"id": "raider", "kind": "unit", "base": "sentry", "pillage": 2},
+    "Turkey": {"id": "grand_bazaar", "kind": "building", "base": "market", "resource_gold": 1},
+    "Morocco": {"id": "caravanserai", "kind": "building", "base": "bank", "road_gold": 2},
+    "Peru": {"id": "terrace", "kind": "improvement", "base": "terrace"},
+    "Netherlands": {"id": "polder", "kind": "improvement", "base": "polder", "per_city": 2},
+    "Canada": {"id": "voyageur", "kind": "unit", "base": "scout", "find_gold": 10},
+    "Iran": {"id": "courier", "kind": "unit", "base": "scout", "techs": ("the_wheel", "road_building")},
+}
+
+# 0.70+ games: the land each country starts on (mapgen._suited_starts). Each line is what
+# it wants, how much that matters, and how many such tiles near the capital are plenty.
+# "port": the capital itself is by the sea. "kinds" and "goods": different kinds of land, and
+# different resources. "volcano": one stands a few tiles off.
+HOMELANDS = {
+    "Canada": (("forest", 3.0, 8), ("tundra", 0.5, 3), ("water", 1.0, 3), ("peaks", 0.8, 3)),
+    "China": (("river", 2.0, 6), ("open", 1.5, 8), ("hills", 1.0, 3)),
+    "Egypt": (("nile", 2.0, 3), ("desert", 1.8, 5), ("flood", 2.2, 5)),
+    "France": (("open", 2.5, 9), ("river", 1.5, 4), ("forest", 0.5, 3)),
+    "Germany": (("forest", 2.5, 6), ("hills", 1.0, 3), ("river", 1.0, 4)),
+    "Greece": (("port", 2.0, 1), ("water", 2.0, 5), ("hills", 1.2, 4)),
+    "India": (("open", 1.5, 7), ("river", 2.0, 5), ("marsh", 1.0, 2), ("savanna", 0.7, 3)),
+    "Iran": (("kinds", 3.0, 7), ("desert", 1.0, 3), ("highland", 1.0, 3)),
+    "Italy": (("port", 1.5, 1), ("water", 1.5, 4), ("hills", 1.3, 4), ("open", 0.8, 5)),
+    "Japan": (("mountain", 2.0, 3), ("port", 1.5, 1), ("water", 1.5, 5), ("forest", 0.7, 4)),
+    "Korea": (("peaks", 2.0, 5), ("port", 1.0, 1), ("water", 1.0, 4), ("forest", 0.7, 4)),
+    "Mexico": (("volcano", 1.0, 1), ("mountain", 1.5, 2), ("dry", 2.0, 5)),
+    "Morocco": (("desert", 2.5, 5), ("port", 1.0, 1), ("water", 1.0, 3), ("mountain", 0.7, 2)),
+    "Netherlands": (("port", 2.0, 1), ("water", 2.5, 6), ("grassland", 1.2, 5), ("marsh", 0.6, 2)),
+    "Norway": (("port", 2.0, 1), ("water", 1.5, 5), ("mountain", 1.5, 3), ("forest", 0.8, 4), ("tundra", 0.7, 3)),
+    "Peru": (("mountain", 2.0, 3), ("hills", 2.5, 5), ("highland", 1.0, 3)),
+    "Russia": (("tundra", 2.5, 5), ("forest", 2.0, 6)),
+    "Turkey": (("goods", 2.5, 5), ("port", 0.8, 1), ("water", 0.8, 3), ("peaks", 0.8, 3)),
+    "United Kingdom": (("river", 2.2, 6), ("port", 1.5, 1), ("water", 1.2, 4), ("grassland", 1.0, 5)),
+    "United States": (("plains", 2.5, 7), ("river", 1.5, 4), ("forest", 0.5, 3)),
+}
+HOMELAND_WEIGHT = 14.0           # how much suiting matters, against the land's worth being off
+HOMELAND_FLOOR = {"Egypt": 0.50, "Russia": 0.55, "Morocco": 0.60}    # the least a start's own ring may
+HOMELAND_FLOOR_USUAL = 0.75                                          # pay, as a share of an ordinary one
+# What a tile near the capital has been worth to its player (measured over simulated games,
+# against plains), so every homeland is worth about the same. "land": each land tile within 6.
+LAND_WORTH = {"forest": 1.65, "hills": 2.0, "mountain": 1.1, "coast": 0.55, "ocean": -1.1, "desert": 0.35,
+              "tundra": 0.05, "marsh": 0.65, "savanna": 1.05, "badlands": 1.8, "grassland": -0.25,
+              "highland": 0.6, "river": 0.7, "resource": 0.9, "land": 0.14}
+LAND_WORTH_SLACK = 1.0           # a difference this small is nothing
+HOMELAND_TILT = {"Russia": -4.0, "Canada": -2.0, "Germany": -1.5}     # strong powers on slightly leaner land
+
+# 0.70+ games (country_kit): every country has three things of its own instead: a unit, a
+# building or improvement, and a power that belongs to the whole country (kits.py). Same
+# shape as SPECIALS; kind "power" has no base. "from": a technology it waits for.
+HAIKU_PLACES = ("mountain", "coast", "forest", "river")     # Japan: one Writing at each
+KITS = {
+    "Canada": [
+        {"id": "voyageur", "kind": "unit", "base": "scout", "find_gold": 10},
+        {"id": "trading_post", "kind": "building", "base": "market", "any_land": True, "camp_gold": 2},
+        {"id": "wilderness", "kind": "power", "per_city": 1, "forest_prod": 1, "water_food": 1, "peak_renown": 1}],
+    "France": [
+        {"id": "court_painter", "kind": "unit", "base": "warrior"},
+        {"id": "grand_palais", "kind": "building", "base": "museum", "any_land": True, "each": 5},
+        {"id": "grand_tour", "kind": "power", "tour_gold": 2, "most": 3}],
+    "Germany": [
+        {"id": "hanse_merchant", "kind": "unit", "base": "scout", "house_gold": 3},
+        {"id": "guildhall", "kind": "building", "base": "workshop", "carry": 10},
+        {"id": "hanseatic_league", "kind": "power", "league_prod": 1, "most": 3}],
+    "India": [
+        {"id": "elephant_team", "kind": "unit", "base": "builder", "charges": 1, "ease": ("forest", "hills", "marsh", "badlands")},
+        {"id": "stepwell", "kind": "building", "base": "aqueduct", "any_land": True, "farm_prod": 2},
+        {"id": "spice_fleet", "kind": "power", "stake": 100}],
+    "Iran": [
+        {"id": "courier", "kind": "unit", "base": "scout", "techs": ("the_wheel", "road_building")},
+        {"id": "paradise_garden", "kind": "building", "base": "monument", "land_culture": 1},
+        {"id": "silk_road", "kind": "power"}],
+    "Italy": [
+        {"id": "polymath", "kind": "unit", "base": "warrior", "extra": {"renown": 25, "science": 50, "prod": 50}},
+        {"id": "forum", "kind": "building", "base": "monument", "rate": 0.025},
+        {"id": "medici_bank", "kind": "power", "gold_per_culture": 2}],
+    "Korea": [
+        {"id": "royal_scholar", "kind": "unit", "base": "warrior", "scholar_science": 5},
+        {"id": "star_tower", "text": "star_tower_070", "kind": "building", "base": "observatory", "any_land": True, "around": 1},
+        {"id": "hall_of_worthies", "kind": "power", "cut": 0.40}],
+    "Mexico": [
+        {"id": "pochteca", "kind": "unit", "base": "scout"},
+        {"id": "house_of_songs", "kind": "building", "base": "amphitheater", "culture": 15},
+        {"id": "fire_mountains", "kind": "power"}],
+    "Morocco": [
+        {"id": "camel_caravan", "kind": "unit", "base": "scout"},
+        {"id": "caravanserai", "kind": "building", "base": "bank", "road_gold": 3},
+        {"id": "souk", "kind": "power", "haggle": 0.70, "more": 0.60}],
+    "Netherlands": [
+        {"id": "fluyt", "kind": "unit", "base": "settler"},
+        {"id": "polder", "kind": "improvement", "base": "polder", "per_city": 2, "food": 2, "prod": 2},
+        {"id": "tulip_market", "kind": "power", "most": 20}],
+    "Norway": [
+        {"id": "raider", "kind": "unit", "base": "sentry", "pillage": 2},
+        {"id": "stave_church", "kind": "building", "base": "monument", "writing_renown": 2},
+        {"id": "sagas", "kind": "power", "every": 3}],
+    "Peru": [
+        {"id": "chasqui", "kind": "unit", "base": "scout", "ease": ("mountain",), "carries": 16, "lasting": True},
+        {"id": "terrace", "kind": "improvement", "base": "terrace"},
+        {"id": "storehouses", "kind": "power", "grow": 0.15, "limit": 300}],
+    # The eight free ones. Their building is the one they had in 0.69 (SPECIALS).
+    "China": [
+        {"id": "imperial_engineer", "kind": "unit", "base": "builder"},
+        SPECIALS["China"],
+        {"id": "great_wall", "kind": "power", "section_culture": 1, "all_cities": 3}],
+    "Egypt": [
+        {"id": "tomb_builder", "kind": "unit", "base": "builder", "tomb_renown": 3, "per_wonder": 2},
+        SPECIALS["Egypt"],
+        {"id": "gift_of_the_nile", "kind": "power", "plain_food": 1}],
+    "Greece": [
+        {"id": "colonist", "kind": "unit", "base": "settler"},
+        SPECIALS["Greece"],
+        {"id": "olympic_games", "kind": "power", "stake": 50, "every": 3, "games_renown": 60, "per_rival": 10, "per_colony": 5}],
+    "Japan": [
+        {"id": "haiku_poet", "kind": "unit", "base": "warrior"},
+        SPECIALS["Japan"],
+        {"id": "kaizen", "kind": "power", "less": 0.10, "least": 0.40}],
+    "Russia": [
+        {"id": "ballet_company", "kind": "unit", "base": "warrior", "per_stage": 10, "most": 30},
+        SPECIALS["Russia"],
+        {"id": "siberia", "kind": "power"}],
+    "Turkey": [
+        {"id": "karagoz_player", "kind": "unit", "base": "warrior", "show_culture": 20, "shows": 4},
+        SPECIALS["Turkey"],
+        {"id": "grand_architects", "kind": "power", "buildings": 8, "boost": 0.20}],
+    "United Kingdom": [
+        {"id": "locomotive", "kind": "unit", "base": "builder", "from": "railroads"},
+        SPECIALS["United Kingdom"],
+        {"id": "steam_power", "kind": "power", "from": "railroads", "rail_prod": 3, "most": 3}],
+    "United States": [
+        {"id": "film_crew", "kind": "unit", "base": "warrior", "film_culture": 1, "film_gold": 1, "most": 4},
+        SPECIALS["United States"],
+        {"id": "patents", "kind": "power", "patent_gold": 40}],
+}
+
+# How the countries are kept even without touching what they can do (0.70+ games), from
+# simulated games with a country in every seat. unit: the price of its own unit, against the
+# usual one's. growth: the food a new citizen takes, against everyone else's.
+COUNTRY_PACE = {
+    "Canada": {"growth": 1.33, "unit": 1.50},
+    "China": {"growth": 1.12, "unit": 0.90},
+    "Egypt": {"growth": 1.00, "unit": 0.90},
+    "France": {"growth": 0.73, "unit": 0.70},
+    "Germany": {"growth": 1.26, "unit": 1.25},
+    "Greece": {"growth": 0.86, "unit": 0.80},
+    "India": {"growth": 0.78, "unit": 0.85},
+    "Iran": {"growth": 1.22, "unit": 1.25},
+    "Italy": {"growth": 0.88, "unit": 0.85},
+    "Japan": {"growth": 1.01, "unit": 0.95},
+    "Korea": {"growth": 0.95, "unit": 0.75},
+    "Mexico": {"growth": 0.86, "unit": 0.70},
+    "Morocco": {"growth": 0.84, "unit": 0.60},
+    "Netherlands": {"growth": 1.28, "unit": 1.10},
+    "Norway": {"growth": 1.01, "unit": 1.10},
+    "Peru": {"growth": 0.99, "unit": 0.80},
+    "Russia": {"growth": 1.26, "unit": 1.50},
+    "Turkey": {"growth": 1.19, "unit": 1.10},
+    "United Kingdom": {"growth": 0.78, "unit": 0.80},
+    "United States": {"growth": 0.98, "unit": 0.80},
+}
+
+
+def country_pace(empire, what):
+    """A country's own share of a usual price: "unit" or "growth"."""
+    if not empire or not empire.get("country_kit"):
+        return 1.0
+    return (COUNTRY_PACE.get(empire.get("country")) or {}).get(what, 1.0)
+# India's Spice Fleet: the voyage -> gold it brings home, days away, chance a storm takes it.
+SPICE_VOYAGES = {"near": (120, 1, 0.0), "far": (160, 2, 0.15), "unknown": (250, 4, 0.35)}
+STORE_SHARES = (0, 10, 20, 30)       # Peru: percent of all production put away
+PALACE_PICKS = ("gold", "science", "prod")
+SIM_COUNTRY_KIT = 1          # tools/race_sim plays 0.70 games (0 for one special each)
+SIM_HOMELANDS = 1            # ...each starting on land that suits it
+
+# The countries that cost money once there's a shop (server.py); the simplest eight are
+# free. The picker lists the free ones first.
+PAID_COUNTRIES = ("Canada", "France", "Germany", "India", "Iran", "Italy", "Korea", "Mexico",
+                  "Morocco", "Netherlands", "Norway", "Peru")
+SPECIAL_IMPROVEMENTS = ("terrace", "polder", "royal_tomb")
+IMPROVEMENT_COUNTS_AS = {"terrace": "farm"}      # a Terrace Farm is a Farm to buildings, wonders and Insights
+SIM_COUNTRY_CRAFT = 1        # tools/race_sim deals SPECIALS (0 for countries that only name cities)
+
+
+def counts_as(improvement):
+    return IMPROVEMENT_COUNTS_AS.get(improvement, improvement)
+
+
+SIM_WONDER_CRAFT = 1         # tools/race_sim plays 0.69 games (0 for WONDER_LAND)
+
+
+def wonder_land(tile):
+    """The table of what natural wonders pay the land beside them in this tile's game."""
+    return WONDER_CRAFT if tile.get("wonder_craft") else WONDER_LAND
+
+
 NATURAL_WONDERS_BASE = 2         # a map has this many plus one per player (at most NATURAL_WONDERS_MAX)
 NATURAL_WONDERS_MAX = 8          # there are more kinds than this, so maps differ in which appear
 NATURAL_WONDER_START_GAP = 4     # never this close to where a player starts
@@ -2283,6 +2540,22 @@ def science_speed(target_days):
     return points[-1][1]
 
 
+# 0.70+ games (country_kit): research by game length, on top of the above. With the better
+# Library and more Foxglove, Science won 40-42% of 10- and 14-day games and 29% of 7-day ones.
+SCIENCE_LENGTH_070 = ((7, 1.02), (10, 0.95), (14, 0.955))
+
+
+def science_length_070(target_days):
+    days = max(1, int(target_days or TARGET_GAME_DAYS))
+    pts = SCIENCE_LENGTH_070
+    if days <= pts[0][0]:
+        return pts[0][1]
+    for (d0, s0), (d1, s1) in zip(pts, pts[1:]):
+        if days <= d1:
+            return s0 + (s1 - s0) * (days - d0) / float(d1 - d0)
+    return pts[-1][1]
+
+
 def renown_minimum(target_days):
     return round(RENOWN_MIN_PER_DAY * TARGET_GAME_DAYS * _days_factor(target_days, RENOWN_DAYS_EXPONENT))
 
@@ -2297,11 +2570,12 @@ def frontier_target(land_tiles, players, target_days=TARGET_GAME_DAYS):
 
 
 def game_targets(land_tiles, players, target_days=TARGET_GAME_DAYS, works=True, wheel=True, paced=True,
-                 level_pace=1.0, lands=False, trial=False):
+                 level_pace=1.0, lands=False, trial=False, craft=False):
     """Renown and Frontier targets for a new game. The add-on sends these to the
     server when it creates a game; the sandbox and the simulators use the same.
     `paced`: 0.55.4+ games, where longer games are won later (length_pace), and
-    games against Easy computer players later still (level_pace). `lands`: 0.64+ games. `trial`: 0.68+ games."""
+    games against Easy computer players later still (level_pace). `lands`: 0.64+ games. `trial`: 0.68+ games.
+    `craft`: 0.69+ games."""
     pace = length_pace(target_days) * level_pace if paced else 1.0
     # Renown is a round number (to the nearest 100): 800, 1200, 1800 for 7, 10, 14 days
     # before 0.48; RENOWN_TARGET_MULT_048 and RENOWN_TARGET_TILT_048 raise it, more
@@ -2317,6 +2591,8 @@ def game_targets(land_tiles, players, target_days=TARGET_GAME_DAYS, works=True, 
                  * ((by_length(FRONTIER_TARGET_MULT_064, target_days) if lands else FRONTIER_TARGET_MULT_0564) if paced else 1.0))
     if trial:
         land_mult *= FRONTIER_TARGET_MULT_068
+    if craft:
+        land_mult *= FRONTIER_TARGET_MULT_069
     return {"renown": int(max(100, 100 * round(renown / 100.0))),
             # And land to the nearest 5: 95, 110, 125 before 0.48; FRONTIER_TARGET_TILT_048
             # (below 0) eases the longer games and leaves 7 days alone.

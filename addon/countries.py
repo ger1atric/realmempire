@@ -7,6 +7,11 @@ Anki imports: the server's computer players name their cities from here too.
 import hashlib
 import random
 
+try:
+    from . import rules
+except ImportError:
+    import rules
+
 # Capital first, then the country's other cities, roughly by size and history.
 COUNTRIES = {
     "Argentina": ["Buenos Aires", "Córdoba", "Rosario", "Mendoza", "La Plata", "Mar del Plata",
@@ -130,14 +135,23 @@ def _stable_int(text):
     return int(hashlib.sha1(str(text).encode("utf-8")).hexdigest()[:12], 16)
 
 
-def country_for(seed, slot):
+def dealt(seed, special=False):
+    """Every country in the order this match deals them. `special`: only the ones
+    with something of their own (0.69+ games, rules.SPECIALS)."""
+    order = sorted(rules.SPECIALS if special else COUNTRIES)
+    random.Random(_stable_int(f"countries:{seed}")).shuffle(order)
+    return order
+
+
+def country_for(seed, slot, special=False, taken=()):
     """The country dealt to seat `slot` in the match with this seed.
 
     Every seat in one match gets a different country, and client and server
     work out the same answer without asking each other.
     """
-    order = sorted(COUNTRIES)
-    random.Random(_stable_int(f"countries:{seed}")).shuffle(order)
+    order = dealt(seed, special)
+    if taken:                    # chosen by other players: this seat gets one that's left
+        order = [c for c in order if c not in taken] or order
     return order[int(slot or 0) % len(order)]
 
 

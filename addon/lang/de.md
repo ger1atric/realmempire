@@ -651,7 +651,7 @@ Nur wenn ein Rivale kurz vor dem Sieg steht oder dein Land in Gefahr ist.
 Aus
 
 ## advice.mode.off_body
-Kein Rat. Du kannst ihn hier wieder einschalten.
+Kein Rat. Du kannst ihn in den Einstellungen wieder einschalten.
 
 ## advice.start
 Start
@@ -1008,6 +1008,48 @@ Damit können Handwerker Farmen und Minen ausbauen.
 Du brauchst es, um zu gewinnen.
 
 # Language
+
+## settings.title
+Einstellungen
+
+## settings.game
+Spiel
+
+## settings.map_note
+Die Strategieansicht ist flach und läuft auf schwächeren Computern flüssiger.
+
+## settings.advisor_off
+Kein Rat.
+
+## settings.anki
+In Anki
+
+## settings.review
+Beim Lernen
+
+## settings.review_note
+Was als Nächstes fertig wird und was dich braucht.
+
+## settings.position
+Position
+
+## settings.home
+Karte auf dem Startbildschirm
+
+## settings.home_note
+Dein Reich und der Stand des Rennens.
+
+## mapview.title
+Kartenansicht
+
+## mapview.full
+3D-Ansicht
+
+## mapview.strategy
+Strategieansicht
+
+## mapview.cant
+Dieser Computer kann die 3D-Karte nicht anzeigen.
 
 ## language.title
 Sprache
@@ -3109,6 +3151,33 @@ Keine Forschung im Gange
 
 ## review.about_reviews
 etwa {reviews}
+
+## review.head_unit
+{unit} wartet
+
+## review.head_units
+{count} Einheiten warten
+
+## review.units
+Einheiten
+
+## review.unit_waiting
+wartet
+
+## review.units_waiting
+{count} warten
+
+## review.soon
+gleich
+
+## review.head_soon
+{item} gleich fertig
+
+## review.head_win_soon
+{victory}: Sieg steht kurz bevor
+
+## review.arrives_soon
+kommt gleich an
 
 ## review.on_the_move
 Unterwegs
@@ -5345,6 +5414,18 @@ Tagesziel erreicht. Produktion aus deinen Feldern halbiert sich ab hier, alles a
 ## science.phase_citizen
 {city} gewinnt einen Bürger.
 
+## trial.told
+Alle Gegner erfahren, wenn du beginnst und jedes Mal, wenn du eine Phase abschließt.
+
+## news.rival.trial_started
+{player} | hat {item} begonnen
+
+## news.rival.trial_phase
+{player} | ist in Phase {phase}
+
+## news.rival.trial_done
+{player} | hat Phase {phase} abgeschlossen
+
 ## rival.trial_started
 {player} hat begonnen: {item}.
 
@@ -5822,7 +5903,7 @@ Stadt einklappen
 fertig in etwa {cards} Karten
 
 ## queue.done_next
-fertig mit der nächsten Karte
+gleich fertig
 
 ## queue.in
 in etwa {cards} Karten
@@ -5834,7 +5915,7 @@ Zur Liste hinzufügen
 Wähle, was gebaut wird
 
 ## queue.next
-mit der nächsten Karte
+gleich
 
 ## queue.after
 wenn der Rest fertig ist
@@ -6393,13 +6474,13 @@ Vorerst alles erledigt
 {item} fertig in etwa {cards} Karten
 
 ## next.set_build_one
-{item} fertig mit der nächsten Karte
+{item} gleich fertig
 
 ## next.set_research
 {item} erforscht in etwa {cards} Karten
 
 ## next.set_research_one
-{item} erforscht mit der nächsten Karte
+{item} gleich erforscht
 
 ## next.set_upkeep
 Verdiene noch {gold} Gold für den Unterhalt heute Nacht
@@ -7407,6 +7488,12 @@ Ruhm
 ## = Frontier
 Expansion
 
+## = Upgrade
+Bonus
+
+## = Improvement
+Verbesserung
+
 ## = Building
 Gebäude
 
@@ -7793,7 +7880,7 @@ Thailand
 Türkei
 
 ## = United Kingdom
-Vereinigtes Königreich
+Großbritannien
 
 ## = United States
 USA
@@ -7956,3 +8043,1151 @@ Gefällt dir Realm Empires?
 ## thumb.button
 Daumen hoch geben
 
+## naturalcraft.grand_canyon
+Daneben gebaute Bibliotheken bringen 50% mehr Wissenschaft
+
+## naturalcraft.eye_of_sahara
+Daneben gebaute Observatorien bringen alle 10% deiner Wiederholungen 4 Wissenschaft mehr
+
+## naturalcraft.uluru
+Daneben gebaute Monumente bringen doppelt so viel Kultur
+
+## naturalcraft.golden_falls
+Daneben gebaute Aquädukte bringen 40% Nahrung statt 25%, Krankenhäuser 24% statt 15%
+
+## naturalcraft.iguazu_falls
+Daneben gebaute Werkstätten bringen 40% Produktion statt 25%
+
+## naturalcraft.moonlit_lagoon
+Daneben gebaute Märkte bringen 45% Gold statt 30%
+
+## naturalcraft.lodestone_crag
+Daneben gebaute Wachtürme senken den Landunterhalt um 70% statt 35%
+
+## naturalcraft.crater_lake
+Daneben gegründete Städte beginnen mit 1 Bürger mehr
+
+## naturalcraft.skyreach_spire
+Land zu beanspruchen kostet 10% weniger
+
+## naturalcraft.cappadocia
+Die Karte im Umkreis von 10 Feldern wird aufgedeckt
+
+## naturalcraft.coral_reef
++2 Wissenschaft auf Fischerbooten
+
+## naturalcraft.bora_bora
++3 Gold auf Fischerbooten
+
+## naturalcraft.giants_causeway
++2 Produktion auf Fischerbooten und Windparks
+
+## naturalcraft.baobab_avenue
++2 Gold auf Farmen
+
+## naturalcraft.rainbow_mountains
++2 Gold auf Minen
+
+## naturalcraft.mount_fuji
++2 Kultur auf Farmen
+
+## naturalcraft.thundering_rapids
++2 Ruhm auf Nationalparks
+
+## naturalbeside.grand_canyon
+eine Bibliothek bringt hier 50% mehr Wissenschaft
+
+## naturalbeside.eye_of_sahara
+ein Observatorium bringt hier alle 10% deiner Wiederholungen 4 Wissenschaft mehr
+
+## naturalbeside.uluru
+ein Monument bringt hier doppelt so viel Kultur
+
+## naturalbeside.golden_falls
+ein Aquädukt bringt hier 40% Nahrung, ein Krankenhaus 24%
+
+## naturalbeside.iguazu_falls
+eine Werkstatt bringt hier 40% Produktion
+
+## naturalbeside.moonlit_lagoon
+ein Markt bringt hier 45% Gold
+
+## naturalbeside.lodestone_crag
+ein Wachturm senkt hier den Landunterhalt um 70%
+
+## naturalbeside.crater_lake
+eine hier gegründete Stadt beginnt mit 1 Bürger mehr
+
+## naturalgain.library
+50% mehr Wissenschaft
+
+## naturalgain.observatory
++4 Wissenschaft alle 10% deiner Wiederholungen
+
+## naturalgain.monument
+doppelt so viel Kultur
+
+## naturalgain.aqueduct
+40% Nahrung statt 25%
+
+## naturalgain.hospital
+24% Nahrung statt 15%
+
+## naturalgain.workshop
+40% Produktion statt 25%
+
+## naturalgain.market
+45% Gold statt 30%
+
+## naturalgain.watchtower
+Landunterhalt um 70% statt 35% gesenkt
+
+## natural.beside_tile
+Neben {wonder}: {bonus}
+
+## natural.gain
+Neben {wonder}: {bonus}
+
+## natural.popup_building
+Das Wunder muss dir nicht gehören. Baue auf eigenem Land, das es berührt.
+
+## natural.popup_improvement
+Das Wunder muss dir nicht gehören. Lass einen Handwerker ein Feld ausbauen, das es berührt, und bearbeite es.
+
+## natural.popup_city
+Das Wunder muss dir nicht gehören. Gründe die Stadt auf einem Feld, das es berührt.
+
+## place.choose_wonder
+Wähle ein Feld: {item}. Auf den hellen Feldern neben {wonder} bringt es mehr.
+
+## land.title
+Wähle dein Land
+
+## land.countries
+Länder
+
+## land.now
+Dein Land in diesem Spiel.
+
+## land.next
+In deinem nächsten Spiel kannst du es spielen.
+
+## land.next_all
+In deinen nächsten Spielen kannst du sie spielen.
+
+## land.random
+Zufällig
+
+## land.play
+Mit {country} spielen
+
+## land.yours
+Dein Land
+
+## land.choose
+Wählen
+
+## land.change
+Ändern
+
+## land.unlock
+Für {price} freischalten
+
+## land.unlock_name
+{country} freischalten
+
+## land.all
+Alle {count} Länder
+
+## land.browser
+Im Browser fortfahren
+
+## land.finish
+Im Browser abschließen
+
+## land.finish_note
+Wird hier freigeschaltet, sobald du bezahlt hast.
+
+## land.again
+Seite erneut öffnen
+
+## land.cancel
+Abbrechen
+
+## land.got
+{country} ist freigeschaltet
+
+## land.got_all
+{count} Länder freigeschaltet
+
+## land.taken
+{player} hat dieses Land
+
+## land.synced
+Deine anderen Computer bekommen es, sobald Anki synchronisiert.
+
+## land.full
+Dein Kauf wird schon auf 5 Computern verwendet.
+
+## land.unlock_free
+Kostenlos freischalten
+
+## land.beta
+Als Dank fürs Testen der Beta: kostenlos und für immer deins.
+
+## land.locked
+Gesperrt
+
+## country.was_taken
+{country} war schon vergeben, also spielst du mit {yours}.
+
+## special.academy.name
+Akademie
+
+## special.academy.desc
+Eine Bibliothek, die auf jedem Land stehen kann. Ein Literaturwerk in ihrer Stadt bringt außerdem +{science} Wissenschaft.
+
+## special.academy.extra
+Ein Literaturwerk in dieser Stadt bringt außerdem +{science} Wissenschaft.
+
+## special.star_tower.name
+Sternenturm
+
+## special.star_tower.desc
+Ein Observatorium, das beim Bau eine Erkenntnis bringt.
+
+## special.star_tower.extra
+Bringt beim Bau eine Erkenntnis.
+
+## special.exam_hall.name
+Prüfungshalle
+
+## special.exam_hall.desc
+Eine Bibliothek. Jedes Mal, wenn ihre Stadt einen Bürger gewinnt, erhältst du +{growth_science} Wissenschaft.
+
+## special.exam_hall.extra
+Jedes Mal, wenn diese Stadt einen Bürger gewinnt, erhältst du außerdem +{growth_science} Wissenschaft.
+
+## special.exam_hall.grew
+Die Prüfungshalle in {city}: +{science} Wissenschaft.
+
+## special.stepwell.name
+Stufenbrunnen
+
+## special.stepwell.desc
+Ein Aquädukt, das keinen Fluss braucht. Angrenzende Farmen bringen außerdem +{farm_prod} Produktion.
+
+## special.stepwell.extra
+Angrenzende Farmen bringen außerdem +{farm_prod} Produktion.
+
+## special.guildhall.name
+Zunfthaus
+
+## special.guildhall.desc
+Eine Werkstatt. Jedes fertige Gebäude in ihrer Stadt gibt {carry} Produktion für das nächste.
+
+## special.guildhall.extra
+Jedes fertige Gebäude in dieser Stadt gibt {carry} Produktion für das nächste.
+
+## special.textile_mill.name
+Textilfabrik
+
+## special.textile_mill.desc
+Eine Werkstatt, die für jedes angrenzende Flussfeld +{river_prod} Produktion bringt. Sie braucht keine Mine.
+
+## special.textile_mill.extra
+Bringt außerdem +{river_prod} Produktion für jedes angrenzende Flussfeld.
+
+## special.salon.name
+Salon
+
+## special.salon.desc
+Ein Archiv, das auch Kunst aufnimmt. Ein Literaturwerk und ein Kunstwerk in seiner Stadt bringen zusammen +{pair_renown} Ruhm.
+
+## special.salon.extra
+Nimmt auch ein Kunstwerk auf. Ein Literaturwerk und ein Kunstwerk in dieser Stadt bringen zusammen +{pair_renown} Ruhm.
+
+## special.obelisk.name
+Obelisk
+
+## special.obelisk.desc
+Ein Monument. Wunder, die daneben gebaut werden, kosten {cut} % weniger.
+
+## special.obelisk.extra
+Wunder, die daneben gebaut werden, kosten {cut} % weniger.
+
+## special.forum.name
+Forum
+
+## special.forum.desc
+Ein Monument, das für jedes angrenzende Gebäude {rate_pct} % mehr Produktion in Kultur umwandelt.
+
+## special.forum.extra
+Wandelt für jedes angrenzende Gebäude {rate_pct} % mehr Produktion in Kultur um.
+
+## special.shrine.name
+Bergschrein
+
+## special.shrine.desc
+Ein Monument, das für jeden angrenzenden Berg +{peak_renown} Ruhm bringt, bis zu {most}.
+
+## special.shrine.extra
+Bringt außerdem +{peak_renown} Ruhm für jeden angrenzenden Berg, bis zu {most}.
+
+## special.house_of_songs.name
+Haus der Lieder
+
+## special.house_of_songs.desc
+Ein Amphitheater. Sobald du eines hast, bringt jede neue Erkenntnis +{culture} Kultur.
+
+## special.house_of_songs.extra
+Jede neue Erkenntnis bringt +{culture} Kultur.
+
+## special.bathhouse.name
+Badehaus
+
+## special.bathhouse.desc
+Ein Kornspeicher, der für jedes angrenzende Wald- oder Tundrafeld +{wood_prod} Produktion bringt.
+
+## special.bathhouse.extra
+Bringt außerdem +{wood_prod} Produktion für jedes angrenzende Wald- oder Tundrafeld.
+
+## special.land_office.name
+Landamt
+
+## special.land_office.desc
+Ein Vermessungsamt, mit dem du {claims} Felder kostenlos beanspruchen kannst.
+
+## special.land_office.extra
+Damit kannst du {claims} Felder kostenlos beanspruchen.
+
+## special.raider.name
+Plünderer
+
+## special.raider.desc
+Ein Krieger. Ein gegnerisches Feld zu plündern bringt doppelt so viel Gold.
+
+## special.grand_bazaar.name
+Großer Basar
+
+## special.grand_bazaar.desc
+Ein Markt, der für jede verschiedene Ressource, die du besitzt, +{resource_gold} Gold bringt.
+
+## special.grand_bazaar.extra
+Bringt außerdem +{resource_gold} Gold für jede verschiedene Ressource, die du besitzt.
+
+## special.caravanserai.name
+Karawanserei
+
+## special.caravanserai.desc
+Eine Bank, die eine Straße zu deiner nächsten Stadt baut. Sie bringt +{road_gold} Gold für jede Stadt, die per Straße mit ihr verbunden ist.
+
+## special.caravanserai.extra
+Baut eine Straße zu deiner nächsten Stadt und bringt +{road_gold} Gold für jede Stadt, die per Straße mit ihr verbunden ist.
+
+## special.terrace.name
+Terrassenfarm
+
+## special.terrace.desc
+Eine Farm für Hügel. Sie bringt außerdem +1 Produktion für jeden angrenzenden Berg.
+
+## special.polder.name
+Polder
+
+## special.polder.desc
+Neues Land in flachem Wasser: +{food} Nahrung und +{prod} Produktion. {per_city} pro Stadt, und Handwerker können von Anfang an hineinwaten.
+
+## special.voyageur.name
+Voyageur
+
+## special.voyageur.desc
+Ein Späher, der flaches Wasser befährt. Jede neue Ressource, die er findet, bringt +{find_gold} Gold.
+
+## special.voyageur.extra
+Befährt flaches Wasser. Jede neue Ressource, die er findet, bringt +{find_gold} Gold.
+
+## special.courier.name
+Königlicher Bote
+
+## special.courier.desc
+Ein Späher. Du beginnst mit Das Rad und Straßenbau, also legt er vom ersten Tag an Straßen.
+
+## special.courier.extra
+Legt unterwegs Straßen.
+
+## special.voyageur.found
+Dein Voyageur hat {resource} gefunden: +{gold} Gold.
+
+## special.land_office.ready
+Du kannst {count} Felder kostenlos beanspruchen.
+
+## special.land_office.claimed
+Feld kostenlos beansprucht. Noch {left} übrig.
+
+## special.polder.beside
+Ein Polder muss an Land grenzen.
+
+## special.polder.most
+Diese Stadt hat schon ihre {count} Polder.
+
+## special.any_land
+Standort: Jedes Land in Reichweite dieser Stadt.
+
+## improvement.terrace
++{food} Nahrung und +1 Produktion für jeden angrenzenden Berg
+
+## improvement.polder
++{food} Nahrung und +{prod} Produktion
+
+## place.choose_best
+Wähle ein Feld für {item}. Auf den hellen bringt es am meisten.
+
+## = Someone else has that country.
+Jemand anderes hat dieses Land schon.
+
+## = The server couldn't confirm it's you. Try again, or leave your game to start fresh.
+Der Server konnte nicht bestätigen, dass du es bist. Versuch es noch einmal oder verlass dein Spiel, um neu anzufangen.
+
+## = No such country.
+Dieses Land gibt es nicht.
+
+## = That country isn't open to you.
+Dieses Land ist für dich nicht verfügbar.
+
+## = Finding the countries failed: {error}
+Die Länder konnten nicht geladen werden: {error}
+
+## = Choosing a country failed: {error}
+Das Land konnte nicht gewählt werden: {error}
+
+## name.improvement.terrace
+Terrassenfarm
+
+## name.upgrade.terrace
+Bewässerte Terrassen
+
+## name.improvement.royal_tomb
+Königsgrab
+
+## name.improvement.polder
+Polder
+
+## = The shop can't be reached right now. Try again in a minute.
+Der Shop ist gerade nicht erreichbar. Versuch es in einer Minute noch einmal.
+
+## = That can't be bought right now.
+Das lässt sich gerade nicht kaufen.
+
+## = Opening the shop failed: {error}
+Der Shop ließ sich nicht öffnen: {error}
+
+## special.trading_post.name
+Handelsposten
+
+## special.trading_post.desc
+Ein Markt, der auf jedem Land stehen kann. Er bringt außerdem +{camp_gold} Gold für jedes deiner angrenzenden Lager.
+
+## special.trading_post.extra
+Bringt außerdem +{camp_gold} Gold für jedes deiner angrenzenden Lager.
+
+## special.wilderness.name
+Wildnis
+
+## special.wilderness.desc
+Jede Stadt kann einen Nationalpark in einem eigenen Wald haben. Er bringt +{forest_prod} Produktion für jeden angrenzenden Wald, +{water_food} Nahrung für jedes Wasserfeld und +{peak_renown} Ruhm für jeden Hügel oder Berg.
+
+## special.court_painter.name
+Hofmaler
+
+## special.court_painter.desc
+Ein Gesandter. In einer gegnerischen Stadt kann er dir ein Kunstwerk malen und verbraucht dafür alle Missionen auf einmal.
+
+## special.court_painter.extra
+In einer gegnerischen Stadt kann er dir stattdessen ein Kunstwerk malen und verbraucht dafür alle Missionen auf einmal.
+
+## special.grand_palais.name
+Grand Palais
+
+## special.grand_palais.desc
+Ein Museum, das auf jedem Land stehen kann. Wähle Gold, Wissenschaft oder Produktion, und jedes Kunstwerk in seiner Stadt bringt +{each} davon. Du kannst die Wahl einmal am Tag ändern.
+
+## special.grand_palais.extra
+Wähle Gold, Wissenschaft oder Produktion, und jedes Kunstwerk in dieser Stadt bringt +{each} davon.
+
+## special.grand_tour.name
+Grand Tour
+
+## special.grand_tour.desc
+Jedes Kunstwerk bringt +{tour_gold} Gold für jeden Gegner, dessen Stadt du gefunden hast, für bis zu {most} Gegner.
+
+## special.hanse_merchant.name
+Hansekaufmann
+
+## special.hanse_merchant.desc
+Ein Späher. In einer gegnerischen Stadt kann er ein Handelshaus eröffnen und bleibt dort. Die Stadt, die ihn ausgebildet hat, bringt dann +{house_gold} Gold. Eines pro Stadt.
+
+## special.hanse_merchant.extra
+In einer gegnerischen Stadt kann er ein Handelshaus eröffnen und bleibt dort. Die Stadt, die ihn ausgebildet hat, bringt dann +{house_gold} Gold.
+
+## special.hanseatic_league.name
+Hanse
+
+## special.hanseatic_league.desc
+Jede Stadt bringt +{league_prod} Produktion für jeden Gegner, dessen Stadt du gefunden hast, für bis zu {most} Gegner.
+
+## special.elephant_team.name
+Elefantengespann
+
+## special.elephant_team.desc
+Ein Handwerker mit einer Ladung mehr. Er durchquert Wald, Hügel, Sumpf und Ödland so schnell wie offenes Land.
+
+## special.elephant_team.extra
+Er durchquert Wald, Hügel, Sumpf und Ödland so schnell wie offenes Land.
+
+## special.spice_fleet.name
+Gewürzflotte
+
+## special.spice_fleet.desc
+Schick für {stake} Gold eine Flotte los, und sie kommt mit mehr zurück. Lange Reisen lohnen sich mehr, aber ein Sturm kann die Flotte versenken.
+
+## special.paradise_garden.name
+Paradiesgarten
+
+## special.paradise_garden.desc
+Ein Monument, das für jede verschiedene angrenzende Landschaft +{land_culture} Kultur bringt.
+
+## special.paradise_garden.extra
+Bringt außerdem +{land_culture} Kultur für jede verschiedene angrenzende Landschaft.
+
+## special.silk_road.name
+Seidenstraße
+
+## special.silk_road.desc
+Wenn eine deiner Einheiten zum ersten Mal die Hauptstadt eines Gegners erreicht, lernst du eine Technologie, die er kennt.
+
+## special.polymath.name
+Universalgelehrter
+
+## special.polymath.desc
+Ein Gesandter. Jede Kulturmission bringt außerdem {extra_renown} Ruhm, {extra_science} Wissenschaft oder {extra_prod} Produktion. Du wählst.
+
+## special.polymath.extra
+Jede Kulturmission bringt außerdem {extra_renown} Ruhm, {extra_science} Wissenschaft oder {extra_prod} Produktion. Du wählst.
+
+## special.medici_bank.name
+Medici-Bank
+
+## special.medici_bank.desc
+Du kannst Werke auch mit Gold kaufen, für {gold_per_culture} Gold je 1 Kultur, die sie kosten.
+
+## special.royal_scholar.name
+Hofgelehrter
+
+## special.royal_scholar.desc
+Ein Gesandter. In einer eigenen Stadt kann er bleiben und lehren, und sie bringt +{scholar_science} Wissenschaft. Einer pro Stadt.
+
+## special.royal_scholar.extra
+In einer eigenen Stadt kann er bleiben und lehren, und sie bringt +{scholar_science} Wissenschaft.
+
+## special.star_tower_070.desc
+Ein Observatorium, das auf jedem Land stehen kann. Wähle eine Ressource: Alle Felder mit ihr erscheinen auf deiner Karte, und die bearbeiteten bringen das Doppelte. Du kannst die Wahl einmal am Tag ändern.
+
+## special.star_tower_070.extra
+Wähle eine Ressource: Alle Felder mit ihr erscheinen auf deiner Karte, und die bearbeiteten bringen das Doppelte.
+
+## special.hall_of_worthies.name
+Halle der Würdigen
+
+## special.hall_of_worthies.desc
+Technologien, die ein Gegner schon hat, kosten {cut} % weniger.
+
+## special.pochteca.name
+Pochteca
+
+## special.pochteca.desc
+Ein Späher. An jedem Vulkan und Naturwunder, das er erreicht, findet er eine Erkenntnis.
+
+## special.pochteca.extra
+An jedem Vulkan und Naturwunder, das er erreicht, findet er eine Erkenntnis.
+
+## special.fire_mountains.name
+Feuerberge
+
+## special.fire_mountains.desc
+Ausbrüche schaden deinem Land nie, und Vulkanboden bringt das Doppelte.
+
+## special.camel_caravan.name
+Kamelkarawane
+
+## special.camel_caravan.desc
+Ein Späher. Jede gegnerische Stadt, die er erreicht, schickt am nächsten Tag einen weiteren Händler in deinen Suk.
+
+## special.camel_caravan.extra
+Jede gegnerische Stadt, die er erreicht, schickt am nächsten Tag einen weiteren Händler in deinen Suk.
+
+## special.souk.name
+Suk
+
+## special.souk.desc
+Jeden Tag bringt ein Händler ein Angebot. Nimm es an oder feilsche: In {haggle} % der Fälle bekommst du {more} % mehr, sonst geht der Händler.
+
+## special.fluyt.name
+Fleute
+
+## special.fluyt.desc
+Ein Siedler, der segeln kann. Städte, die du am Meer gründest, beginnen mit einem Polder.
+
+## special.fluyt.extra
+Er kann segeln. Städte, die du am Meer gründest, beginnen mit einem Polder.
+
+## special.tulip_market.name
+Tulpenmarkt
+
+## special.tulip_market.desc
+Kaufe und verkaufe Tulpen. Der Preis ändert sich jeden Tag, und du kannst {most} besitzen.
+
+## special.stave_church.name
+Stabkirche
+
+## special.stave_church.desc
+Ein Monument, das für jedes Literaturwerk in seiner Stadt +{writing_renown} Ruhm bringt.
+
+## special.stave_church.extra
+Bringt außerdem +{writing_renown} Ruhm für jedes Literaturwerk in dieser Stadt.
+
+## special.sagas.name
+Sagas
+
+## special.sagas.desc
+Bei jeder dritten Plünderung erhältst du ein Literaturwerk.
+
+## special.chasqui.name
+Chasqui
+
+## special.chasqui.desc
+Ein Späher, der Berge mühelos überquert und sich nie erschöpft. Jede deiner Städte, die er erreicht, legt {carries} Produktion in deine Speicher, einmal am Tag.
+
+## special.chasqui.extra
+Er überquert Berge mühelos und erschöpft sich nie. Jede deiner Städte, die er erreicht, legt {carries} Produktion in deine Speicher, einmal am Tag.
+
+## special.storehouses.name
+Speicher
+
+## special.storehouses.desc
+Lege einen Teil deiner Produktion zurück. Er wächst um {grow} % am Tag, bis zu {limit}, und du kannst einmal am Tag alles in eine Stadt schicken.
+
+## kit.work_waits
+{name} gehört dir. Es braucht einen freien Platz in einer deiner Städte.
+
+## kit.caravan
+Deine Kamelkarawane hat eine neue Stadt erreicht. Morgen kommt ein Händler mehr.
+
+## kit.chasqui
+Dein Chasqui hat {city} erreicht: +{prod} Produktion in deinen Speichern.
+
+## kit.silk
+Über die Seidenstraße hast du {tech} gelernt.
+
+## kit.needs_rival_city
+Bewege ihn auf eine gegnerische Stadt.
+
+## kit.house_here
+Du hast hier schon ein Handelshaus.
+
+## kit.houses_full
+Jede deiner Städte hat schon ein Handelshaus.
+
+## kit.painter_used
+Er hat schon eine Mission erfüllt. Ein Gemälde braucht alle.
+
+## kit.needs_own_city
+Bewege ihn in eine deiner Städte, damit er lehrt.
+
+## kit.scholar_here
+Diese Stadt hat schon einen Hofgelehrten.
+
+## kit.house_open
+Handelshaus eröffnet. {city} bringt jetzt +{prod} Produktion und +{gold} Gold.
+
+## kit.scholar_settled
+Dein Hofgelehrter lehrt in {city}: +{science} Wissenschaft.
+
+## kit.polymath_renown
+Dein Universalgelehrter brachte außerdem {amount} Ruhm.
+
+## kit.polymath_science
+Dein Universalgelehrter brachte außerdem {amount} Wissenschaft.
+
+## kit.polymath_prod
+Dein Universalgelehrter brachte {city} außerdem {amount} Produktion.
+
+## kit.tomorrow
+Morgen kannst du das wieder ändern.
+
+## kit.sent_today
+Morgen kannst du wieder Produktion schicken.
+
+## kit.needs_tower
+Baue zuerst einen Sternenturm.
+
+## kit.star
+Der Sternenturm hat alle Felder mit {resource} gefunden.
+
+## kit.trader_gone
+Dieser Händler ist gegangen.
+
+## kit.haggled_already
+Mit diesem Händler hast du schon gefeilscht.
+
+## kit.haggle_won
+Der Händler bietet mehr.
+
+## kit.haggle_lost
+Der Händler ist gegangen.
+
+## kit.too_little_gold
+Du brauchst {need} Gold und hast {have}.
+
+## kit.too_little_culture
+Du brauchst {need} Kultur und hast {have}.
+
+## kit.souk_done
+Abgeschlossen.
+
+## kit.tulips_full
+Du kannst keine Tulpen mehr aufnehmen.
+
+## kit.tulips_poor
+Du hast nicht genug Gold für eine Tulpe.
+
+## kit.tulips_none
+Du hast keine Tulpen zu verkaufen.
+
+## kit.tulips_bought
+Tulpen gekauft: {count}, für {gold} Gold.
+
+## kit.tulips_sold
+Tulpen verkauft: {count}, für {gold} Gold.
+
+## kit.fleet_away
+Deine Flotte ist noch auf See.
+
+## kit.fleet_sent
+Deine Flotte ist ausgelaufen. Sie wird an Tag {day} zurückerwartet.
+
+## kit.fleet_lost
+Ein Sturm hat deine Gewürzflotte versenkt. Nichts kam zurück.
+
+## kit.fleet_home
+Deine Gewürzflotte ist mit {gold} Gold zurück.
+
+## kit.store_empty
+Deine Speicher sind leer.
+
+## kit.store_sent
+{prod} Produktion nach {city} geschickt.
+
+## kit.give
+Du gibst
+
+## kit.get
+Du bekommst
+
+## kit.goes_to
+Die Produktion geht an {city}.
+
+## kit.take
+Annehmen
+
+## kit.haggle
+Feilschen
+
+## kit.haggle_note
+Feilschen könnte dir {amount} bringen, oder der Händler geht.
+
+## kit.souk_empty
+Der nächste Händler kommt morgen.
+
+## kit.souk_waits
+Ein Händler ist in deinem Suk
+
+## kit.near
+Naher Hafen
+
+## kit.far
+Ferner Hafen
+
+## kit.unknown
+Unbekanntes Meer
+
+## kit.near_note
+Morgen zurück. Kommt immer heim.
+
+## kit.far_note
+In {days} Tagen zurück. {risk} % Sturmgefahr.
+
+## kit.send
+Losschicken für {gold}
+
+## kit.fleet_note
+Eine im Sturm verlorene Flotte bringt nichts zurück.
+
+## kit.fleet_due
+Deine Flotte ist auf See und wird an Tag {day} zurückerwartet.
+
+## kit.fleet_cargo
+{gold} Gold sind noch an Bord. Sie werden entladen, sobald in deiner Schatzkammer Platz ist.
+
+## kit.fleet_waits
+Deine Gewürzflotte kann auslaufen
+
+## kit.price
+pro Tulpe heute
+
+## kit.price_up
+pro Tulpe heute, gestern {was}
+
+## kit.price_down
+pro Tulpe heute, gestern {was}
+
+## kit.paid
+Bezahlt: {gold}
+
+## kit.day
+Tag {day}
+
+## kit.held
+Deine Tulpen
+
+## kit.of
+{have} von {most}
+
+## kit.worth
+Heute wert
+
+## kit.buy
+{count} kaufen für {gold}
+
+## kit.buy_none
+Kaufen
+
+## kit.sell
+{count} verkaufen für {gold}
+
+## kit.tulips_room
+In deiner Schatzkammer ist kein Platz für das Gold.
+
+## kit.sell_none
+Verkaufen
+
+## special.imperial_engineer.name
+Kaiserlicher Baumeister
+
+## special.imperial_engineer.desc
+Ein Handwerker. Er kann außerdem die Große Mauer von einer deiner Städte zur nächsten bauen, einen Abschnitt für jedes Feld, das er überquert.
+
+## special.imperial_engineer.extra
+Er kann außerdem die Große Mauer von einer deiner Städte zur nächsten bauen, einen Abschnitt für jedes Feld, das er überquert.
+
+## special.great_wall.name
+Große Mauer
+
+## special.great_wall.desc
+Gegner können sie nicht überqueren. Sobald sie zwei deiner Städte verbindet, bringt jeder Abschnitt +{section_culture} Kultur. Verbindet sie alle deine Städte, und sind es mindestens {all_cities}, bringt sie das Doppelte.
+
+## special.tomb_builder.name
+Grabbauer
+
+## special.tomb_builder.desc
+Ein Handwerker. Er kann alle Ladungen auf einmal für ein Königsgrab verwenden: +{tomb_renown} Ruhm und {per_wonder} mehr für jedes deiner Wunder. Eines pro Stadt.
+
+## special.tomb_builder.extra
+Er kann alle Ladungen auf einmal für ein Königsgrab verwenden: +{tomb_renown} Ruhm und {per_wonder} mehr für jedes deiner Wunder.
+
+## special.gift_of_the_nile.name
+Geschenk des Nils
+
+## special.gift_of_the_nile.desc
+Überschwemmungsebenen bringen von Anfang an +{plain_food} Nahrung, und Fluten schaden deinem Land nie. Wenn ein Fluss es überflutet, gewinnt jede deiner Städte dort einen Bürger.
+
+## special.colonist.name
+Kolonist
+
+## special.colonist.desc
+Ein Siedler. Eine Stadt, die er an der Küste gründet, beginnt mit einem Monument.
+
+## special.colonist.extra
+Eine Stadt, die er an der Küste gründet, beginnt mit einem Monument.
+
+## special.olympic_games.name
+Olympische Spiele
+
+## special.olympic_games.desc
+Alle {every} Tage kannst du für {stake} Gold die Spiele ausrichten. Sie bringen {games_renown} Ruhm, {per_rival} mehr für jeden Gegner, dessen Stadt du gefunden hast, und {per_colony} mehr für jede Stadt, die ein Kolonist gegründet hat.
+
+## special.haiku_poet.name
+Haiku-Dichter
+
+## special.haiku_poet.desc
+Ein Gesandter. Er kann an jeder Art von Landschaft ein Literaturwerk schreiben: an einem Berg, an der Küste, im Wald und am Fluss.
+
+## special.haiku_poet.extra
+Er kann an jeder Art von Landschaft ein Literaturwerk schreiben: an einem Berg, an der Küste, im Wald und am Fluss.
+
+## special.kaizen.name
+Kaizen
+
+## special.kaizen.desc
+Ein Gebäude kostet {less} % weniger für jedes gleiche, das du schon hast, bis zu {least} %.
+
+## special.ballet_company.name
+Ballettensemble
+
+## special.ballet_company.desc
+Ein Gesandter. Jede Kulturmission bringt {per_stage} Ruhm mehr für jedes deiner Amphitheater und Opernhäuser, bis zu {most}.
+
+## special.ballet_company.extra
+Jede Kulturmission bringt {per_stage} Ruhm mehr für jedes deiner Amphitheater und Opernhäuser, bis zu {most}.
+
+## special.siberia.name
+Sibirien
+
+## special.siberia.desc
+Lager in Wald und Tundra arbeiten ohne Bürger.
+
+## special.karagoz_player.name
+Karagöz-Spieler
+
+## special.karagoz_player.desc
+Ein Gesandter mit einem Schattentheater. Jede Kulturmission bringt außerdem {show_culture} Kultur und jede vierte ein Literaturwerk.
+
+## special.karagoz_player.extra
+Jede Kulturmission bringt außerdem {show_culture} Kultur und jede vierte ein Literaturwerk.
+
+## special.grand_architects.name
+Große Baumeister
+
+## special.grand_architects.desc
+Eine Stadt mit mindestens {buildings} Gebäuden bringt {boost} % mehr von allem.
+
+## special.locomotive.name
+Lokomotive
+
+## special.locomotive.desc
+Deine Handwerker, sobald du Eisenbahn erforscht hast. Sie erreichen jede Stadt an deiner Bahn sofort, und was sie bauen, ist schon verbessert.
+
+## special.locomotive.extra
+Sie erreicht jede Stadt an deiner Bahn sofort, und was sie baut, ist schon verbessert.
+
+## special.steam_power.name
+Dampfkraft
+
+## special.steam_power.desc
+Sobald du Eisenbahn erforscht hast, bringt jede Stadt +{rail_prod} Produktion für jede andere Stadt, die ihre Bahn erreicht, für bis zu {most} Städte.
+
+## special.film_crew.name
+Filmteam
+
+## special.film_crew.desc
+Ein Gesandter. Er kann neben jedem Naturwunder und jedem deiner Wunder einen Film drehen. Jeder Film bringt allen deinen Städten +{film_culture} Kultur und +{film_gold} Gold. Du kannst {most} drehen.
+
+## special.film_crew.extra
+Er kann neben jedem Naturwunder und jedem deiner Wunder einen Film drehen. Jeder Film bringt allen deinen Städten +{film_culture} Kultur und +{film_gold} Gold.
+
+## special.patents.name
+Patente
+
+## special.patents.desc
+Jede Erkenntnis bringt außerdem {patent_gold} Gold.
+
+## improvement.royal_tomb
+Ruhm und mehr für jedes deiner Wunder
+
+## kit.tomb_pays
++{renown} Ruhm
+
+## kit.tomb_here
+{city} hat schon ein Königsgrab.
+
+## kit.tomb_fresh
+Ein Königsgrab braucht einen Grabbauer mit allen Ladungen.
+
+## kit.nile
+Der Fluss trat über die Ufer und ließ fruchtbaren Boden zurück. {cities}: ein Bürger mehr.
+
+## kit.wall
+Mauer bauen
+
+## kit.wall_gives
+Bis {city}
+
+## kit.wall_begun
+Deine Mauer wächst Richtung {city}.
+
+## kit.wall_linked
+Deine Mauer hat {city} erreicht. Sie bringt jetzt +{culture} Kultur.
+
+## kit.wall_whole
+Deine Mauer verbindet alle deine Städte. Sie bringt jetzt +{culture} Kultur.
+
+## kit.wall_none
+Keine andere Stadt braucht die Mauer, oder keine ist erreichbar.
+
+## kit.wall_two
+Die Mauer braucht eine zweite Stadt als Ziel.
+
+## kit.wall_start
+Bewege ihn in eine deiner Städte, um die Mauer zu beginnen.
+
+## kit.wall_now
+{count} Abschnitte, +{culture} Kultur
+
+## kit.haiku
+Ein Haiku schreiben
+
+## kit.haiku_gives
+Über {place}
+
+## kit.haiku_done
+Du hast ein Haiku über jede Art von Landschaft.
+
+## kit.haiku_where
+Noch zu beschreiben: {places}.
+
+## kit.at_mountain
+ein Berg
+
+## kit.at_coast
+die Küste
+
+## kit.at_forest
+ein Wald
+
+## kit.at_river
+ein Fluss
+
+## kit.about_mountain
+den Berg
+
+## kit.about_coast
+die Küste
+
+## kit.about_forest
+den Wald
+
+## kit.about_river
+den Fluss
+
+## kit.film
+Einen Film drehen
+
+## kit.film_gives
+Jede Stadt: +{culture} Kultur, +{gold} Gold
+
+## kit.film_done
+Dein Film läuft. Jede Stadt bringt +{culture} Kultur und +{gold} Gold.
+
+## kit.films_full
+Du hast alle {count} Filme gedreht.
+
+## kit.film_where
+Bewege es neben ein Naturwunder oder eines deiner Wunder, das noch keinen Film hat.
+
+## kit.films_now
+{count} von {most} Filmen gedreht
+
+## kit.show
+Das Schattenspiel brachte {culture} Kultur.
+
+## kit.games_brings
+Ruhm durch diese Spiele
+
+## kit.games_hold
+Spiele ausrichten für {gold}
+
+## kit.games_wait
+Die nächsten Spiele sind an Tag {day} möglich.
+
+## kit.games_held
+Die Spiele brachten {renown} Ruhm.
+
+## kit.games_ready
+Du kannst die Olympischen Spiele ausrichten
+
+## kit.price_note
+Der Preis ändert sich morgen.
+
+## kit.stored
+gelagert
+
+## kit.stored_grows
+gelagert, morgen sind es {amount}
+
+## kit.share
+Zurücklegen
+
+## kit.spend_in
+Schicken nach
+
+## kit.spend
+{prod} schicken
+
+## kit.palace_pick
+Jedes Kunstwerk bringt
+
+## kit.star_pick
+Wähle eine Ressource
+
+## kit.star_worked
+{count} bearbeitet
+
+## kit.star_waits
+Wähle eine Ressource für deinen Sternenturm
+
+## kit.once
+Du kannst das einmal am Tag ändern.
+
+## kit.open_house
+Handelshaus eröffnen
+
+## kit.open_house_gives
+{city}: +{gold} Gold
+
+## kit.paint
+Ein Kunstwerk malen
+
+## kit.paint_gives
+Verbraucht alle Missionen
+
+## kit.teach
+Bleiben und hier lehren
+
+## kit.teach_gives
+{city}: +{science} Wissenschaft
+
+## kit.mission_renown
+Mission, +{amount} Ruhm extra
+
+## kit.mission_science
+Mission, +{amount} Wissenschaft
+
+## kit.mission_prod
+Mission, +{amount} Produktion
+
+## kit.buy_gold
+Mit Gold bezahlen
+
+## kit.league_now
+Jede Stadt bringt jetzt +{prod} Produktion.
+
+## kit.join
+,
+
+## kit.adds_prod
++{amount} Produktion
+
+## kit.adds_food
++{amount} Nahrung
+
+## kit.adds_renown
++{amount} Ruhm

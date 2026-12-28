@@ -76,8 +76,8 @@ float hexEdge(vec2 p){/* distance to the nearest hex side, in tiles of circumrad
 vec3 tone(vec3 c){c*=1.02;c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,.86);c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 vec3 haze(vec3 c,vec3 p){float d=length(p-uEye);float f=smoothstep(uFar,uFar*2.9,d)*.42;return mix(c,vec3(.50,.66,.80),f);}`;
 var VS=`#version 300 es
-layout(location=0)in vec3 p;layout(location=1)in vec4 n;layout(location=2)in vec4 c;uniform mat4 uVP;uniform mat4 uLP;out vec3 vP;out vec3 vN;out vec4 vC;out vec4 vL;flat out float vM;
-void main(){vP=p;vN=n.xyz/127.;vM=n.w;vC=c;vL=uLP*vec4(p+vN*.012,1.);gl_Position=uVP*vec4(p,1.);}`;
+layout(location=0)in vec3 p;layout(location=1)in vec4 n;layout(location=2)in vec4 c;uniform mat4 uVP;uniform mat4 uLP;uniform float uOff;out vec3 vP;out vec3 vN;out vec4 vC;out vec4 vL;flat out float vM;
+void main(){vec3 P=p+vec3(uOff,0.,0.);vP=P;vN=n.xyz/127.;vM=n.w;vC=c;vL=uLP*vec4(P+vN*.012,1.);gl_Position=uVP*vec4(P,1.);}`;
 var SH=`uniform sampler2DShadow uShadow;in vec4 vL;float shadow(){vec3 s=vL.xyz*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.)return 1.;float z=s.z-.0011;vec2 d=vec2(1.05,.35)/float(textureSize(uShadow,0).x);/* four soft samples, turned a little */return(texture(uShadow,vec3(s.xy+d,z))+texture(uShadow,vec3(s.xy-d,z))+texture(uShadow,vec3(s.xy+vec2(-d.y,d.x),z))+texture(uShadow,vec3(s.xy+vec2(d.y,-d.x),z)))*.25;}`;
 /* the main painter. Volcanoes and their smoke have their own (v), so the heavy code for them slows nothing else down */
 function FS(v){return`#version 300 es
@@ -190,10 +190,11 @@ var BF=`#version 300 es
 var KV=`#version 300 es
 out vec2 q;uniform vec3 uBox;void main(){vec2 u=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;q=uBox.xy+u*uBox.z;gl_Position=vec4(u*2.-1.,0.,1.);}`;
 var KF=`#version 300 es
-`+COMMON+`in vec2 q;out vec4 o;
+`+COMMON+`in vec2 q;out vec4 o;uniform float uLap;uniform vec3 uBox;
 float puff(vec2 p){/* round billows: the nearest of a scatter of soft balls */vec2 i=floor(p),f=fract(p);float m=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 o=vec2(h21(i+g),h21(i+g+17.3));vec2 r=g+o-f;float s=.62+.38*h21(i+g+5.1);m=max(m,s*(1.-dot(r,r)*1.05));}return max(m,0.);}
 float cl(vec2 p){vec2 w=vec2(vn(p*1.3+11.),vn(p*1.3+37.))*.5;return puff(p*.42+w)*.55+puff(p*1.05+w*1.7+9.)*.3+puff(p*2.3+w+3.)*.13+vn(p*7.)*.05;}
-void main(){float d=cl(q),e=.16;vec2 g=vec2(cl(q+vec2(e,0.))-d,cl(q+vec2(0.,e))-d)/e;
+float cj(vec2 p){/* on a looping map the end runs into the beginning */float u=uLap>0.?smoothstep(uLap-14.,uLap,p.x-uBox.x):0.;return u>0.?mix(cl(p),cl(p-vec2(uLap,0.)),u):cl(p);}
+void main(){float d=cj(q),e=.16;vec2 g=vec2(cj(q+vec2(e,0.))-d,cj(q+vec2(0.,e))-d)/e;
  float lit=clamp(.70-dot(g,normalize(uSun.xz))*.42+(d-.62)*.75,0.,1.);
  o=vec4(lit,d,0.,1.);}`;
 var CF=`#version 300 es
@@ -203,7 +204,7 @@ void main(){vec2 k=texture(uCloud,(vP.xz-uBox.xy)/uBox.z).rg;float lit=k.x,d=k.y
  float f=smoothstep(uFar,uFar*2.9,length(vP-uEye))*.5;c=mix(c,vec3(.86,.90,.95),f);
  o=vec4(c,vC.a>.995?1.:smoothstep(.34,.72,vC.a+(d-.5)*.5));}`;
 var SV=`#version 300 es
-layout(location=0)in vec3 p;uniform mat4 uLP;void main(){gl_Position=uLP*vec4(p,1.);}`,SF=`#version 300 es
+layout(location=0)in vec3 p;uniform mat4 uLP;uniform float uOff;void main(){gl_Position=uLP*vec4(p+vec3(uOff,0.,0.),1.);}`,SF=`#version 300 es
 precision mediump float;void main(){}`;
 /* the finished picture onto the canvas */
 var TV=`#version 300 es
@@ -243,31 +244,37 @@ M3.create=function(canvas){
   gl.bindTexture(gl.TEXTURE_2D,pic.t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(function(x){gl.texParameteri(gl.TEXTURE_2D,x[0],x[1])});
   gl.bindFramebuffer(gl.FRAMEBUFFER,pic.g);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pic.t,0)}
  /* the cloud pattern: CLOUD map units across, mirrored beyond */
- var CLOUD=[-10,-10,100],ctex=null;
- function clouds(){var n=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),f=gl.createFramebuffer();ctex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,ctex);gl.texStorage2D(gl.TEXTURE_2D,Math.log2(n)+1|0,gl.RG8,n,n);
-  [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]].forEach(function(x){gl.texParameteri(gl.TEXTURE_2D,x[0],x[1])});
+ var CLOUD=[-10,-10,100],ctex=null,lapped=0;
+ function clouds(){if(ctex)gl.deleteTexture(ctex);lapped=R.wide;CLOUD=lapped?[-12,-12,lapped]:[-10,-10,100];var n=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),f=gl.createFramebuffer();ctex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,ctex);gl.texStorage2D(gl.TEXTURE_2D,Math.log2(n)+1|0,gl.RG8,n,n);
+  [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,lapped?gl.REPEAT:gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]].forEach(function(x){gl.texParameteri(gl.TEXTURE_2D,x[0],x[1])});
   gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,ctex,0);gl.viewport(0,0,n,n);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
-  gl.useProgram(P.puff.p);gl.uniform3fv(P.puff.u.uBox,CLOUD);gl.uniform3fv(P.puff.u.uSun,R.sun);gl.uniform1i(P.puff.u.uNoise,2);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ntex);gl.activeTexture(gl.TEXTURE0);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.useProgram(P.puff.p);gl.uniform3fv(P.puff.u.uBox,CLOUD);gl.uniform1f(P.puff.u.uLap,lapped);gl.uniform3fv(P.puff.u.uSun,R.sun);gl.uniform1i(P.puff.u.uNoise,2);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ntex);gl.activeTexture(gl.TEXTURE0);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);gl.generateMipmap(gl.TEXTURE_2D)}
  /* is a block's bounding ball inside this view? (planes read straight off the matrix) */
  function seen(m,b){for(var i=0;i<4;i++){var s=i&1?-1:1,r=i>>1,A=m[3]+s*m[r],B=m[7]+s*m[4+r],C=m[11]+s*m[8+r],D=m[15]+s*m[12+r];if(A*b[0]+B*b[1]+C*b[2]+D<-b[3]*Math.hypot(A,B,C))return false}return true}
+ /* the same for a block of a looping map, where it stands now */
+ function here(m,b){var o=R.shift(b);return seen(m,o?[b[0]+o,b[1],b[2],b[3]]:b)}
  var shade0=null,shadeM=null;/* what the shadow picture was drawn for, and its matrix */
  var R={gl:gl,sun:norm([-.62,.86,.42]),drawn:0,
   info:function(){var e=gl.getExtension("WEBGL_debug_renderer_info");return String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))},
   /* put a mesh in a layer under this id, replacing what was there; an empty mesh clears it. ball: [x,y,z,r] */
-  set:function(layer,id,m,ball){var L=layers[layer],old=L[id];if(/^(land|things|units)/.test(layer)&&(!shadeM||!ball||seen(shadeM,ball)))shade0=null;/* out of the shadow picture's reach: it stays good */
+  set:function(layer,id,m,ball){var L=layers[layer],old=L[id];if(/^(land|things|units)/.test(layer)&&(!shadeM||!ball||here(shadeM,ball)))shade0=null;/* out of the shadow picture's reach: it stays good */
    if(!m||!m.n){if(old){gl.deleteBuffer(old.b);gl.deleteBuffer(old.x);gl.deleteVertexArray(old.va);delete L[id]}return}
    if(!old){old=L[id]={va:gl.createVertexArray(),b:gl.createBuffer()};gl.bindVertexArray(old.va);gl.bindBuffer(gl.ARRAY_BUFFER,old.b);
     gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.BYTE,false,20,12);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,20,16);gl.bindVertexArray(null)}
    var x=m.x;if(x)old.v=m.v;else{old.v=/^(land|things)/.test(layer)?m.volcanoLast():0;x=pack(m)}gl.bindVertexArray(old.va);gl.bindBuffer(gl.ARRAY_BUFFER,old.b);gl.bufferData(gl.ARRAY_BUFFER,x.v,gl.STATIC_DRAW);if(!old.x)old.x=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,old.x);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,x.i,gl.STATIC_DRAW);gl.bindVertexArray(null);old.n=m.n;old.ball=ball},
-  sees:function(b){return seen(this.vp||this.matrices(),b)},
+  /* wide: how far round a looping map is, 0 on one with edges. Every block is drawn once, at
+     the copy nearest the camera; what lies all around (a ball of 1e3 or more) comes along */
+  wide:0,lap:function(x){return this.wide?this.wide*Math.round((this.cam.x-x)/this.wide):0},
+  shift:function(b){return!this.wide?0:b[3]<1e3?this.lap(b[0]):this.cam.x-b[0]},
+  sees:function(b){return here(this.vp||this.matrices(),b)},
   level:{},/* block id -> 1 when its far mesh is the one to draw */
   clear:function(){for(var l in layers)for(var id in layers[l])this.set(l,id,null)},
   cam:{x:0,z:0,dist:17,pitch:.66,yaw:0,fov:.52},
   matrices:function(){var c=this.cam,a=canvas.width/canvas.height,cp=Math.cos(c.pitch),sp=Math.sin(c.pitch);this.eye=[c.x+Math.sin(c.yaw)*cp*c.dist,sp*c.dist,c.z+Math.cos(c.yaw)*cp*c.dist];
    this.vp=mul(persp(c.fov,a,Math.max(1,c.dist*.1),Math.max(120,c.dist*5)),look(this.eye,[c.x,0,c.z],[0,1,0]));return this.vp},
   /* map point -> [across 0..1, down 0..1, depth] */
-  project:function(p){var m=this.vp,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return[(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5,.5-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5,w]},
+  project:function(p){if(this.wide)p=[p[0]+this.lap(p[0]),p[1],p[2]];var m=this.vp,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return[(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5,.5-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5,w]},
   /* pixels per map unit at that depth */
   scaleAt:function(w){return canvas.height*.5/Math.tan(this.cam.fov/2)/w},
   ray:function(u,v){var c=this.cam,a=canvas.width/canvas.height,t=Math.tan(c.fov/2),f=norm(sub([c.x,0,c.z],this.eye)),r=norm(cross(f,[0,1,0])),up=cross(r,f),X=(u*2-1)*t*a,Y=(1-v*2)*t;return norm([f[0]+r[0]*X+up[0]*Y,f[1]+r[1]*X+up[1]*Y,f[2]+r[2]*X+up[2]*Y])},
@@ -279,17 +286,17 @@ M3.create=function(canvas){
    /* the shadows reach a little past the view, so they're only drawn again once the map has moved that far, zoomed or changed */
    var lv="",i;for(i in this.level)lv+=this.level[i];var st=ext*.12,E=ext*1.09,gx=Math.round(c.x/st),gz=Math.round((c.z-c.dist*.16)/st),key=[gx,gz,ext,lv].join(),lp=shadeM,again=key!==shade0;
    if(again){var ce=[gx*st,0,gz*st];lp=shadeM=mul(ortho(E,E*.95,1,60+E*2.4),look([ce[0]+s[0]*(30+E),s[1]*(30+E),ce[2]+s[2]*(30+E)],ce,[0,1,0]));shade0=key}
-   if(!ctex)clouds();
+   if(!ctex||lapped!==this.wide)clouds();
    var part=0;/* 0 everything, 1 all but the volcanoes, 2 the volcanoes */
-   function one(q,m){var a=part===2?q.n-q.v:0,n=part===2?q.v:part?q.n-q.v:q.n;if(n&&seen(m,q.ball)){gl.bindVertexArray(q.va);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,a*4);self.drawn+=n/3}}
-   function run(names,m){names.forEach(function(n){var L=layers[n],id;if(OT[n]){var F=layers[n+"F"],w=self.level,A=[];for(id in L)if(w[id]!==1)A.push(L[id]);for(id in F)if(w[id]===1)A.push(F[id]);/* nearest first: what they hide is never coloured in */A.forEach(function(q){q.away=Math.hypot(q.ball[0]-self.eye[0],q.ball[2]-self.eye[2])});A.sort(function(a,b){return a.away-b.away}).forEach(function(q){one(q,m)})}else for(id in L)one(L[id],m)})}
-   room(bare?1:this.soft);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);if(again){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SZ,SZ);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(P.sh.p);gl.uniformMatrix4fv(P.sh.u.uLP,false,lp);
+   var off=null;function one(q,m){var a=part===2?q.n-q.v:0,n=part===2?q.v:part?q.n-q.v:q.n;if(n&&here(m,q.ball)){gl.uniform1f(off,self.shift(q.ball));gl.bindVertexArray(q.va);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,a*4);self.drawn+=n/3}}
+   function run(names,m){names.forEach(function(n){var L=layers[n],id;if(OT[n]){var F=layers[n+"F"],w=self.level,A=[];for(id in L)if(w[id]!==1)A.push(L[id]);for(id in F)if(w[id]===1)A.push(F[id]);/* nearest first: what they hide is never coloured in */A.forEach(function(q){q.away=Math.hypot(q.ball[0]+self.shift(q.ball)-self.eye[0],q.ball[2]-self.eye[2])});A.sort(function(a,b){return a.away-b.away}).forEach(function(q){one(q,m)})}else for(id in L)one(L[id],m)})}
+   room(bare?1:this.soft);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);if(again){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SZ,SZ);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(P.sh.p);gl.uniformMatrix4fv(P.sh.u.uLP,false,lp);off=P.sh.u.uOff;
    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);run(bare?["land","things"]:["land","things","units"],lp);gl.disable(gl.POLYGON_OFFSET_FILL)}this.drawn=0;
    var pw=pic.w,ph=pic.h;gl.bindFramebuffer(gl.FRAMEBUFFER,pic.f);gl.viewport(0,0,pw,ph);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ntex);gl.clearColor(.86,.90,.95,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
-   function pass(pr,names){var u=pr.u;gl.useProgram(pr.p);gl.uniformMatrix4fv(u.uVP,false,self.vp);if(u.uLP)gl.uniformMatrix4fv(u.uLP,false,lp);if(u.uShadow)gl.uniform1i(u.uShadow,0);if(u.uNoise)gl.uniform1i(u.uNoise,2);if(u.uCloud){gl.uniform1i(u.uCloud,1);gl.uniform3fv(u.uBox,CLOUD);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,ctex);gl.activeTexture(gl.TEXTURE0)}if(u.uSun)gl.uniform3fv(u.uSun,s);if(u.uEye)gl.uniform3fv(u.uEye,self.eye);if(u.uTime)gl.uniform1f(u.uTime,0);if(u.uFar)gl.uniform1f(u.uFar,Math.max(26,c.dist*1.15));run(names,self.vp)}
+   function pass(pr,names){var u=pr.u;gl.useProgram(pr.p);gl.uniformMatrix4fv(u.uVP,false,self.vp);if(u.uLP)gl.uniformMatrix4fv(u.uLP,false,lp);if(u.uShadow)gl.uniform1i(u.uShadow,0);if(u.uNoise)gl.uniform1i(u.uNoise,2);if(u.uCloud){gl.uniform1i(u.uCloud,1);gl.uniform3fv(u.uBox,CLOUD);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,ctex);gl.activeTexture(gl.TEXTURE0)}if(u.uSun)gl.uniform3fv(u.uSun,s);if(u.uEye)gl.uniform3fv(u.uEye,self.eye);if(u.uTime)gl.uniform1f(u.uTime,0);if(u.uFar)gl.uniform1f(u.uFar,Math.max(26,c.dist*1.15));off=u.uOff;run(names,self.vp)}
    part=1;pass(P.main,(bare?[]:["units"]).concat(c.dist<24?["things","small","land"]:["things","land"]));/* grass and pebbles cast no shadow, and from further off are too small to see */
-   if(self.vol&&self.vol.length){/* the eight volcanoes nearest the camera */var vol=new Float32Array(24).fill(1e4),vs=[],vi;for(vi=0;vi<self.vol.length;vi+=3)vs.push(self.vol.slice(vi,vi+3));vs.sort(function(a,b){return Math.hypot(a[0]-c.x,a[1]-c.z)-Math.hypot(b[0]-c.x,b[1]-c.z)});vs.slice(0,8).forEach(function(q,i){vol.set(q,i*3)});
+   if(self.vol&&self.vol.length){/* the eight volcanoes nearest the camera */var vol=new Float32Array(24).fill(1e4),vs=[],vi;for(vi=0;vi<self.vol.length;vi+=3)vs.push([self.vol[vi]+self.lap(self.vol[vi]),self.vol[vi+1],self.vol[vi+2]]);vs.sort(function(a,b){return Math.hypot(a[0]-c.x,a[1]-c.z)-Math.hypot(b[0]-c.x,b[1]-c.z)});vs.slice(0,8).forEach(function(q,i){vol.set(q,i*3)});
     gl.useProgram(P.vol.p);gl.uniform3fv(P.vol.u.uVol||P.vol.u["uVol[0]"],vol);part=2;pass(P.vol,["things","land"])}
    part=0;gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);pass(P.water,["water"]);
    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-2,-4);if(!bare)pass(P.bord,["borders"]);gl.disable(gl.POLYGON_OFFSET_FILL);pass(P.clo,["clouds"]);gl.depthMask(true);gl.bindVertexArray(null);

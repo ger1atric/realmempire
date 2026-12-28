@@ -192,6 +192,7 @@
     var focus = message ? (typeof message === "object" ? message.focus : null)
                         : (s.headline && s.headline.focus) || null;
     pill.onclick = function () { send(focus ? "focus:" + JSON.stringify(focus) : "open"); };
+    var whose = message && message.who ? message : null;       // another player's news: their name in their colour
     message = msgText(message);
     pill.appendChild(ring(s.usual ? s.reviews / s.usual : 0));
     pill.appendChild(el("span", "count", s.reviews + "/" + s.usual));
@@ -210,6 +211,12 @@
       var tone = !message && s.headline.tone;
       var head = el("span", "head" + (tone === "warn" ? " warn" : tone === "win" ? " win" : ""), text);
       head.title = text;
+      var at = whose ? text.indexOf(whose.who) : -1;
+      if (at >= 0) {
+        head.textContent = text.slice(0, at);
+        head.appendChild(el("span", null, whose.who)).style.color = whose.color;
+        head.appendChild(document.createTextNode(text.slice(at + whose.who.length)));
+      }
       pill.appendChild(head);
     }
     pill.classList.toggle("flash", !!message);
@@ -305,7 +312,7 @@
         if (x.idle) { row(b, x.city, tx("review.nothing_to_build"), "warn"); return; }
         row(b, tx("review.build_item", { item: x.name, city: x.city }),
             x.left === null || x.left === undefined ? ""
-                                                    : tx("review.in_reviews", { reviews: reviewsText(x.left) }));
+                                                    : x.left <= 1 ? tx("review.soon") : tx("review.in_reviews", { reviews: reviewsText(x.left) }));
       });
     }
     if (s.research && s.research.none) {
@@ -313,11 +320,17 @@
     } else if (s.research) {
       var r = section(tx("review.research"));
       row(r, s.research.name, s.research.left === null || s.research.left === undefined
-        ? "" : tx("review.about_reviews", { reviews: reviewsText(s.research.left) }));
+        ? "" : s.research.left <= 1 ? tx("review.soon") : tx("review.about_reviews", { reviews: reviewsText(s.research.left) }));
+    }
+    if ((s.idleUnits || []).length) {
+      var w = section(tx("review.units"));
+      s.idleUnits.forEach(function (x) {
+        row(w, x.name, tx(x.count === 1 ? "review.unit_waiting" : "review.units_waiting", { count: x.count }), "warn");
+      });
     }
     if ((s.units || []).length) {
       var u = section(tx("review.on_the_move"));
-      s.units.forEach(function (x) { row(u, x.name, tx("review.arrives_in", { reviews: reviewsText(x.left) })); });
+      s.units.forEach(function (x) { row(u, x.name, x.left <= 1 ? tx("review.arrives_soon") : tx("review.arrives_in", { reviews: reviewsText(x.left) })); });
     }
     if (s.land) {
       var l = section(tx("review.land"));

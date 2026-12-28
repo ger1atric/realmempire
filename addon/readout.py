@@ -62,6 +62,11 @@ def reviews(n):
     return texts.t("review.one_review" if n == 1 else "review.reviews", count="{:,}".format(n))
 
 
+def _until(n):
+    """How long until something is done: "34 reviews", or "soon" (hud.SOON)."""
+    return texts.t("review.soon") if n <= 1 else reviews(n)
+
+
 def victory(kind):
     return texts.t("card.victory_" + kind)
 
@@ -88,8 +93,8 @@ def _symbol(icons, key):
             % escape(icons[key], quote=True)) if icons.get(key) else GAME_ICON
 
 
-def _pill(summary, message, icons):
-    icon = GAME_ICON
+def _pill(summary, message):
+    """The game's icon and one line. Other symbols are for news: what has just finished."""
     if message:
         body = '<b style="%s">%s</b>' % (_CLIP % 210, escape(message))
     elif summary.get("over"):
@@ -100,12 +105,13 @@ def _pill(summary, message, icons):
         soon = next((b for b in summary.get("builds") or [] if b.get("left") is not None), None)
         if soon and not head.get("tone"):
             # What finishes next, with only its number bold: the panel says "reviews".
-            icon = _symbol(icons, "prod")
+            near = soon["left"] <= 1
             body = '<span style="%s">%s</span><b>%s</b>' % (
-                _CLIP % 130, escape(texts.t("review.live_next", item=soon["name"])), "{:,}".format(soon["left"]))
+                _CLIP % 130, escape(soon["name"] if near else texts.t("review.live_next", item=soon["name"])),
+                escape(texts.t("review.soon")) if near else "{:,}".format(soon["left"]))
         else:
             body = '<span style="%s%s">%s</span>' % (_CLIP % 190, tone, escape(head.get("text") or ""))
-    return icon + body
+    return GAME_ICON + body
 
 
 # News short enough for the pill: the message it stands for, and its symbol (None: the game's
@@ -123,6 +129,7 @@ NEWS = (("research.finished_eureka", "science"), ("research.finished", "science"
         ("review.full_value_reached", None), ("review.quarter_reached", None), ("review.land_safe", "land"),
         ("upkeep.lost_reviews", "land"), ("upkeep.lost_gold", "land"), ("upkeep.lost_both", "land"),
         ("game.tiles_taken", "land"), ("game.treasury_full_now", "gold"),
+        ("rival.trial_started", "science"), ("rival.trial_phase", "science"), ("rival.trial_done", "science"),
         ("spy.hit", "science"), ("spy.work_stolen", "culture"), ("spy.work_taken", "culture"),
         ("village.taken", None), ("pillage.felt", None), ("volcano.erupted_mine", None), ("volcano.erupted_mine_047", None),
         ("volcano.erupted_ash", None), ("volcano.erupted", None),
@@ -170,23 +177,24 @@ def _unit_sign(name, signs):
             'style="flex:none">%s</svg>' % "".join('<path d="%s"/>' % escape(d, quote=True) for d in signs[kind]))
 
 
-def _news(message, icons, signs=None):
+def _news(message, icons, signs=None, color=None):
     """The whole pill, while something has just happened."""
     icon, name, rest = _news_words(message)
     mark = _unit_sign(name, signs) if icon == "unit" else None
     mark = mark or (BULB if icon == "insight" else _symbol(icons, icon))
-    return '%s<span class="news"><b>%s</b>%s</span>' % (mark, escape(name), "&ensp;" + escape(rest) if rest else "")
+    tint = ' style="color:%s"' % escape(color, quote=True) if color else ""       # another player's name
+    return '%s<span class="news"><b%s>%s</b>%s</span>' % (mark, tint, escape(name), "&ensp;" + escape(rest) if rest else "")
 
 
-def live_stats(summary, message, icons, fills=False, signs=None):
+def live_stats(summary, message, icons, fills=False, signs=None, color=None):
     """{"pill", "panel"} for Elemental, or None with no game on. `message` is news,
     shown for a few seconds: in the whole pill where Elemental can do that (`fills`),
     otherwise in place of the game's own text; `icons` are CSS url(...)s."""
     if not summary:
         return None
-    out = {"pill": _pill(summary, None if fills else message, icons), "panel": ""}
+    out = {"pill": _pill(summary, None if fills else message), "panel": ""}
     if fills and message:
-        out["news"] = _news(message, icons, signs)
+        out["news"] = _news(message, icons, signs, color)
     if summary.get("over"):
         return out
     day = (texts.t("review.day", day=summary["day"], days=summary["days"]) if summary.get("days")
@@ -200,18 +208,22 @@ def live_stats(summary, message, icons, fills=False, signs=None):
         if b.get("idle"):
             rows.append(_row(b["city"], texts.t("review.nothing_to_build"), "warn"))
         else:
-            rows.append(_row(b["name"], reviews(b["left"]) if b.get("left") is not None else ""))
+            rows.append(_row(b["name"], _until(b["left"]) if b.get("left") is not None else ""))
     res = summary.get("research")
     if res and res.get("none"):
         rows.append(_row(texts.t("review.research"), texts.t("review.pick_research"), "warn"))
     elif res:
-        rows.append(_row(res["name"], reviews(res["left"]) if res.get("left") is not None else ""))
+        rows.append(_row(res["name"], _until(res["left"]) if res.get("left") is not None else ""))
         hint = res.get("insight")
         if hint and not hint["found"]:                # how to make it cheaper, until you have
             rows.append('<div class="sub" style="display:flex;gap:6px;margin-top:3px;white-space:normal">%s<span>%s</span></div>'
                         % (BULB_OFF, escape(hint["text"])))
+    for u in summary.get("idleUnits") or []:
+        rows.append(_row(u["name"], texts.t("review.unit_waiting" if u["count"] == 1 else "review.units_waiting",
+                                            count=u["count"]), "warn"))
     for u in summary.get("units") or []:
-        rows.append(_row(u["name"], texts.t("review.arrives_in", reviews=reviews(u["left"]))))
+        rows.append(_row(u["name"], texts.t("review.arrives_soon") if u["left"] <= 1 else
+                         texts.t("review.arrives_in", reviews=reviews(u["left"]))))
     race = summary.get("race") or {}
     if race.get("mine"):
         rows.append(_row(texts.t("review.live_mine", victory=victory(race["mine"]["kind"])), "%d%%" % race["mine"]["pct"]))
@@ -232,15 +244,13 @@ def live_stats(summary, message, icons, fills=False, signs=None):
         cells = []
         for key, name in YIELDS:
             v = tick.get(key) or 0
-            if key in ("culture", "renown") and v <= 0:
-                continue
             icon = ('<i style="width:14px;height:14px;flex:none;background:%s center/contain no-repeat"></i>'
                     % escape(icons[key], quote=True) if icons.get(key) else escape(texts.t(name)))
             tint = ' style="color:var(--am)"' if key in (tick.get("half") or ()) else ""
             cells.append('<span style="display:flex;align-items:center;gap:5px"%s>%s<span%s>+%d</span></span>'
                          % (' title="%s"' % escape(texts.t(name), quote=True), icon, tint, int(v + 0.5)))
         out["panel"] += ('<div class="label" style="margin-top:11px">%s</div><div style="display:grid;'
-                         'grid-template-columns:repeat(3,1fr);gap:5px 0;margin-top:6px">%s</div>'
+                         'grid-template-columns:repeat(3,auto);justify-content:space-between;gap:7px 0;margin-top:7px">%s</div>'
                          % (escape(texts.t("review.live_next_cards", cards=tick["cards"])), "".join(cells)))
     return out
 
@@ -254,6 +264,8 @@ NAMED = 3       # how many things today's cards name before "and 2 more"
 
 def _timed(key, name, left):
     """A line whose "90 reviews" is bold: the page splits the text at {bold}."""
+    if left <= 1:
+        return {"text": "{who} {bold}".replace("{who}", name), "bold": texts.t("review.soon")}
     return {"text": texts.t(key, item=name, reviews="{bold}"), "bold": reviews(left)}
 
 

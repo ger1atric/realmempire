@@ -58,9 +58,9 @@ def _tech_why(tid, empire):
     told = _why("tech." + tid, (rules.TECHS.get(tid) or {}).get("short") or "")
     if told:
         return told
-    opens = ([_the(s["name"]) for i, s in rules.BUILDINGS.items()
+    opens = ([_the(state.item_name(empire, "building", i)) for i, s in rules.BUILDINGS.items()
               if s.get("tech") == tid and state.building_in_game(empire, i)]
-             + [_the(s["name"]) for s in rules.UNITS.values() if s.get("tech") == tid]
+             + [_the(state.item_name(empire, "unit", i)) for i, s in rules.UNITS.items() if s.get("tech") == tid]
              + [_the_wonder(s["name"]) for i, s in rules.WONDERS.items()
                 if s.get("tech") == tid and state.wonder_in_game(empire, i)])
     return texts.t("advice.unlocks", item=opens[0]) if opens else ""
@@ -204,14 +204,18 @@ def _build_moves(plan, empire, idle):
         about = "%s.%s" % (kind, iid)
         if iid == "settler" and texts.data().get("advice.why.unit.settler_%d" % len(empire["cities"])):
             about += "_%d" % len(empire["cities"])
-        name = spec.get("name") or iid
+        name = state.item_name(empire, kind, iid) if kind in ("building", "unit") else spec.get("name") or iid
         cmd = {"action": "queue", "cityId": city["id"], "kind": kind, "id": iid}
         if site:
             cmd["site"] = site
         icon = {"settler": "land", "scout": "land"}.get(iid) or {"wonder": "renown"}.get(kind) or "prod"
         title = texts.t("advice.make" if kind == "project" else "advice.build",
                         item=name if kind == "project" else _the_wonder(name) if kind == "wonder" else _the(name), city=city["name"])
-        out.append(_move("build", icon, title, _why(about, spec.get("short") or ""), [cmd],
+        why, spot = _why(about, spec.get("short") or ""), plan.world["tiles"].get(site)
+        if kind == "building" and state.beside_wonder(spot, iid):
+            why = "%s %s." % (why, texts.t("natural.gain", wonder=rules.NATURAL_WONDERS[spot["near_wonder"]]["name"],
+                                           bonus=texts.t("naturalgain." + iid)))
+        out.append(_move("build", icon, title, why, [cmd],
                          city=city["id"], item="%s:%s" % (kind, iid),
                          tiles=[site] if site else [], label=texts.t("advice.here", item=name) if site else ""))
     return out
@@ -244,7 +248,7 @@ def _first_use(plan, empire, first, goal):
     for t in state.tech_path(empire, goal):
         opens = next((i for i in wanted if _spec("building", i).get("tech") == t), None)
         if opens:
-            item = _spec("building", opens)["name"]
+            item = state.item_name(empire, "building", opens)
             return (texts.t("advice.unlocks", item=texts.the(item)) if t == first else
                     texts.t("advice.leads_to", tech=rules.TECHS[t]["name"], item=texts.the(item)))
     return ""
@@ -621,7 +625,7 @@ def _wonder_moves(plan, empire, aim, idle):
             need = plan.beside = beside[0]
             tech = state.item_tech(empire, "building", need)
             if tech and tech not in techs:
-                return _goal_research(empire, tech, _the(_spec("building", need)["name"]))
+                return _goal_research(empire, tech, _the(state.item_name(empire, "building", need)))
             if _plan_item(plan, empire, idle, "building", need):
                 return []
             if any(state.building_site_options(plan.e, plan.world, c, need) for c in plan.e["cities"]):
@@ -654,7 +658,7 @@ def _wonder_moves(plan, empire, aim, idle):
             return []
         q, r = mapgen.unkey(k)
         return [_move("site", "land", texts.t("advice.site", item=name),
-                      texts.t("advice.site_why", building=_the(rules.BUILDINGS[beside[0]]["name"])) if beside else "",
+                      texts.t("advice.site_why", building=_the(state.item_name(empire, "building", beside[0]))) if beside else "",
                       [{"action": "claim_tile", "q": q, "r": r}], tiles=[k], label=texts.t("advice.land_label"), land=True)]
     return []
 
@@ -674,7 +678,7 @@ def _goal_moves(plan, empire, gid, idle):
     tech = "trade" if gid in ("half", "frontier") else ("rhetoric" if gid == "envoy" else rules.SCIENCE_FINAL_TECH if gid == "oncology" else
             state.item_tech(empire, "building", iid) if iid else None)
     if tech and tech not in empire["techs"]["researched"]:
-        return _goal_research(empire, tech, _the(_spec("building", iid)["name"]) if iid else "")
+        return _goal_research(empire, tech, _the(state.item_name(empire, "building", iid)) if iid else "")
     kind = "building"
     if gid == "city3" and not any(u["type"] == "settler" for u in empire.get("units") or []):
         kind, iid = "unit", "settler"

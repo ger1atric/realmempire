@@ -6,13 +6,19 @@ Games are private and joined by code; there is no random matchmaking, because a
 """
 
 import copy
+import hashlib
+import hmac
 import json
 import os
 import random
+import secrets
 import sqlite3
 import string
 import sys
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 
 from flask import Flask, g, jsonify, request
 
@@ -44,7 +50,7 @@ DB_PATH = os.environ.get("REALM_EMPIRES_DB", "empires.db")
 ADMIN_TOKEN = os.environ.get("REALM_EMPIRES_ADMIN", "change-me")
 
 MIN_CLIENT_VERSION = "0.1.0"
-LATEST_CLIENT_VERSION = "0.68.0"
+LATEST_CLIENT_VERSION = "0.70.0"
 MIN_GAME_DAYS = 7    # 5-day games were dropped: their victories couldn't be balanced
 SCALED_MAPS_VERSION = "0.4.0"   # first client that reads map_w / map_h
 VICTORIES_VERSION = "0.6.0"     # first client that knows Renown, Frontier and taking tiles
@@ -154,6 +160,41 @@ CREATE TABLE IF NOT EXISTS pillages (
     created_at INTEGER NOT NULL,
     mended INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS player_keys ( -- proof of who is asking: everyone in a game sees everyone's uid
+    uid TEXT PRIMARY KEY,
+    hash TEXT NOT NULL,                  -- never the key itself
+    at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS unlocks (     -- which computers a paid order is open on
+    uid TEXT NOT NULL,
+    order_id TEXT NOT NULL,
+    at INTEGER NOT NULL,                 -- when it was last asked for there
+    PRIMARY KEY (uid, order_id)
+);
+CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY,                 -- what the shop page is told; never the uid
+    uid TEXT NOT NULL,
+    wallet TEXT,                         -- the purchase id in the buyer's Anki collection
+    countries TEXT NOT NULL,             -- a JSON list
+    made_at INTEGER NOT NULL,
+    amount INTEGER,                      -- what it costs, in cents
+    session TEXT,                        -- the shop's own id for it
+    page TEXT,                           -- where to pay
+    payment TEXT,                        -- the shop's id for the payment, once it's paid
+    asked_at INTEGER,                    -- when we last asked the shop about it
+    paid_at INTEGER                      -- set once it's paid
+);
+CREATE INDEX IF NOT EXISTS orders_uid ON orders (uid, paid_at);
+CREATE INDEX IF NOT EXISTS orders_wallet ON orders (wallet);
+CREATE TABLE IF NOT EXISTS refunds (
+    payment TEXT PRIMARY KEY,            -- what it paid for locks again
+    at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS shop_log (    -- messages from the shop that didn't add up
+    at INTEGER NOT NULL,
+    what TEXT NOT NULL,
+    about TEXT
+);
 CREATE INDEX IF NOT EXISTS pillages_game ON pillages (code, mended);
 """
 
@@ -167,8 +208,10 @@ MIGRATIONS = {
               ("made_with", "TEXT"),      # version of the client that created the game
               ("is_public", "INTEGER NOT NULL DEFAULT 0"),
               ("first_day_end", "INTEGER"),    # when day 2 starts: the host's Anki day change
+              ("start_countries", "TEXT"),     # 0.70+: who starts where, set as the game starts (_settle_homelands)
               ("level_pace", "REAL")],         # 0.55.4+: set as the game starts (_pace_by_level)
-    "players": [("bot", "TEXT")],     # a computer player's difficulty; NULL for a person
+    "players": [("bot", "TEXT"),      # a computer player's difficulty; NULL for a person
+                ("country", "TEXT")],    # 0.69+: the country it plays (country_craft_game)
     # kind: "tech" (the original, and NULL rows), "renown", "surcharge", "trial",
     # or "caught" (0.46+: tech holds the Watchtower's tile, day the target's day).
     "spy_ops": [("kind", "TEXT"), ("day", "INTEGER")],
@@ -465,6 +508,272 @@ def wonder_land_game(game):
             and (game["created_at"] or 0) >= WONDER_LAND_FROM)
 
 
+# When the 0.69 server went live.
+WONDER_CRAFT_FROM = 1798426411
+
+
+def wonder_craft_game(game):
+    """0.69+ games: many natural wonders pay for what you build on the tiles
+    touching them (rules.WONDER_CRAFT). Older games keep the bonuses they began with."""
+    return (version_tuple(game["made_with"]) >= (0, 69, 0)
+            and (game["created_at"] or 0) >= WONDER_CRAFT_FROM)
+
+
+# When the 0.69 server went live.
+COUNTRY_CRAFT_FROM = 1798426411
+
+
+def country_craft_game(game):
+    """0.69+ games: each country has something of its own (rules.SPECIALS), and
+    players choose theirs. Older games deal countries that only name cities."""
+    return (version_tuple(game["made_with"]) >= (0, 69, 0)
+            and (game["created_at"] or 0) >= COUNTRY_CRAFT_FROM)
+
+
+# When the 0.70 server went live (set at deploy).
+COUNTRY_KIT_FROM = 1798474844
+
+
+def country_kit_game(game):
+    """0.70+ games: every country has three things of their own (rules.KITS)."""
+    return (version_tuple(game["made_with"]) >= (0, 70, 0)
+            and (game["created_at"] or 0) >= COUNTRY_KIT_FROM and country_craft_game(game))
+
+
+def _start_countries(game):
+    """0.70+ games that have started: the country in each seat, for the map's starts."""
+    try:
+        kept = game["start_countries"]
+    except (KeyError, IndexError):
+        return None
+    return tuple(json.loads(kept)) if kept else None
+
+
+def _countries_taken(conn, code, but=None):
+    return {r["country"] for r in conn.execute("SELECT uid, country FROM players WHERE code=?", (code,))
+            if r["country"] and r["uid"] != but}
+
+
+COUNTRY_CENTS, ALL_CENTS = 99, 999
+COMPUTERS = 5                        # how many computers one purchase is open on at a time
+COMPUTER_GONE = 90 * 86400           # one that hasn't asked for this long no longer counts
+
+
+def open_countries(conn, uid):
+    """The countries this player may choose. The one place that decides it: creating,
+    joining, dealing, changing and the picker all ask here, never the add-on."""
+    return (set(game_state.rules.SPECIALS) - LOCKED_COUNTRIES) | {c for o in _unlocked(conn, uid) for c in json.loads(o["countries"])}
+
+
+def _unlocked(conn, uid):
+    """The paid orders open to this player: not the refunded ones."""
+    return conn.execute("SELECT o.* FROM unlocks u JOIN orders o ON o.id=u.order_id LEFT JOIN refunds f ON f.payment=o.payment "
+                        "WHERE u.uid=? AND o.paid_at IS NOT NULL AND f.payment IS NULL ORDER BY o.paid_at", (uid,)).fetchall()
+
+
+def _wallets(data):
+    """The purchase ids a client sent: from its Anki collection, so the same on every
+    computer that syncs it."""
+    sent = data.get("wallets")
+    return [w for w in (sent if isinstance(sent, list) else [])[:20]
+            if isinstance(w, str) and len(w) == 32 and all(c in "0123456789abcdef" for c in w)]
+
+
+def _open_here(conn, uid, wallets):
+    """Open what these purchase ids paid for on this computer too. True if one of them is
+    already open on as many as it may be."""
+    full, t = False, now()
+    if not wallets:
+        return full
+    marks = ",".join("?" * len(wallets))
+    if not conn.execute("SELECT 1 FROM orders WHERE wallet IN (%s) AND paid_at IS NOT NULL LIMIT 1" % marks, wallets).fetchone():
+        return full
+    conn.execute("BEGIN IMMEDIATE")
+    for order in conn.execute("SELECT o.id FROM orders o LEFT JOIN refunds f ON f.payment=o.payment WHERE o.wallet IN (%s) "
+                              "AND o.paid_at IS NOT NULL AND f.payment IS NULL" % marks, wallets).fetchall():
+        others = conn.execute("SELECT COUNT(*) FROM unlocks WHERE order_id=? AND uid<>? AND at>?",
+                              (order["id"], uid, t - COMPUTER_GONE)).fetchone()[0]
+        mine = conn.execute("SELECT at FROM unlocks WHERE order_id=? AND uid=?", (order["id"], uid)).fetchone()
+        if mine or others < COMPUTERS:
+            if not mine or mine["at"] < t - 86400:
+                conn.execute("INSERT OR REPLACE INTO unlocks (uid, order_id, at) VALUES (?,?,?)", (uid, order["id"], t))
+        else:
+            full = True
+    conn.commit()
+    return full
+
+
+def finish_order(conn, order):
+    """An order is paid: unlock it for whoever placed it. Safe to repeat (a shop may tell
+    us twice). True if it's paid, now or before."""
+    row = conn.execute("SELECT * FROM orders WHERE id=?", (order,)).fetchone()
+    if not row:
+        return False
+    if not row["paid_at"]:
+        conn.execute("UPDATE orders SET paid_at=? WHERE id=?", (now(), order))
+        conn.execute("INSERT INTO unlocks (uid, order_id, at) VALUES (?,?,?)", (row["uid"], order, now()))
+    return True
+
+
+# -- the shop (Stripe Checkout) -------------------------------------------------
+# Paying happens on Stripe's own page. Three things talk to it: _open_session (a page
+# to pay on), shop_hook (its signed messages) and _ask_shop (in case one got lost).
+# The keys live in the server's environment, never in this file. Without both there
+# is no shop, so lock nothing.
+SHOP_KEY = os.environ.get("REALM_SHOP_KEY", "")
+SHOP_SECRET = os.environ.get("REALM_SHOP_SECRET", "")
+SHOP_API = os.environ.get("REALM_SHOP_API", "https://api.stripe.com").rstrip("/")
+SITE = os.environ.get("REALM_SITE", "https://136-67-196-233.sslip.io").rstrip("/")
+SHOP_MANAGED = os.environ.get("REALM_SHOP_MANAGED", "1") != "0"      # Stripe handles sales tax and disputes
+SHOP_VERSION = "2025-03-31.basil"
+SHOP_TAX_CODE = "txcd_10201000"      # video games
+SHOP_TIMEOUT = 8                     # under the add-on's own 12 seconds
+HOOK_TOLERANCE = 300                 # how old a signed message may be
+PAGE_LASTS = 12 * 3600               # an unpaid page is offered again this long (Stripe closes it after 24 hours)
+ORDERS_AN_HOUR = 12
+
+
+class ShopError(Exception):
+    pass
+
+
+def shop_open():
+    return bool(SHOP_KEY and SHOP_SECRET)
+
+
+# The beta: paid countries unlock for nothing, and stay unlocked once this is taken away.
+# SHOP_PAYERS still pay: the player ids of whoever is trying the shop itself.
+SHOP_FREE = os.environ.get("REALM_SHOP_FREE", "") == "1"
+SHOP_PAYERS = frozenset(u for u in os.environ.get("REALM_SHOP_PAYERS", "").replace(" ", "").split(",") if u)
+
+
+def shop_free(uid):
+    return SHOP_FREE and uid not in SHOP_PAYERS
+
+
+# Countries not everyone may choose: the paid ones once there's a shop or a beta, else none. Computer
+# players may play any. Keep more than six open, so every seat can be dealt one.
+LOCKED_COUNTRIES = frozenset(game_state.rules.PAID_COUNTRIES) if BOTS_AVAILABLE and (shop_open() or SHOP_FREE) else frozenset()
+
+
+def _price(cents):
+    return "$%d.%02d" % divmod(cents, 100)
+
+
+def _shop_call(path, form=None, once=None):
+    """One call to Stripe. `once` makes a repeated call count once."""
+    head = {"Authorization": "Bearer " + SHOP_KEY, "Stripe-Version": SHOP_VERSION}
+    if once:
+        head["Idempotency-Key"] = once
+    body = urllib.parse.urlencode(form).encode() if form is not None else None
+    try:
+        with urllib.request.urlopen(urllib.request.Request(SHOP_API + path, body, head), timeout=SHOP_TIMEOUT) as resp:
+            out = json.loads(resp.read())
+    except (OSError, ValueError) as exc:         # urllib's own errors are OSErrors
+        why = exc
+        if isinstance(exc, urllib.error.HTTPError):
+            try:
+                why = json.loads(exc.read())["error"]["message"]      # Stripe says what's wrong
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+        app.logger.warning("shop: %s: %s", path.split("?")[0], why)
+        raise ShopError(str(exc))
+    if not isinstance(out, dict):
+        raise ShopError("not an answer")
+    return out
+
+
+def _open_session(order, countries, cents):
+    """A page to pay for this order on. Stripe is told the order and what it's for,
+    never who is buying."""
+    name = countries[0] if len(countries) == 1 else "%d countries" % len(countries)
+    form = {
+        "mode": "payment", "client_reference_id": order,
+        "line_items[0][quantity]": 1,
+        "line_items[0][price_data][currency]": "usd",
+        "line_items[0][price_data][unit_amount]": cents,
+        "line_items[0][price_data][product_data][name]": "Realm Empires: " + name,
+        "line_items[0][price_data][product_data][tax_code]": SHOP_TAX_CODE,
+        "success_url": SITE + "/shop/done", "cancel_url": SITE + "/shop/back"}
+    if SHOP_MANAGED:
+        form["managed_payments[enabled]"] = "true"
+    return _shop_call("/v1/checkout/sessions", form, once=order)
+
+
+def _shop_note(conn, what, about=None):
+    app.logger.warning("shop: %s (%s)", what, about)
+    conn.execute("INSERT INTO shop_log (at, what, about) VALUES (?,?,?)", (now(), what, str(about or "")[:200]))
+
+
+def _settle(conn, session):
+    """What Stripe says about a page: unlock its order if it's paid and everything
+    matches what we asked for. The caller commits."""
+    row = conn.execute("SELECT * FROM orders WHERE id=?", (str(session.get("client_reference_id") or ""),)).fetchone()
+    if not row:
+        _shop_note(conn, "no such order", session.get("id"))
+        return False
+    if session.get("payment_status") != "paid":      # a slow way to pay: another message follows
+        return False
+    wrong = ("page" if not row["session"] or session.get("id") != row["session"] else
+             "currency" if session.get("currency") != "usd" else
+             "amount" if session.get("amount_subtotal") != row["amount"] else
+             "mode" if bool(session.get("livemode")) != ("_live_" in SHOP_KEY) else
+             "payment" if not isinstance(session.get("payment_intent"), str) else None)
+    if wrong:
+        _shop_note(conn, "wrong " + wrong, session.get("id"))
+        return False
+    conn.execute("UPDATE orders SET payment=? WHERE id=?", (session["payment_intent"], row["id"]))
+    return finish_order(conn, row["id"])
+
+
+def _ask_shop(conn, uid):
+    """Ask Stripe about this player's unpaid orders, in case its message never came.
+    Often while they're likely to be paying, seldom after that."""
+    t = now()
+    rows = conn.execute(
+        "SELECT id, session FROM orders WHERE uid=? AND paid_at IS NULL AND session IS NOT NULL AND made_at>? "
+        "AND (asked_at IS NULL OR asked_at <= ? - CASE WHEN made_at > ? THEN 15 ELSE 600 END) ORDER BY made_at DESC LIMIT 2",
+        (uid, t - 3 * 86400, t, t - 1800)).fetchall()
+    for row in rows:
+        conn.execute("UPDATE orders SET asked_at=? WHERE id=?", (t, row["id"]))
+        conn.commit()                                # never hold the database while we wait
+        try:
+            session = _shop_call("/v1/checkout/sessions/" + urllib.parse.quote(row["session"], safe=""))
+        except ShopError:
+            return
+        conn.execute("BEGIN IMMEDIATE")
+        _settle(conn, session)
+        conn.commit()
+
+
+def _signed(body, header):
+    """Did Stripe send this, just now? (Its scheme: HMAC-SHA256 over "time.body".)"""
+    parts = [p.strip().split("=", 1) for p in str(header or "").split(",") if "=" in p]
+    at = next((v for k, v in parts if k == "t"), "")
+    if not SHOP_SECRET or not (at.isascii() and at.isdigit()) or abs(now() - int(at)) > HOOK_TOLERANCE:
+        return False
+    want = hmac.new(SHOP_SECRET.encode(), at.encode() + b"." + body, hashlib.sha256).hexdigest()
+    return any(k == "v1" and hmac.compare_digest(want.encode(), v.encode()) for k, v in parts)
+
+
+def _pick_country(conn, game, slot, wanted=None, uid=None):
+    """The country for this seat: the one asked for if it's open to them and nobody has
+    it, else the next one the match deals. None in games that only name cities."""
+    if not country_craft_game(game):
+        return None
+    taken = _countries_taken(conn, game["code"], uid)
+    mine = open_countries(conn, uid) if uid else set(game_state.rules.SPECIALS)      # no uid: a computer player
+    if wanted in mine and wanted not in taken:
+        return wanted
+    left = [c for c in game_state.countries.dealt(game["seed"], True) if c not in taken]
+    return next((c for c in left if c in mine), left[0])
+
+
+def seat_country(game, row):
+    """A seated player's country (stored in the games that let you choose)."""
+    return (row["country"] if country_craft_game(game) else None) or game_state.countries.country_for(game["seed"], row["slot"])
+
+
 # When the 0.64 server went live.
 NEW_LANDS_FROM = 1798236902
 
@@ -479,6 +788,16 @@ def new_lands_game(game):
 
 def _new_lands_now(data):
     return version_tuple(data.get("version")) >= (0, 64, 0) and time.time() >= NEW_LANDS_FROM
+
+
+# When the 0.69 server went live.
+LOOP_FROM = 1798426411
+
+
+def _loop_now(data):
+    """0.69+ games: the map's east and west sides join. A game's own map size says
+    whether it does (wider than tall: mapgen.generate), so nothing else is stored."""
+    return version_tuple(data.get("version")) >= (0, 69, 0) and time.time() >= LOOP_FROM
 
 
 def trial_science_cost(game):
@@ -643,6 +962,47 @@ def level_pace_of(game):
     return (game["level_pace"] or 1.0) if paced_lengths_game(game) else 1.0
 
 
+def _game_starts(conn, code):
+    """The game leaves its waiting room: everything settled by who is in it."""
+    _pace_by_level(conn, code)
+    _settle_homelands(conn, code)
+
+
+def _settle_homelands(conn, code):
+    """0.70+ games: now that every country is known, each gets a start on land that suits it
+    (mapgen._suited_starts). Computer players begin again there; people's add-ons do the
+    same when they hear of it (homelands in __init__.py)."""
+    game = conn.execute("SELECT * FROM games WHERE code=?", (code,)).fetchone()
+    if not BOTS_AVAILABLE or not game or not country_kit_game(game) or not game["map_w"] or game["start_countries"]:
+        return
+    rows = conn.execute("SELECT * FROM players WHERE code=?", (code,)).fetchall()
+    seats = [None] * int(game["max_players"])
+    for r in rows:
+        if 0 <= r["slot"] < len(seats):
+            seats[r["slot"]] = seat_country(game, r)
+    conn.execute("UPDATE games SET start_countries=? WHERE code=?", (json.dumps(seats), code))
+    game = conn.execute("SELECT * FROM games WHERE code=?", (code,)).fetchone()
+    conn.execute("DELETE FROM claims WHERE code=?", (code,))
+    conn.execute("UPDATE players SET empire=NULL WHERE code=? AND bot IS NULL", (code,))
+    for r in rows:
+        kept = r["bot"] and conn.execute("SELECT empire FROM bots WHERE code=? AND uid=?", (code, r["uid"])).fetchone()
+        if kept:
+            aim = (json.loads(kept["empire"]).get("ai") or {}).get("strategy") or _pick_strategy(conn, code, r["country"])
+            e, public = _new_bot(game, r["uid"], r["name"], r["slot"], r["country"], r["baseline"], aim, r["bot"])
+            conn.execute("UPDATE bots SET empire=? WHERE code=? AND uid=?", (json.dumps(e), code, r["uid"]))
+            conn.execute("UPDATE players SET empire=? WHERE code=? AND uid=?", (json.dumps(public), code, r["uid"]))
+            _record_claims(conn, code, r["uid"], public)
+
+
+def _at_old_start(game, slot, empire):
+    """An empire begun before its country's start was settled: its add-on hasn't heard yet."""
+    if not _start_countries(game) or not empire.get("cities"):
+        return False
+    starts = _base_world(game)["starts"]
+    first = empire["cities"][0]
+    return [first.get("q"), first.get("r")] != list(starts[slot % len(starts)])
+
+
 def _pace_by_level(conn, code):
     """As a 0.55.4+ game starts: games against Easy computer players are won later
     and against Hard ones sooner. Scales the Renown and Frontier targets the
@@ -754,6 +1114,41 @@ def espionage_game(game):
     return version_tuple(game["made_with"]) >= (0, 35, 0)
 
 
+KEYED = ("/countries", "/buy", "/country")      # nobody does these without a key
+
+
+def _key_ok(conn, uid, key, must=False):
+    """Is this really them? A player's first key is kept (as a hash) and asked for ever
+    after. Add-ons from before keys send none, and play on until they update."""
+    given = hashlib.sha256(key.encode()).hexdigest() if isinstance(key, str) and 32 <= len(key) <= 128 else None
+    row = conn.execute("SELECT hash FROM player_keys WHERE uid=?", (uid,)).fetchone()
+    if not row and given:
+        conn.execute("INSERT OR IGNORE INTO player_keys (uid, hash, at) VALUES (?,?,?)", (uid, given, now()))
+        conn.commit()
+        row = conn.execute("SELECT hash FROM player_keys WHERE uid=?", (uid,)).fetchone()
+    if not row:
+        return not must
+    return bool(given) and hmac.compare_digest(given, row["hash"])
+
+
+@app.before_request
+def check_player():
+    """Every request that says who it's from proves it here, before anything else."""
+    if request.method != "POST" or request.path == "/shop/hook":
+        return None
+    data = request.get_json(silent=True) or {}       # as require() reads it: nothing there names nobody
+    if not isinstance(data, dict):
+        return jsonify(error="not a request"), 400
+    uid = data.get("uid")
+    if uid is None:
+        return None
+    if not isinstance(uid, str) or len(uid) > 64:
+        return jsonify(error="not a player"), 400
+    if not _key_ok(db(), uid, data.get("key"), request.path in KEYED):
+        return jsonify(error="The server couldn't confirm it's you. Try again, or leave your game to start fresh.", why="wrong_key"), 403
+    return None
+
+
 def require(*fields):
     data = request.get_json(silent=True) or {}
     missing = [f for f in fields if not data.get(f)]
@@ -797,6 +1192,8 @@ PROVINCES_TO_WIN = 3   # mirrors rules.PROVINCES_TO_WIN for no-bot deployments
 
 
 def _hex_distance(a, b):
+    if BOTS_AVAILABLE:
+        return mapgen.distance(a, b)             # knows the way round a looping map
     dq, dr = a[0] - b[0], a[1] - b[1]
     return (abs(dq) + abs(dq + dr) + abs(dr)) // 2
 
@@ -1001,7 +1398,9 @@ def _empire_from_public(game, row):
     e = game_state.new_empire(uid, row["name"], row["baseline"] or 100, (first["q"], first["r"]))
     e["target_days"] = game["target_days"]
     e["trial_science_cost"] = trial_science_cost(game)
-    e["country"] = game_state.countries.country_for(game["seed"], row["slot"])
+    e["country_craft"], e["country_kit"] = country_craft_game(game), country_kit_game(game)
+    e["country"] = seat_country(game, row)
+    e["country_begun"] = True
     for c in pub["cities"]:
         n = len(e["cities"])
         game_state.found_city(e, world, c["q"], c["r"], c.get("name"))
@@ -1121,7 +1520,7 @@ def create():
 
     map_w, map_h = _map_size(data)
     if map_w and BOTS_AVAILABLE and _new_lands_now(data):
-        map_w, map_h = mapgen.size_for_players(players, True)     # the client is told the size back
+        map_w, map_h = mapgen.size_for_players(players, True, _loop_now(data))     # the client is told the size back
     try:
         win_wonders = max(1, min(int(data.get("win_wonders") or DEFAULT_WIN_WONDERS), 12))
     except (TypeError, ValueError):
@@ -1149,13 +1548,14 @@ def create():
         # Everyone else is a computer, so there's nobody to wait for.
         if data.get("start") and bots == players - 1:
             conn.execute("UPDATE games SET status='active', started_at=? WHERE code=?", (now(), code))
-            _pace_by_level(conn, code)
+            _game_starts(conn, code)
             win_culture, win_tiles = conn.execute(
                 "SELECT win_culture, win_tiles FROM games WHERE code=?", (code,)).fetchone()
             status = "active"
     conn.commit()
     return jsonify(code=code, seed=seed, slot=0, max_players=players, target_days=days,
                    server_day_key=1 if status == "active" else 0,
+                   start_countries=_start_countries(conn.execute("SELECT * FROM games WHERE code=?", (code,)).fetchone()),
                    map_w=map_w, map_h=map_h, win_culture=win_culture, win_tiles=win_tiles,
                    wonder_sites=bool(data.get("wonder_sites")),
                    science_victory=version_tuple(data.get("version")) >= (0, 9, 0), status=status,
@@ -1197,6 +1597,12 @@ def create():
                    works=version_tuple(data.get("version")) >= (0, 49, 0),
                    wonder_land=(version_tuple(data.get("version")) >= (0, 64, 0)
                                 and time.time() >= WONDER_LAND_FROM),
+                   wonder_craft=(version_tuple(data.get("version")) >= (0, 69, 0)
+                                 and time.time() >= WONDER_CRAFT_FROM),
+                   country_craft=(version_tuple(data.get("version")) >= (0, 69, 0)
+                                  and time.time() >= COUNTRY_CRAFT_FROM),
+                   country_kit=(version_tuple(data.get("version")) >= (0, 70, 0)
+                                and time.time() >= max(COUNTRY_KIT_FROM, COUNTRY_CRAFT_FROM)),
                    new_lands=_new_lands_now(data),
                    wonder_ground=version_tuple(data.get("version")) >= (0, 66, 0) and _new_lands_now(data),
                    capital_boost=version_tuple(data.get("version")) >= (0, 50, 0),
@@ -1233,7 +1639,8 @@ def _lobby_response(conn, game, uid, slot):
                 resource_rarity=resource_rarity_game(game),
                 border_rivers=border_rivers_game(game),
                 more_wonders=more_wonders_game(game),
-                more_resources=more_resources_game(game), wonder_land=wonder_land_game(game),
+                more_resources=more_resources_game(game), wonder_land=wonder_land_game(game), wonder_craft=wonder_craft_game(game),
+                country_craft=country_craft_game(game), country_kit=country_kit_game(game), start_countries=_start_countries(game),
                 new_lands=new_lands_game(game), wonder_ground=wonder_ground_game(game),
                 sustainable_frontier=sustainable_frontier_game(game),
                 province_frontier=province_frontier_game(game),
@@ -1317,7 +1724,7 @@ def quick_match():
     if not map_w:
         return jsonify(error="invalid map size"), 400
     if BOTS_AVAILABLE and _new_lands_now(data):
-        map_w, map_h = mapgen.size_for_players(players, True)
+        map_w, map_h = mapgen.size_for_players(players, True, _loop_now(data))
 
     conn = db()
     conn.execute("BEGIN IMMEDIATE")
@@ -1362,7 +1769,7 @@ def quick_match():
     if seated >= game["max_players"] and game["status"] == "lobby":
         conn.execute("UPDATE games SET status='active', started_at=? WHERE code=?",
                      (now(), game["code"]))
-        _pace_by_level(conn, game["code"])
+        _game_starts(conn, game["code"])
         game = conn.execute("SELECT * FROM games WHERE code=?", (game["code"],)).fetchone()
     conn.commit()
     return jsonify(**_lobby_response(conn, game, data["uid"], slot))
@@ -1379,12 +1786,14 @@ def _bounded_int(value, lo, hi):
 
 def _seat(conn, code, data, slot):
     """Seat a person in a game. One game at a time: joining one leaves the rest."""
+    game = conn.execute("SELECT * FROM games WHERE code=?", (code,)).fetchone()
+    country = _pick_country(conn, game, slot, data.get("country"), data["uid"]) if BOTS_AVAILABLE else None
     conn.execute(
         "INSERT OR REPLACE INTO players"
-        " (uid, code, name, baseline, slot, empire, score, day, last_seen, version)"
-        " VALUES (?,?,?,?,?,NULL,0,1,?,?)",
+        " (uid, code, name, baseline, slot, empire, score, day, last_seen, version, country)"
+        " VALUES (?,?,?,?,?,NULL,0,1,?,?,?)",
         (data["uid"], code, data["name"][:24], int(data["baseline"]), slot,
-         now(), data.get("version")),
+         now(), data.get("version"), country),
     )
     for other in _other_games(conn, data["uid"], code):
         _leave(conn, other, data["uid"])
@@ -1439,7 +1848,7 @@ def join():
                                 (code,)).fetchone()["c"]
     if game["is_public"] and game["status"] == "lobby" and seated_count >= game["max_players"]:
         conn.execute("UPDATE games SET status='active', started_at=? WHERE code=?", (now(), code))
-        _pace_by_level(conn, code)
+        _game_starts(conn, code)
         game = conn.execute("SELECT * FROM games WHERE code=?", (code,)).fetchone()
     conn.commit()
 
@@ -1455,7 +1864,7 @@ def _free_slot(conn, code, max_players):
 
 def _roster(conn, code):
     rows = conn.execute(
-        "SELECT uid, name, slot, score, day, last_seen, baseline, empire, bot"
+        "SELECT uid, name, slot, score, day, last_seen, baseline, empire, bot, country"
         " FROM players WHERE code=? ORDER BY slot", (code,)
     ).fetchall()
     t = now()
@@ -1473,7 +1882,7 @@ def _roster(conn, code):
             "uid": r["uid"], "name": r["name"], "slot": r["slot"],
             "score": r["score"], "day": r["day"], "baseline": r["baseline"],
             "dormant": not r["bot"] and (t - r["last_seen"]) > DORMANT_SECONDS,
-            "bot": r["bot"],
+            "bot": r["bot"], "country": r["country"],
             "seconds_since_seen": t - r["last_seen"],
             # The map draws rival cities from here; without them you could see a
             # rival's borders but never the cities inside them.
@@ -1523,6 +1932,7 @@ def _roster(conn, code):
                               if empire.get("frontier_land") is not None else None),
             "debug": bool(empire.get("debug_used")),
             "techs": len(empire.get("techs") or []),
+            **_kit_row(empire),
             "wonders": list(dict.fromkeys(empire.get("wonders") or []))[:12],
             "wonder_production": int(empire.get("wonder_production") or 0),
             "victory_progress": float(empire.get("victory_progress") or 0),
@@ -1533,6 +1943,17 @@ def _roster(conn, code):
             "frontier_ready": bool(empire.get("frontier_ready", True)),
         })
     return out
+
+
+def _kit_row(empire):
+    """0.70+ games: what a rival's own things need to know of this player. People's
+    empires say it themselves (net.public_empire); a computer player's is worked out."""
+    if not (empire.get("country_kit") or empire.get("known")):
+        return {}
+    techs = empire.get("techs") or []
+    return {"known": [str(t) for t in (techs.get("researched") or [] if isinstance(techs, dict) else techs)][:120],
+            "fireproof": bool(empire.get("fireproof") or game_state.special(empire, "fire_mountains")),
+            "walls": [str(k)[:12] for k in empire.get("walls") or (empire.get("kit") or {}).get("wall") or ()][:200]}
 
 
 def _roster_for(conn, code, uid):
@@ -1562,10 +1983,10 @@ def start():
         return jsonify(error="already started"), 409
     conn.execute("UPDATE games SET status='active', started_at=? WHERE code=?",
                  (now(), code))
-    _pace_by_level(conn, code)
+    _game_starts(conn, code)
     conn.commit()
     game = conn.execute("SELECT * FROM games WHERE code=?", (code,)).fetchone()
-    return jsonify(ok=True, status="active", host=game["host"],
+    return jsonify(ok=True, status="active", host=game["host"], start_countries=_start_countries(game),
                    server_day_key=server_match_day(game), players=_roster(conn, code))
 
 
@@ -1590,6 +2011,8 @@ def sync():
         return jsonify(error="not in this game"), 403
 
     empire = data.get("empire")
+    if empire and _at_old_start(game, me["slot"], empire):
+        empire = None
     if empire:
         score = int(empire.get("score", 0))
         elapsed_h = max((now() - me["last_seen"]) / 3600.0, 1 / 60.0)
@@ -1656,7 +2079,8 @@ def sync():
         resource_rarity=resource_rarity_game(game),
         border_rivers=border_rivers_game(game),
         more_wonders=more_wonders_game(game),
-        more_resources=more_resources_game(game), wonder_land=wonder_land_game(game),
+        more_resources=more_resources_game(game), wonder_land=wonder_land_game(game), wonder_craft=wonder_craft_game(game),
+        country_craft=country_craft_game(game), country_kit=country_kit_game(game), start_countries=_start_countries(game),
                 new_lands=new_lands_game(game), wonder_ground=wonder_ground_game(game),
         sustainable_frontier=sustainable_frontier_game(game),
         province_frontier=province_frontier_game(game),
@@ -1728,6 +2152,9 @@ def _outpost_zone(conn, code, uid):
             try:
                 q, r = int(o["q"]), int(o["r"])
             except (KeyError, TypeError, ValueError):
+                continue
+            if BOTS_AVAILABLE:
+                zone.update(mapgen.neighbor_keys(f"{q},{r}"))
                 continue
             for dq, dr in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1)):
                 zone.add(f"{q + dq},{r + dr}")
@@ -2296,10 +2723,11 @@ def _base_world(game):
     more = more_wonders_game(game)
     stock = more_resources_game(game)
     nature = wonder_land_game(game)
+    craft = wonder_craft_game(game)
     lands = new_lands_game(game)
     ground = wonder_ground_game(game)
     glove = True if foxglove_spread_game(game) else "few" if foxglove_few_game(game) else "near" if trial_unlocks_game(game) else False
-    k = (game["seed"], game["map_w"], game["map_h"], game["max_players"], expanded, varied, rarity, volcanoes, borders, more, stock, nature, lands, ground, glove)
+    k = (game["seed"], game["map_w"], game["map_h"], game["max_players"], expanded, varied, rarity, volcanoes, borders, more, stock, nature, craft, lands, ground, glove, _start_countries(game))
     if k not in _base_worlds:
         if len(_base_worlds) > 32:
             _base_worlds.clear()
@@ -2307,8 +2735,8 @@ def _base_world(game):
                                           players=game["max_players"], expanded_biomes=expanded,
                                           varied_terrain=varied, resource_rarity=rarity,
                                           volcanoes=volcanoes, border_rivers=borders, more_wonders=more,
-                                          more_resources=stock, wonder_land=nature, new_lands=lands, wonder_ground=ground,
-                                          foxglove=glove)
+                                          more_resources=stock, wonder_land=nature, wonder_craft=craft, new_lands=lands, wonder_ground=ground,
+                                          foxglove=glove, countries=_start_countries(game))
     return _base_worlds[k]
 
 
@@ -2347,6 +2775,7 @@ def _public_rows(roster, uid, missions=False):
         "upgraded": p.get("upgraded") or [],
         "repaired": p.get("repaired") or {},
         "land": p["land_tiles"], "dormant": p["dormant"],
+        **{k: p[k] for k in ("known", "fireproof", "walls") if k in p},
         **({"frontier_land": p["frontier_land"]} if p.get("frontier_land") is not None else {}),
         "wonder_progress": max(p["victory_progress"], float(len(set(p["wonders"])))),
         "science_progress": p.get("science_progress", 0.0), "science": p.get("science") or {},
@@ -2355,14 +2784,14 @@ def _public_rows(roster, uid, missions=False):
     } for p in roster if p["uid"] != uid]
 
 
-def _pick_strategy(conn, code):
+def _pick_strategy(conn, code, country=None):
     """Spread a game's computer players across the victories."""
     game = conn.execute("SELECT made_with FROM games WHERE code=?", (code,)).fetchone()
     choices = ai.rules.VICTORIES if game and science_game(game) else ("wonders", "renown", "frontier")
     used = [(json.loads(r["empire"]).get("ai") or {}).get("strategy")
             for r in conn.execute("SELECT empire FROM bots WHERE code=?", (code,))]
     fewest = min(used.count(v) for v in choices)
-    return random.choice([v for v in choices if used.count(v) == fewest])
+    return ai.goal_for(country, [v for v in choices if used.count(v) == fewest])
 
 
 def _seat_bot(conn, game, level, baseline):
@@ -2371,7 +2800,22 @@ def _seat_bot(conn, game, level, baseline):
     uid = BOT_PREFIX + "".join(random.choice("0123456789abcdef") for _ in range(12))
     slot = _free_slot(conn, code, game["max_players"])
     # Named for the country its seat is dealt, whose cities it will found.
-    name = game_state.countries.leader_of(game_state.countries.country_for(game["seed"], slot))
+    country = _pick_country(conn, game, slot)
+    name = game_state.countries.leader_of(country or game_state.countries.country_for(game["seed"], slot))
+    e, public = _new_bot(game, uid, name, slot, country, baseline,
+                         _pick_strategy(conn, code, country if country_kit_game(game) else None), level)
+    conn.execute(
+        "INSERT INTO players (uid, code, name, baseline, slot, empire, score, day, last_seen, version, bot, country)"
+        " VALUES (?,?,?,?,?,?,0,1,?,?,?,?)",
+        (uid, code, name, baseline, slot, json.dumps(public), now(), LATEST_CLIENT_VERSION, level, country))
+    conn.execute("INSERT INTO bots (code, uid, level, empire) VALUES (?,?,?,?)",
+                 (code, uid, level, json.dumps(e)))
+    _record_claims(conn, code, uid, public)
+    return uid
+
+
+def _new_bot(game, uid, name, slot, country, baseline, aim, level):
+    """A computer player at its start: (its empire, what others see of it)."""
     world = _game_world(game)
     start = world["starts"][slot % len(world["starts"])]
     e = game_state.new_empire(uid, name, baseline, start)
@@ -2412,6 +2856,7 @@ def _seat_bot(conn, game, level, baseline):
     e["double_science"] = double_science_game(game)
     e["trial_unlocks"] = trial_unlocks_game(game)
     e["wonder_land"] = wonder_land_game(game)
+    e["wonder_craft"] = wonder_craft_game(game)
     e["new_lands"] = new_lands_game(game)
     e["level_pace"] = level_pace_of(game)
     e["spy_missions"] = spy_missions_game(game)
@@ -2422,19 +2867,13 @@ def _seat_bot(conn, game, level, baseline):
     e["eureka_seed"] = game["seed"]
     e["frontier_target"] = (round(game["win_tiles"] * ai.rules.PAIRED_UPKEEP_TARGET_MULT)
                             if paired_province_game(game) else game["win_tiles"])
-    e["country"] = game_state.countries.country_for(game["seed"], slot)
+    e["country_craft"], e["country_kit"] = country_craft_game(game), country_kit_game(game)
+    e["country"] = country or game_state.countries.country_for(game["seed"], slot)
+    game_state.begin_country(e)
     game_state.found_city(e, world, start[0], start[1])
     game_state.set_research(e, "pottery")
-    ai.seat(e, _pick_strategy(conn, code), level)
-    public = game_net.public_empire(e, world)
-    conn.execute(
-        "INSERT INTO players (uid, code, name, baseline, slot, empire, score, day, last_seen, version, bot)"
-        " VALUES (?,?,?,?,?,?,0,1,?,?,?)",
-        (uid, code, name, baseline, slot, json.dumps(public), now(), LATEST_CLIENT_VERSION, level))
-    conn.execute("INSERT INTO bots (code, uid, level, empire) VALUES (?,?,?,?)",
-                 (code, uid, level, json.dumps(e)))
-    _record_claims(conn, code, uid, public)
-    return uid
+    ai.seat(e, aim, level)
+    return e, game_net.public_empire(e, world)
 
 
 def _advance_bots(conn, game):
@@ -2570,6 +3009,8 @@ def _step_bot(conn, game, uid, people_day):
     e["double_science"] = double_science_game(game)
     e["trial_unlocks"] = trial_unlocks_game(game)
     e["wonder_land"] = wonder_land_game(game)
+    e["wonder_craft"] = wonder_craft_game(game)
+    e["country_craft"], e["country_kit"] = country_craft_game(game), country_kit_game(game)
     e["new_lands"] = new_lands_game(game)
     e["level_pace"] = level_pace_of(game)
     e["spy_missions"] = spy_missions_game(game)
@@ -2691,10 +3132,157 @@ def add_bot():
     if game["is_public"] and seated >= game["max_players"]:
         conn.execute("UPDATE games SET status='active', started_at=? WHERE code=?",
                      (now(), game["code"]))
-        _pace_by_level(conn, game["code"])
+        _game_starts(conn, game["code"])
     conn.commit()
     return jsonify(ok=True, status="active" if game["is_public"] and seated >= game["max_players"] else "lobby",
+                   start_countries=_start_countries(conn.execute("SELECT * FROM games WHERE code=?", (game["code"],)).fetchone()),
                    host=game["host"], players=_roster(conn, game["code"]))
+
+
+@app.route("/countries", methods=["POST"])
+def list_countries():
+    """0.69+, for the picker: the countries closed to this player, and with a game's
+    code, who already has which."""
+    data, missing = require("uid")
+    if missing:
+        return jsonify(error=f"missing: {', '.join(missing)}"), 400
+    conn = db()
+    code = str(data.get("code") or "").strip().upper()
+    game = conn.execute("SELECT * FROM games WHERE code=?", (code,)).fetchone() if code else None
+    if code and not game:
+        return jsonify(error="no such game"), 404
+    taken = {}
+    if game and country_craft_game(game):
+        taken = {r["country"]: r["name"] for r in conn.execute(
+            "SELECT uid, name, country FROM players WHERE code=?", (code,)) if r["country"] and r["uid"] != data["uid"]}
+    if LOCKED_COUNTRIES and shop_open():
+        _ask_shop(conn, data["uid"])
+    full = _open_here(conn, data["uid"], _wallets(data))
+    locked = sorted(set(game_state.rules.SPECIALS) - open_countries(conn, data["uid"]))
+    out = dict(locked=locked, taken=taken, choose=bool(country_craft_game(game)) if game else True)
+    if LOCKED_COUNTRIES:
+        # Purchase ids open here: the add-on keeps them in the collection.
+        out["wallets"] = sorted({o["wallet"] for o in _unlocked(conn, data["uid"]) if o["wallet"]})
+        out["full"] = full
+        free = shop_free(data["uid"])
+        out["shop"] = {"price": _price(COUNTRY_CENTS), "all": _price(ALL_CENTS), "free": free} if free or shop_open() else None
+    return jsonify(**out)
+
+
+@app.route("/buy", methods=["POST"])
+def buy_country():
+    """Start buying one country, or every one still locked: the page to pay on."""
+    data, missing = require("uid", "item")
+    if missing:
+        return jsonify(error=f"missing: {', '.join(missing)}"), 400
+    conn = db()
+    conn.execute("BEGIN IMMEDIATE")
+    locked = set(game_state.rules.SPECIALS) - open_countries(conn, data["uid"])
+    want = sorted(locked) if data["item"] == "all" else [data["item"]] if data["item"] in locked else []
+    free = shop_free(data["uid"])
+    if not (free or shop_open()) or not want:
+        return jsonify(error="That can't be bought right now."), 409
+    if free:                                         # an order like any other, already settled
+        order = secrets.token_urlsafe(18)
+        conn.execute("INSERT INTO orders (id, uid, wallet, countries, made_at, amount) VALUES (?,?,?,?,?,0)",
+                     (order, data["uid"], (_wallets(data) or [None])[0], json.dumps(want), now()))
+        finish_order(conn, order)
+        conn.commit()
+        return jsonify(ok=True, free=True)
+    cents, t = ALL_CENTS if len(want) > 1 else COUNTRY_CENTS, now()
+    # Asked again: the same page, so nobody pays twice for one thing.
+    old = conn.execute("SELECT page FROM orders WHERE uid=? AND countries=? AND amount=? AND paid_at IS NULL AND page IS NOT NULL "
+                       "AND made_at>? ORDER BY made_at DESC", (data["uid"], json.dumps(want), cents, t - PAGE_LASTS)).fetchone()
+    if old:
+        return jsonify(url=old["page"])
+    if conn.execute("SELECT COUNT(*) FROM orders WHERE uid=? AND made_at>?", (data["uid"], t - 3600)).fetchone()[0] >= ORDERS_AN_HOUR:
+        return jsonify(error="That can't be bought right now."), 429
+    order = secrets.token_urlsafe(18)
+    conn.execute("INSERT INTO orders (id, uid, wallet, countries, made_at, amount) VALUES (?,?,?,?,?,?)",
+                 (order, data["uid"], (_wallets(data) or [None])[0], json.dumps(want), t, cents))
+    conn.commit()
+    try:
+        session = _open_session(order, want, cents)
+        page, sid = session["url"], session["id"]
+    except (ShopError, KeyError):
+        return jsonify(error="The shop can't be reached right now. Try again in a minute."), 502
+    conn.execute("UPDATE orders SET session=?, page=? WHERE id=?", (sid, page, order))
+    conn.commit()
+    return jsonify(url=page)
+
+
+@app.route("/shop/hook", methods=["POST"])
+def shop_hook():
+    """Stripe's messages: an order was paid, or refunded. They may come twice, late or
+    out of order. Anything but a 200 makes Stripe send it again."""
+    body = request.get_data()
+    if not _signed(body, request.headers.get("Stripe-Signature")):
+        return jsonify(error="bad signature"), 400
+    try:
+        event = json.loads(body)
+        kind, about = str(event["type"]), event["data"]["object"]
+        about["id"]
+    except (ValueError, KeyError, TypeError):
+        return jsonify(error="not an event"), 400
+    conn = db()
+    conn.execute("BEGIN IMMEDIATE")
+    if kind in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
+        _settle(conn, about)
+    elif kind == "charge.refunded" and about.get("refunded") is True and about.get("payment_intent"):      # all of it
+        conn.execute("INSERT OR IGNORE INTO refunds (payment, at) VALUES (?,?)", (str(about["payment_intent"]), now()))
+    conn.commit()
+    return jsonify(ok=True)
+
+
+# The page the browser lands on after paying, or after turning back.
+SHOP_WORDS = {
+    "en": ("Payment complete", "Go back to Anki. Your purchase unlocks there in a few seconds.",
+           "Nothing was charged", "Go back to Anki to try again."),
+    "es": ("Pago completado", "Vuelve a Anki. Tu compra se desbloquea allí en unos segundos.",
+           "No se ha cobrado nada", "Vuelve a Anki para intentarlo de nuevo."),
+    "zh": ("付款完成", "请回到 Anki。你购买的内容会在几秒内解锁。", "没有扣款", "请回到 Anki 重试。"),
+    "de": ("Zahlung abgeschlossen", "Geh zurück zu Anki. Dein Kauf wird dort in wenigen Sekunden freigeschaltet.",
+           "Es wurde nichts abgebucht", "Geh zurück zu Anki, um es noch einmal zu versuchen."),
+}
+
+
+@app.route("/shop/<which>", methods=["GET"])
+def shop_page(which):
+    if which not in ("done", "back"):
+        return jsonify(error="not found"), 404
+    lang = request.accept_languages.best_match(list(SHOP_WORDS)) or "en"
+    title, line = SHOP_WORDS[lang][0 if which == "done" else 2:][:2]
+    return ('<!doctype html><html lang="%s"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+            '<title>Realm Empires</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;'
+            'color:#fff;font:16px/1.5 -apple-system,"Segoe UI",sans-serif;text-align:center}main{padding:24px}'
+            'h1{font-size:26px;margin:0 0 8px}p{margin:0;color:#a8a8ad}</style><main><h1>%s</h1><p>%s</p></main></html>'
+            % (lang, title, line))
+
+
+@app.route("/country", methods=["POST"])
+def choose_country():
+    """0.69+: change your country while the game waits for players."""
+    data, missing = require("uid", "code", "country")
+    if missing:
+        return jsonify(error=f"missing: {', '.join(missing)}"), 400
+    conn = db()
+    conn.execute("BEGIN IMMEDIATE")
+    code = str(data["code"]).strip().upper()
+    game = conn.execute("SELECT * FROM games WHERE code=?", (code,)).fetchone()
+    row = conn.execute("SELECT slot FROM players WHERE code=? AND uid=? AND bot IS NULL", (code, data["uid"])).fetchone()
+    if not game or not row:
+        return jsonify(error="no such game"), 404
+    if game["status"] != "lobby" or not country_craft_game(game):
+        return jsonify(error="The game has already started."), 409
+    if data["country"] not in game_state.rules.SPECIALS:
+        return jsonify(error="No such country."), 400
+    if data["country"] not in open_countries(conn, data["uid"]):
+        return jsonify(error="That country isn't open to you."), 403
+    if data["country"] in _countries_taken(conn, code, data["uid"]):
+        return jsonify(error="Someone else has that country."), 409
+    conn.execute("UPDATE players SET country=? WHERE code=? AND uid=?", (data["country"], code, data["uid"]))
+    conn.commit()
+    return jsonify(ok=True, host=game["host"], status=game["status"], players=_roster(conn, code))
 
 
 @app.route("/remove_bot", methods=["POST"])

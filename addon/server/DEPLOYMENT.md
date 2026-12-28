@@ -172,3 +172,31 @@ save snapshots. The permission check is in Python, not just the page. Using the
 tools in an online game marks your empire, and other players see "used debug
 tools". A config from before this change that had `"debug": true` is turned
 into the file on the next profile load, and the entry is removed.
+
+## Player keys
+
+Everyone in a game sees everyone's player id, so each add-on also has a private key (in its
+save, sent with every request). The server keeps a hash of the first one it hears from a player
+and refuses anyone else (`player_keys`). Add-ons older than this send none and play on until they
+update. If someone is locked out, delete their row and their next request sets it again.
+
+## The shop (paid countries)
+
+Off until the server's environment has both `REALM_SHOP_KEY` (Stripe's secret key) and
+`REALM_SHOP_SECRET` (the webhook's signing secret). With both, the countries in
+`rules.PAID_COUNTRIES` lock. Keep the keys out of this folder.
+
+`REALM_SHOP_FREE=1` is the beta: the paid countries unlock for nothing, and stay unlocked for
+whoever took them when that line is removed. `REALM_SHOP_PAYERS` lists player ids (commas)
+who still pay, to try the real shop. Restart the server after changing either.
+
+In Stripe, point a webhook at `https://<server>/shop/hook` for `checkout.session.completed`,
+`checkout.session.async_payment_succeeded` and `charge.refunded`.
+
+Before a release run `tools/shop_test.py` (ends with ALL PASS). `tools/practice_shop.py`
+is the same shop to click through by hand.
+
+A purchase belongs to a random id kept in the buyer's Anki collection, so Anki's sync
+carries it to their other computers (5 at a time). Someone who lost their collection:
+find their payment in Stripe, then
+`python tools/shop_restore.py DATABASE pi_... GAMECODE "Their name"`.

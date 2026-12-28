@@ -45,6 +45,20 @@
     var w = Math.sqrt(3) * HEX;
     return { x: w * (col + 0.5 * (row & 1)), y: 1.5 * HEX * row };
   }
+  // A looping map on the flat map: how wide one time round is (0: this map has edges), and
+  // where the copy of a tile nearest to a place is. The window never shows a whole lap, so
+  // each tile shows once: the copy nearest the middle of the part being drawn.
+  var lapOf = { map: null, w: 0 }, flatMid = 0;
+  function lap() {
+    var m = S && S.map;
+    if (!m) return 0;
+    if (lapOf.map !== m) { var k; for (k in m.tiles) break; lapOf = { map: m, w: k && parseInt(k, 10) >= 500 ? Math.sqrt(3) * HEX * m.width : 0 }; }
+    return lapOf.w;
+  }
+  function nearX(x, to) { var L = lap(); return L ? x + L * Math.round((to - x) / L) : x; }
+  function hexNear(t, to) { var c = hexCenter(t.col, t.row); c.x = nearX(c.x, to); return c; }
+  function hexAt(t) { return hexNear(t, flatMid); }
+  function midX() { return (openWidth($("map")) / 2 - view.x) / view.scale; }      // the middle of what's on screen
   function hexPath(ctx, cx, cy, size) {
     ctx.beginPath();
     for (var i = 0; i < 6; i++) {
@@ -60,7 +74,7 @@
     var best = null, bestD = Infinity;
     var wx = (px - view.x) / view.scale, wy = (py - view.y) / view.scale;
     for (var k in S.map.tiles) {
-      var t = S.map.tiles[k], c = hexCenter(t.col, t.row);
+      var t = S.map.tiles[k], c = hexNear(t, wx);
       var d = (c.x - wx) * (c.x - wx) + (c.y - wy) * (c.y - wy);
       if (d < bestD) { bestD = d; best = t; }
     }
@@ -119,6 +133,45 @@
       ctx.beginPath();
       ctx.moveTo(x - size * 0.42, y); ctx.lineTo(x, y - size); ctx.lineTo(x + size * 0.42, y);
       ctx.closePath(); ctx.fill();
+    }
+    if (kind === "terrace") {
+      // Steps cut into the hill, each with its row of crops.
+      [[0.6, 0.36, "#8fae52"], [0.46, 0.2, "#a5bf5c"], [0.32, 0.04, "#d9bd62"], [0.18, -0.12, "#8fae52"]].forEach(function (w) {
+        var y = cy + s * w[1], h = s * 0.13;
+        poly([[cx - s * w[0], y], [cx + s * w[0], y], [cx + s * (w[0] - 0.05), y - h], [cx - s * (w[0] - 0.05), y - h]], "#b8a584", "#4a3b24", line * 0.6);
+        poly([[cx - s * (w[0] - 0.05), y - h], [cx + s * (w[0] - 0.05), y - h], [cx + s * (w[0] - 0.09), y - h - s * 0.05], [cx - s * (w[0] - 0.09), y - h - s * 0.05]], w[2], "#4a3b24", line * 0.5);
+      });
+      if (upgraded) poly([[cx - s * 0.03, cy - s * 0.24], [cx + s * 0.03, cy - s * 0.24], [cx + s * 0.05, cy + s * 0.36], [cx - s * 0.05, cy + s * 0.36]], "#6db8dc");
+      ctx.restore();
+      return;
+    }
+    if (kind === "royal_tomb") {
+      // A steep pyramid with a gilded tip and its chapel in front.
+      poly([[cx - s * 0.46, cy + s * 0.32], [cx, cy - s * 0.52], [cx + s * 0.16, cy + s * 0.36]], "#ecd6a2", "#5a4526", line * 0.7);
+      poly([[cx + s * 0.16, cy + s * 0.36], [cx, cy - s * 0.52], [cx + s * 0.46, cy + s * 0.24]], "#bf9f66", "#5a4526", line * 0.7);
+      poly([[cx - s * 0.1, cy - s * 0.33], [cx, cy - s * 0.52], [cx + s * 0.1, cy - s * 0.34], [cx + s * 0.035, cy - s * 0.31]], "#f2c14a", "#5a4526", line * 0.5);
+      poly([[cx - s * 0.24, cy + s * 0.42], [cx + s * 0.02, cy + s * 0.42], [cx + s * 0.02, cy + s * 0.18], [cx - s * 0.24, cy + s * 0.18]], "#f3e2b8", "#5a4526", line * 0.6);
+      poly([[cx - s * 0.15, cy + s * 0.42], [cx - s * 0.07, cy + s * 0.42], [cx - s * 0.07, cy + s * 0.27], [cx - s * 0.15, cy + s * 0.27]], "#3a2c1c");
+      ctx.restore();
+      return;
+    }
+    if (kind === "polder") {
+      // Land inside a dike on the water, with ditches, flowers and a mill.
+      var rim = [], bed = [], n, a;
+      for (n = 0; n < 6; n++) { a = Math.PI / 6 + n * Math.PI / 3; rim.push([cx + Math.cos(a) * s * 0.74, cy + s * 0.08 + Math.sin(a) * s * 0.52]); bed.push([cx + Math.cos(a) * s * 0.62, cy + s * 0.08 + Math.sin(a) * s * 0.42]); }
+      poly(rim, "#c9b88e", "#4a3b24", line * 0.7);
+      poly(bed, "#7fae4c");
+      [["#d6524a", -0.1], ["#f0c454", 0.06], ["#e884a0", 0.22]].forEach(function (w) {
+        poly([[cx - s * 0.44, cy + s * w[1]], [cx + s * 0.1, cy + s * w[1]], [cx + s * 0.1, cy + s * (w[1] + 0.08)], [cx - s * 0.44, cy + s * (w[1] + 0.08)]], w[0]);
+      });
+      house(cx + s * 0.28, cy + s * 0.2, s * 0.22, s * 0.3, "#9a7a58", "#5c4232", { roofH: 0.3 });
+      ctx.strokeStyle = "#f4f0e6"; ctx.lineWidth = line * 1.3;
+      [0.5, 0.5 + Math.PI / 2].forEach(function (b) {
+        var x = Math.cos(b) * s * 0.26, y = Math.sin(b) * s * 0.26;
+        ctx.beginPath(); ctx.moveTo(cx + s * 0.28 - x, cy - s * 0.14 - y); ctx.lineTo(cx + s * 0.28 + x, cy - s * 0.14 + y); ctx.stroke();
+      });
+      ctx.restore();
+      return;
     }
     if (kind === "farm") {
       // A field seen at an angle: furrowed bands narrowing toward the back,
@@ -1006,15 +1059,30 @@
     // The midpoint between two neighbouring hex centres lies on their shared edge.
     var n = S.map.tiles[k];
     if (!n) return null;
-    var nc = hexCenter(n.col, n.row);
+    var nc = hexNear(n, cx);
+    if (Math.abs(nc.x - cx) > 3 * HEX) return null;        // the far side of a looping map
     return { x: (cx + nc.x) / 2, y: (cy + nc.y) / 2 };
   }
 
   // The six axial neighbours of a "q,r" key, matching mapgen.neighbors.
   function neighborKeys(k) {
     var p = k.split(","), q = +p[0], r = +p[1];
+    if (q >= 500) {
+      // A looping map: q carries its width, and the east side joins the west (mapgen.on_map).
+      return [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]].map(function (d) {
+        var rr = r + d[1], w = Math.round(q / 1000), half = (rr - (rr & 1)) / 2, col = ((q + d[0] - w * 1000 + half) % w + w) % w;
+        return (w * 1000 + col - half) + "," + rr;
+      });
+    }
     return [(q + 1) + "," + r, (q + 1) + "," + (r - 1), q + "," + (r - 1),
             (q - 1) + "," + r, (q - 1) + "," + (r + 1), q + "," + (r + 1)];
+  }
+
+  // How many tiles from a to b ({q, r} each), the short way round on a looping map.
+  function tilesApart(a, b) {
+    function d(q) { return (Math.abs(q) + Math.abs(a.r - b.r) + Math.abs(q + a.r - b.r)) / 2; }
+    var q = a.q - b.q, w = a.q >= 500 ? Math.round(a.q / 1000) : 0;
+    return w ? Math.min(d(q), d(q - w), d(q + w)) : d(q);
   }
 
   // Roads join up like rivers: an arm from the tile centre out to each shared
@@ -1084,6 +1152,24 @@
     ctx.restore();
   }
 
+  // The Great Wall: from the tile's middle to each neighbour the wall goes on to, or a
+  // city it ends at, with a tower where it stands.
+  function drawWall(ctx, key, cx, cy, s, walls, cities) {
+    var ends = neighborKeys(key).filter(function (nk) { return walls[nk] || cities[nk]; })
+      .map(function (nk) { return riverEdge(cx, cy, nk); }).filter(Boolean);
+    ctx.save();
+    [["#4a443c", s * 0.24, []], ["#c9c0ae", s * 0.17, []], ["#8b8273", s * 0.17, [s * 0.06, s * 0.09]]].forEach(function (p) {
+      ctx.strokeStyle = p[0]; ctx.lineWidth = p[1]; ctx.setLineDash(p[2]);
+      ctx.beginPath();
+      ends.forEach(function (e) { ctx.moveTo(cx, cy); ctx.lineTo(e.x, e.y); });
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#c9c0ae"; ctx.strokeStyle = "#4a443c"; ctx.lineWidth = Math.max(1, s * 0.04);
+    ctx.fillRect(cx - s * 0.17, cy - s * 0.2, s * 0.34, s * 0.34); ctx.strokeRect(cx - s * 0.17, cy - s * 0.2, s * 0.34, s * 0.34);
+    ctx.restore();
+  }
+
   function drawRiver(ctx, t, k, cx, cy, s) {
     var links = riverLinks();
     var ins = (links.inflow[k] || []).map(function (from) { return riverEdge(cx, cy, from); })
@@ -1148,7 +1234,7 @@
     S.map.rivers.forEach(function (r) {
       var a = S.map.tiles[r[0]], b = S.map.tiles[r[1]];
       if (!a || !b || !(shown(r[0]) || shown(r[1]))) return;
-      var p = hexCenter(a.col, a.row), n = hexCenter(b.col, b.row), mx = (p.x + n.x) / 2, my = (p.y + n.y) / 2;
+      var p = hexAt(a), n = hexNear(b, p.x), mx = (p.x + n.x) / 2, my = (p.y + n.y) / 2;
       // A side is as long as a tile's radius, square to the line between the two centres.
       var ux = -(n.y - p.y) / Math.sqrt(3) / 2, uy = (n.x - p.x) / Math.sqrt(3) / 2;
       var e = { x: mx, y: my, f: r[2], w: s * (0.075 + 0.1 * Math.min(1, Math.sqrt((r[2] - 1) / 22))) };
@@ -1702,10 +1788,7 @@
   function drawNaturalWonders(ctx, known, visible, vx0, vy0, vx1, vy1) {
     naturalTiles().forEach(function (w) {
       var keys = w.keys.filter(function (k) { return known[k] || !S.empire; });
-      var pts = keys.map(function (k) {
-        var t = S.map.tiles[k];
-        return hexCenter(t.col, t.row);
-      });
+      var pts = keys.map(function (k, i) { return i ? hexNear(S.map.tiles[k], this.x) : hexAt(S.map.tiles[k]); }, keys[0] && hexAt(S.map.tiles[keys[0]]));
       if (!pts.length) return;
       var x = 0, y = 0;
       pts.forEach(function (p) { x += p.x; y += p.y; });
@@ -1793,6 +1876,18 @@
     spy: ["M3 24C9 14 16 10 24 10S39 14 45 24C39 34 32 38 24 38S9 34 3 24ZM24 15a9 9 0 1 0 0 18 9 9 0 1 0 0-18ZM24 19.800a4.200 4.200 0 1 1 0 8.400 4.200 4.200 0 1 1 0-8.400Z"]
   };
   var unitPaths = {};
+  // Your Builder's charges: a small number at the foot of its symbol (whose radius is r).
+  // How many units share a tile is the other number, at the top in your colour.
+  function drawCharges(ctx, cx, cy, r, n) {
+    if (!n) return;
+    var u = r / 12, x = cx + 9.6 * u, y = cy + 9.4 * u;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, 6.2 * u, 0, 6.283); ctx.fillStyle = "#0a0d12"; ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.1 * u; ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.font = "bold " + 8.6 * u + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(n), x, y + .5 * u);
+    ctx.restore();
+  }
   function drawUnit(ctx, type, cx, cy, s, colour, selected) {
     var r = Math.max(9, s * 0.46), k;
     ctx.save();
@@ -1816,8 +1911,10 @@
   }
 
   // A picture of the game's own 3D model (web/pictures.js), or null.
-  function modelPic(id) {
-    var pics = window.MODEL_PICS || {}, src = pics[id] || pics[STAND[id]];
+  // `uid`: whose it is (yours when left out): countries build some things their own way.
+  function modelPic(id, uid) {
+    var pics = window.MODEL_PICS || {}, own = specialsOf(uid || (S && S.empire && S.empire.uid)).filter(function (x) { return x.base === id; })[0];
+    var src = (own && pics[own.id]) || pics[id] || pics[STAND[id]];
     if (!src) return null;
     var im = el("img"); im.src = src; im.alt = ""; im.draggable = false;
     return im;
@@ -1938,15 +2035,15 @@
     var out = {};
     if (S.empire) {
       Object.keys(S.empire.building_tiles || {}).forEach(function (k) {
-        var id = S.empire.building_tiles[k], spec = (S.rules.buildings || {})[id] || {};
-        out[k] = { name: spec.name || id, id: id, done: true, uid: S.empire.uid };
+        var id = S.empire.building_tiles[k], spec = buildingOf(id, S.empire.uid);
+        out[k] = { name: spec.name || id, id: id, sp: spec.sp, done: true, uid: S.empire.uid };
         if (id === "healing_temple" && S.scienceTrial && S.scienceTrial.done >= 2) out[k].wings = 1;
       });
       (S.empire.cities || []).forEach(function (c) {
         (c.queue || []).forEach(function (q) {
           if (q.kind === "building" && q.site) {
-            var spec = (S.rules.buildings || {})[q.id] || {};
-            out[q.site] = { name: spec.name || q.id, id: q.id, done: false, uid: S.empire.uid, step: buildStep(c, q) };
+            var spec = buildingOf(q.id, S.empire.uid);
+            out[q.site] = { name: spec.name || q.id, id: q.id, sp: spec.sp, done: false, uid: S.empire.uid, step: buildStep(c, q) };
           }
         });
       });
@@ -1955,8 +2052,8 @@
       if (S.empire && p.uid === S.empire.uid) return;
       var kinds = p.building_kinds || {};
       (p.building_tiles || []).forEach(function (k) {
-        var id = kinds[k] || null, spec = id ? (S.rules.buildings || {})[id] || {} : {};
-        out[k] = { name: id ? (spec.name || id) : null, id: id, done: true, uid: p.uid };
+        var id = kinds[k] || null, spec = id ? buildingOf(id, p.uid) : {};
+        out[k] = { name: id ? (spec.name || id) : null, id: id, sp: spec.sp, done: true, uid: p.uid };
       });
     });
     return out;
@@ -2068,6 +2165,40 @@
     return sites[pickSite.id] || [];
   }
 
+  // Of those, the ones beside a natural wonder that makes this building better.
+  function bestPicks() {
+    var ci = pickSite && pickSite.kind === "building" && (S.cityInfo || []).filter(function (i) { return i.id === pickSite.cityId; })[0];
+    if (!ci) return [];
+    return (ci.wonderBeside || {})[pickSite.id] || (ci.specialBest || {})[pickSite.id] || [];
+  }
+
+  // What a player's country does its own way (rules.SPECIALS, rules.KITS): a list.
+  function specialsOf(uid) {
+    var table = S && S.rules && S.rules.specials, land = null;
+    if (!table || !S.empire || !S.empire.country_craft) return [];
+    if (uid === S.empire.uid) land = S.empire.country;
+    else (S.rivals || []).forEach(function (p) { if (p.uid === uid) land = p.country; });
+    return (table[land] || {}).own || [];
+  }
+  // The one standing in for this unit, building or improvement, or null.
+  function specialOf(uid, kind, base) {
+    return specialsOf(uid).filter(function (x) {
+      if (x.kind !== kind || x.base !== base) return false;
+      if (!x.from) return true;                    // else once they know the technology it waits for
+      var knows = uid === S.empire.uid ? (S.empire.techs || {}).researched : ((S.rivals || []).filter(function (p) { return p.uid === uid; })[0] || {}).techs;
+      return Array.isArray(knows) && knows.indexOf(x.from) >= 0;
+    })[0] || null;
+  }
+  function hasSpecial(uid, id) { return specialsOf(uid).some(function (x) { return x.id === id; }); }
+  function unitAs(type, uid) { var own = specialOf(uid, "unit", type); return own && own.id; }
+  // A building by its owner's name for it: { name, desc, sp } (sp: the special standing in for it).
+  function buildingOf(id, uid) {
+    var spec = (S.rules.buildings || {})[id] || {}, sp = specialOf(uid, "building", id);
+    if (S.empire && uid === S.empire.uid) return { name: spec.name, desc: spec.desc, sp: sp && sp.id };
+    var usual = spec.usual || spec;
+    return { name: sp ? sp.name : usual.name, desc: sp ? (usual.desc || "") + " " + sp.extra : usual.desc, sp: sp && sp.id };
+  }
+
   // A citizen at work: a small person (head and shoulders) on a round badge
   // in the tile's top-left corner. Clearer than the plain dot it replaced.
   function drawCitizen(ctx, cx, cy, s, hollow) {
@@ -2142,7 +2273,7 @@
   // citizen there. White is the city's own choice, gold with a lock is yours.
   function drawHead(ctx, k, kind, x, y, r) {
     var hot = hotHead === k, m = ctx.getTransform(), dark = "#11151c";
-    heads.push({ k: k, x: m.a * x + m.e, y: m.d * y + m.f, r: m.a * (r + 3) });
+    heads.push(V3 ? { k: k, x: m.a * x + m.e, y: m.d * y + m.f, r: m.a * (r + 3) } : { k: k, x: x, y: y, r: r + 3 });   // the flat map's are where they are on the land
     var face = kind === "locked" ? "#f0c24b" : kind === "on" ? "#f4f8ff" : "rgba(17,21,28,.72)";
     var ink = kind === "free" || kind === "other" ? "#f4f8ff" : dark;
     ctx.save();
@@ -2185,6 +2316,7 @@
   }
   function headAt(px, py) {
     var best = null, d0 = 1;
+    if (!V3) { px = (px - view.x) / view.scale; py = (py - view.y) / view.scale; }
     heads.forEach(function (h) {
       var d = Math.hypot(px - h.x, py - h.y) / h.r;
       if (d <= d0) { d0 = d; best = h; }
@@ -2280,7 +2412,7 @@
   // Scale at which the whole map fits in the pane. Also the zoom-out limit.
   function fitScale(canvas) {
     var m = mapPixelSize();
-    return Math.min(canvas.width / m.w, canvas.height / m.h);
+    return Math.max(Math.min(canvas.width / m.w, canvas.height / m.h), lap() ? canvas.width / (0.88 * lap()) : 0);
   }
 
   // The panel floats over the map's right side: the width left of it, so "the
@@ -2314,7 +2446,8 @@
         S.empire.cities.forEach(function (c) {
           var p = V3.W.tiles[c.q + "," + c.r], n = 0, x = 0, z = 0;
           if (!p) return;
-          own.forEach(function (o) { if (Math.hypot(o.x - p.x, o.z - p.z) < 6) { n++; x += o.x; z += o.z; } });
+          var L = V3.R.wide;
+          own.forEach(function (o) { var ox = L ? o.x + L * Math.round((p.x - o.x) / L) : o.x; if (Math.hypot(ox - p.x, o.z - p.z) < 6) { n++; x += ox; z += o.z; } });
           if (n > near) { near = n; t = p; mid = n ? { x: x / n, z: z / n } : p; }
         });
         if (!t) return;
@@ -2358,7 +2491,7 @@
     } else {
       var m = mapPixelSize();
       var open = openWidth(canvas);
-      view.scale = Math.min(open / m.w, canvas.height / m.h, 1.6 * dpr);
+      view.scale = lap() ? fitScale(canvas) : Math.min(open / m.w, canvas.height / m.h, 1.6 * dpr);
       view.x = (open - m.w * view.scale) / 2;
       view.y = (canvas.height - m.h * view.scale) / 2;
     }
@@ -2441,7 +2574,7 @@
       if (V3) {
         if (!V3.W.tiles[k] || !ring3(ctx, V3.W.tiles[k], 0.05)) return;
       } else {
-        var rc = hexCenter(rt.col, rt.row);
+        var rc = hexNear(rt, midX());
         hexPath(ctx, rc.x, rc.y, HEX - 1.5);
       }
       ctx.fillStyle = fill;
@@ -2460,6 +2593,7 @@
   // everything flat. Without WebGL2 (or with "map_3d": false) the flat map draws as before.
   var V3 = null;            // null: not tried yet; false: use the flat map
   var resets3 = 0;
+  var no3d = false;         // this computer can't draw it well: "3D view" can't be picked
 
   // Signs for buildings and wonders on the zoomed-out map, on a 24 x 24 grid:
   // what it mostly gives (its colour), then its lines. A trailing "!" fills the shape.
@@ -2530,7 +2664,7 @@
   function overview() {
     var box = $("overview"), c = $("overviewMap");
     if (!box || !V3 || !S.map) { if (box) { box.hidden = true; $("overviewBtn").hidden = true; $("mapDock").classList.add("shut"); } return; }
-    var W = V3.W, dpr = window.devicePixelRatio || 1, sw, sh, k, bx, i0;
+    var W = V3.W, dpr = window.devicePixelRatio || 1, sw, sh, k, bx, i0, L = V3.R.wide, mid = 0;
     var fold = $("overviewBtn");
     var small = window.innerWidth < 760 || window.innerHeight < 480;      // no room for the picture
     box.hidden = ov.shut || small; fold.hidden = small; $("mapDock").classList.toggle("shut", box.hidden); fold.className = "ghost dock-ib" + (ov.shut ? " shut" : "");
@@ -2539,7 +2673,9 @@
     // Cropped to the land you know, but never closer than 16 tiles or so.
     if (ov.boxOf !== S || ov.final !== viewFinalMap) {
       bx = [1e9, 1e9, -1e9, -1e9];
-      for (i0 in V3.known) { var wo = W.tiles[i0]; if (wo) bx = [Math.min(bx[0], wo.x), Math.min(bx[1], wo.z), Math.max(bx[2], wo.x), Math.max(bx[3], wo.z)]; }
+      // A looping map is drawn with your capital in the middle.
+      if (L) { var hub = S.empire && ((S.empire.cities || [])[0] || (S.empire.units || [])[0]), ho = hub && W.tiles[hub.q + "," + hub.r]; mid = ho ? ho.x : L / 2; }
+      for (i0 in V3.known) { var wo = W.tiles[i0], wx = wo && (L ? wo.x + L * Math.round((mid - wo.x) / L) : wo.x); if (wo) bx = [Math.min(bx[0], wx), Math.min(bx[1], wo.z), Math.max(bx[2], wx), Math.max(bx[3], wo.z)]; }
       if (bx[0] > bx[2]) bx = [0, 0, W.w, W.d];
       [[0, 27], [1, 19]].forEach(function (m) { var g = (m[1] - (bx[m[0] + 2] - bx[m[0]])) / 2; if (g > 0) { bx[m[0]] -= g; bx[m[0] + 2] += g; } });
       // Always the same shape, so the panel stays put as you explore.
@@ -2555,29 +2691,35 @@
       var pic = ov.pic = document.createElement("canvas"), x = pic.getContext("2d"), own = {}, key, o, t, i;
       pic.width = w; pic.height = h;
       x.setTransform(q, 0, 0, q, -ov.box[0] * q, -ov.box[1] * q);
+      // Each tile once, or twice where a looping map shows it at both ends.
+      function each(o, fn) { if (!L) return fn(); for (var s = Math.ceil((ov.box[0] - 2 - o.x) / L); o.x + s * L < ov.box[2] + 2; s++) { x.save(); x.translate(s * L, 0); fn(); x.restore(); } }
       function hex(o, r) { x.beginPath(); for (var a = 0; a < 6; a++) x.lineTo(o.x + r * Math.sin(a * 1.0472), o.z + r * Math.cos(a * 1.0472)); x.closePath(); }
       for (key in V3.known) {
         o = W.tiles[key]; t = S.map.tiles[key]; if (!o) continue;
-        hex(o, 1.06); x.fillStyle = OV_COLORS[t.terrain] || "#999"; x.fill();
-        if (!V3.live[key]) { x.fillStyle = "rgba(24,32,44,.38)"; x.fill(); }
+        each(o, function () {
+          hex(o, 1.06); x.fillStyle = OV_COLORS[t.terrain] || "#999"; x.fill();
+          if (!V3.live[key]) { x.fillStyle = "rgba(24,32,44,.38)"; x.fill(); }
+        });
         var ow = V3.st && V3.st.owner(key); if (ow) own[key] = ow.c;
       }
-      for (key in own) { o = W.tiles[key]; hex(o, 1.06); x.globalAlpha = 0.4; x.fillStyle = own[key]; x.fill(); x.globalAlpha = 1; }
+      for (key in own) { o = W.tiles[key]; each(o, function () { hex(o, 1.06); x.globalAlpha = 0.4; x.fillStyle = own[key]; x.fill(); x.globalAlpha = 1; }); }
       // a line where someone's land ends
       x.lineWidth = 0.42; x.lineCap = "round";
       for (key in own) { o = W.tiles[key]; x.strokeStyle = own[key];
-        o.n.forEach(function (n) { if (n && own[n.k] === own[key]) return; if (!n) return;
+        each(o, function () { o.n.forEach(function (n) { if (n && own[n.k] === own[key]) return; if (!n) return;
           var mx = (o.x + n.x) / 2, mz = (o.z + n.z) / 2, dx = (n.x - o.x) / 1.732, dz = (n.z - o.z) / 1.732;
-          x.beginPath(); x.moveTo(mx - dz * 0.5 - dx * 0.15, mz + dx * 0.5 - dz * 0.15); x.lineTo(mx + dz * 0.5 - dx * 0.15, mz - dx * 0.5 - dz * 0.15); x.stroke(); }); }
+          x.beginPath(); x.moveTo(mx - dz * 0.5 - dx * 0.15, mz + dx * 0.5 - dz * 0.15); x.lineTo(mx + dz * 0.5 - dx * 0.15, mz - dx * 0.5 - dz * 0.15); x.stroke(); }); }); }
       for (key in V3.wtiles) { o = W.tiles[key]; if (o && V3.known[key] && (V3.live[key] || (S.empire && V3.wtiles[key].uid === S.empire.uid))) {
-        x.save(); x.translate(o.x, o.z); x.rotate(0.785); x.fillStyle = "#ffd76a"; x.strokeStyle = "#12161d"; x.lineWidth = 0.4; x.beginPath(); x.rect(-0.95, -0.95, 1.9, 1.9); x.fill(); x.stroke(); x.restore(); } }
+        each(o, function () { x.save(); x.translate(o.x, o.z); x.rotate(0.785); x.fillStyle = "#ffd76a"; x.strokeStyle = "#12161d"; x.lineWidth = 0.4; x.beginPath(); x.rect(-0.95, -0.95, 1.9, 1.9); x.fill(); x.stroke(); x.restore(); }); } }
       for (key in V3.city) { o = W.tiles[key]; if (!o) continue; i = V3.city[key];
-        x.beginPath(); x.arc(o.x, o.z, i.cap ? 1.75 : 1.3, 0, 6.283); x.fillStyle = colorForUid(i.uid) || "#ccc"; x.fill(); x.strokeStyle = "#fff"; x.lineWidth = 0.5; x.stroke(); }
+        each(o, function () { x.beginPath(); x.arc(o.x, o.z, i.cap ? 1.75 : 1.3, 0, 6.283); x.fillStyle = colorForUid(i.uid) || "#ccc"; x.fill(); x.strokeStyle = "#fff"; x.lineWidth = 0.5; x.stroke(); }); }
     }
     var ctx = c.getContext("2d"), R = V3.R, u = openWidth($("map")) / Math.max(1, $("map").width), P = [[0, 0], [u, 0], [u, 1], [0, 1]].map(function (p) { return R.ground(p[0], p[1]); });
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h); ctx.drawImage(ov.pic, 0, 0);
     if (P.every(Boolean)) {
-      ctx.beginPath(); P.forEach(function (p) { ctx.lineTo((p[0] - ov.box[0]) * q, (p[1] - ov.box[1]) * q); }); ctx.closePath();
+      ctx.beginPath();
+      var from = L ? Math.floor((ov.box[0] - Math.max(P[1][0], P[0][0])) / L) : 0, to = L ? Math.ceil((ov.box[2] - P[0][0]) / L) : 0;
+      for (var lp = from; lp <= to; lp++) { P.forEach(function (p, j) { ctx[j ? "lineTo" : "moveTo"]((p[0] + lp * L - ov.box[0]) * q, (p[1] - ov.box[1]) * q); }); ctx.closePath(); }
       ctx.lineJoin = "round"; ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fill();
       ctx.strokeStyle = "rgba(8,12,18,.5)"; ctx.lineWidth = 3 * dpr; ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.lineWidth = 1.3 * dpr; ctx.stroke();
     }
@@ -2585,7 +2727,8 @@
   function overviewGo(e) {
     if (!V3) return;
     var r = $("overviewMap").getBoundingClientRect(), W = V3.W,
-        a = aim3(Math.max(0, Math.min(W.w, (e.clientX - r.left) / ov.k + ov.box[0])), Math.max(0, Math.min(W.d, (e.clientY - r.top) / ov.k + ov.box[1])));
+        x = (e.clientX - r.left) / ov.k + ov.box[0],
+        a = aim3(V3.R.wide ? x : Math.max(0, Math.min(W.w, x)), Math.max(0, Math.min(W.d, (e.clientY - r.top) / ov.k + ov.box[1])));
     V3.R.cam.x = a.x; V3.R.cam.z = a.z; V3.moved = performance.now(); drawSoon3();
   }
   function bindOverview() {
@@ -2606,18 +2749,19 @@
       if (window.RE_MAP3D === false || !window.M3 || !M3.World) return V3;
       var c = $("map3d"), R = c && M3.create(c);
       // A software renderer would crawl: those computers keep the flat map.
-      if (!R || (/swiftshader|llvmpipe|software|basic render/i.test(R.info()) && window.RE_MAP3D !== "force")) return V3;
+      no3d = !R || (/swiftshader|llvmpipe|software|basic render/i.test(R.info()) && window.RE_MAP3D !== "force");
+      if (no3d) return V3;
       V3 = { R: R, W: M3.World(R), canvas: c, state: null, map: null, spots: [], units: [], frame: null, city: {} };
-      if (!resets3) {
+      if (!c.heard) {
         // The computer can take the graphics card back (after sleep, say). The flat map
         // stands in until it returns; after a few times in one sitting it stays.
-        c.addEventListener("webglcontextlost", function (e) { e.preventDefault(); resets3++; drop3d("the graphics card was reset"); });
+        c.addEventListener("webglcontextlost", function (e) { if (c.gone) return; e.preventDefault(); resets3++; drop3d("the graphics card was reset"); });
         c.addEventListener("webglcontextrestored", function () {
-          if (resets3 > 4) return;
+          if (resets3 > 4 || c.gone || window.RE_MAP3D === false) return;
           V3 = null; view.inited = false;
           if (S && S.map && $("game").classList.contains("visible")) draw();
         });
-        resets3 = 1;
+        c.heard = true; resets3 = resets3 || 1;
       }
       $("mapWrap").classList.add("tilted");
       helper3(V3);
@@ -2649,7 +2793,7 @@
   }
   // Something went wrong: back to the flat map.
   function drop3d(why) {
-    if (window.console) console.warn("Realm Empires: flat map (" + why + ")");
+    if (why && window.console) console.warn("Realm Empires: flat map (" + why + ")");
     if (V3 && V3.frame) cancelAnimationFrame(V3.frame);
     V3 = false; hits3 = []; view.inited = false;
     if (helper3.last) { helper3.last.terminate(); helper3.last = null; }
@@ -2657,10 +2801,46 @@
     if ($("overview")) { $("overview").hidden = $("overviewBtn").hidden = true; $("mapDock").classList.add("shut"); }
     if (S && S.map) draw();
   }
+  // Before a map has been drawn (on the start page) only the choice says which it'll be.
+  function flatMap() { return V3 === null ? window.RE_MAP3D === false : !V3; }
+
+  // Picked in Settings: the tilted map or the flat one, on the same spot, straight away.
+  function setStrategy(on) {
+    if (on === flatMap()) return;
+    send({ action: "map_view", strategy: on });
+    window.RE_MAP3D = !on;
+    var c = $("map"), t = c && c.width && S && S.map && view.inited && tileAt(openWidth(c) / 2, c.height / 2), old = $("map3d"), gl;
+    if (panFrame) { cancelAnimationFrame(panFrame); panFrame = null; }
+    if (on && V3) {
+      // Give the graphics card its memory back; a fresh canvas waits for next time.
+      old.gone = true;
+      gl = old.getContext("webgl2"); gl = gl && gl.getExtension("WEBGL_lose_context");
+      drop3d();
+      old.parentNode.replaceChild(old.cloneNode(false), old);
+      if (gl) gl.loseContext();
+    } else if (!on) { V3 = null; view.inited = false; if (S && S.map) draw(); }
+    if (!t || !view.inited) return;
+    if (V3 && V3.W.tiles[t.q + "," + t.r]) {
+      var o = V3.W.tiles[t.q + "," + t.r], a = aim3(o.x, o.z);
+      V3.R.cam.x = a.x; V3.R.cam.z = a.z;
+    } else {
+      var h = hexCenter(t.col, t.row);
+      view.x = openWidth(c) / 2 - h.x * view.scale; view.y = c.height / 2 - h.y * view.scale;
+    }
+    draw();
+  }
 
   // Lower when close, higher when far, like the Civ camera.
   function pitch3(d) { return 0.545 + 0.42 * Math.max(0, Math.min(1, (d - 6) / 40)); }
-  function maxDist3() { return Math.max(28, Math.min(78, S.map.width * 1.9)); }
+  function maxDist3() {
+    var most = Math.max(28, Math.min(78, S.map.width * 1.9)), L = V3.R.wide, c = V3.canvas;
+    if (!L || !c.height) return most;
+    // Never so far out that a looping map shows the same place twice.
+    var half = V3.R.cam.fov / 2;
+    function across(d) { var p = pitch3(d), top = p - half; return 2 * Math.tan(half) * c.width / c.height * d * Math.sin(p) / Math.sin(top) * Math.cos(half); }
+    while (most > 20 && across(most) > L * 0.88) most -= 0.5;
+    return most;
+  }
   function setDist3(d) {
     var cam = V3.R.cam;
     cam.dist = Math.max(6, Math.min(maxDist3(), d));
@@ -2668,13 +2848,15 @@
   }
   function keepIn3() {
     var cam = V3.R.cam;
-    cam.x = Math.max(0, Math.min(V3.W.w, cam.x));
+    if (V3.R.wide) { if (cam.dist > maxDist3()) setDist3(cam.dist); }       // the window may have been made wider
+    else cam.x = Math.max(0, Math.min(V3.W.w, cam.x));
     cam.z = Math.max(0, Math.min(V3.W.d + 2, cam.z));
   }
   // Where the camera must look for a map point to sit mid-screen, left of the panel.
   function aim3(x, z) {
     var R = V3.R, cam = R.cam, x0 = cam.x, z0 = cam.z, canvas = $("map");
     var u = openWidth(canvas) / Math.max(1, canvas.width) / 2;
+    x += R.lap(x);                 // the short way round
     cam.x = x; cam.z = z;
     for (var i = 0; i < 4; i++) {
       R.matrices();
@@ -2722,7 +2904,7 @@
       (p.cities || []).forEach(function (c) { var k = c.q + "," + c.r; if (live[k]) city[k] = { uid: p.uid, pop: c.pop, name: c.name, c: c }; });
       (p.fortified || []).forEach(function (k) { if (live[k]) forts[k] = p.uid; });
       (p.outposts || []).forEach(function (o) { var k = o.q + "," + o.r; if (live[k]) outposts[k] = p.uid; });
-      (p.units || []).forEach(function (u) { var k = u.q + "," + u.r; if (S.map.tiles[k] && live[k]) { busy[k] = 1; units.push({ k: k, type: u.type, color: colorForUid(p.uid), mine: false, count: 1, way: cameFrom(p.uid + u.id, k) }); } });
+      (p.units || []).forEach(function (u) { var k = u.q + "," + u.r; if (S.map.tiles[k] && live[k]) { busy[k] = 1; units.push({ k: k, type: u.type, as: unitAs(u.type, p.uid), color: colorForUid(p.uid), mine: false, count: 1, way: cameFrom(p.uid + u.id, k) }); } });
     });
     if (S.empire) {
       (S.empire.cities || []).forEach(function (c) { city[c.q + "," + c.r] = { uid: uid, pop: c.pop, name: c.name, c: c }; });
@@ -2744,7 +2926,7 @@
     (S.empire && S.empire.units || []).forEach(function (u) { busy[u.q + "," + u.r] = 1; });
     W.update(V3.st = {
       known: known, live: live, city: city, bld: mineOrSeen(V3.btiles), won: mineOrSeen(V3.wtiles), damaged: damagedSites(),
-      roads: set(S.roads), rails: !!(S.empire && S.empire.techs && S.empire.techs.researched.indexOf('railroads') >= 0), villages: set(S.villages), forts: forts, outposts: outposts, busy: busy, color: colorForUid, land: function (u) { return lands[u] || null; },
+      roads: set(S.roads), wall: set(S.greatWall), rails: !!(S.empire && S.empire.techs && S.empire.techs.researched.indexOf('railroads') >= 0), villages: set(S.villages), forts: forts, outposts: outposts, busy: busy, color: colorForUid, land: function (u) { return lands[u] || null; },
       river: riverLinks(), naturals: naturalTiles(), scorched: S.scorched || {}, volcanoes: S.volcanoes || {},
       pillaged: (function () { var o = {}; for (var k in S.pillaged || {}) o[k] = 1; return o; })(),
       cliffs: S.cliffs ? set(S.cliffs) : null, flooded: set(S.flooded), silt: set(S.silt), stations: set(S.stations), fertile: set(S.fertile), ashfall: set(S.ashfall), ashSoil: set(S.ashSoil),
@@ -2780,7 +2962,7 @@
       if (!S.map.tiles[k]) return;
       var l = stacks[k].slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; });
       var top = l.filter(function (u) { return u.id === selectedUnit; })[0] || l[0];
-      list.push({ k: k, type: top.type, color: PLAYER_COLORS[0], mine: true, count: l.length, sel: top.id === selectedUnit, way: headed(top) });
+      list.push({ k: k, type: top.type, as: unitAs(top.type, S.empire.uid), color: PLAYER_COLORS[0], mine: true, count: l.length, sel: top.id === selectedUnit, way: headed(top), charges: top.type === "builder" ? top.charges : 0 });
     });
     V3.units = list.concat(V3.others);
     V3.spots = V3.W.units(V3.units);
@@ -2867,7 +3049,9 @@
   function reachOf(u) {
     var mv = S.movement || {}, st = u.q + "," + u.r;
     if (reachMade && reachMade.S === S && reachMade.id === u.id && reachMade.st === st) return reachMade;
-    var seen = {}, roads = {}, tiles = S.map.tiles, d = {}, from = {}, heap = [[0, st]], done = {}, rivers = (S.effects || {}).river_travel, sail = mv.sail || 0, walls = {}, cliffs = {};
+    var seen = {}, roads = {}, tiles = S.map.tiles, d = {}, from = {}, heap = [[0, st]], done = {}, rivers = (S.effects || {}).river_travel, sail = mv.sail || 0, walls = {}, cliffs = {},
+        own = S.empire && specialOf(S.empire.uid, "unit", u.type) || {}, ease = own.ease || [];
+    if (own.sails) sail = Math.max(sail, 2);
     (S.walls || []).forEach(function (k) { walls[k] = 1; });
     (S.cliffs || []).forEach(function (k) { cliffs[k] = 1; });
     function atSea(k) { var y = (tiles[k] || {}).terrain; return y === "coast" || y === "ocean"; }
@@ -2885,7 +3069,7 @@
     function cost(k, came) {
       if (!seen[k]) return 1;
       if (walls[k] || (cliffs[k] ? atSea(came) : cliffs[came] && atSea(k))) return null;
-      var t = tiles[k], c = (S.rules.terrain[t.terrain] || {}).move;
+      var t = tiles[k], c = ease.indexOf(t.terrain) >= 0 ? 1 : (S.rules.terrain[t.terrain] || {}).move;
       if (c >= 99) return (t.terrain === "coast" ? sail >= 2 : t.terrain === "ocean" && sail >= 3) ? 1 : null;
       if (roads[k]) return Math.min(c, roads[came] ? mv.roadLink : mv.roadOnto);
       if (rivers && t.river && (t.river_sides === undefined || (tiles[came] || {}).river)) return Math.min(c, mv.river);
@@ -3091,6 +3275,7 @@
       for (var n = 1; n < keys.length; n++) {
         var a = W.tiles[keys[n - 1]], b = W.tiles[keys[n]];
         if (!a || !b) continue;
+        b = { x: R.wide ? b.x + R.wide * Math.round((a.x - b.x) / R.wide) : b.x, z: b.z };
         for (var i = 1; i <= 4; i++) {
           if (i === 4 && n === keys.length - 1 && !now) continue;      // the flag stands there
           var x = a.x + (b.x - a.x) * i / 4, zz = a.z + (b.z - a.z) * i / 4, p = pt(x, Math.max(0, W.height(x, zz)) + 0.06, zz);
@@ -3164,8 +3349,11 @@
       ctx.restore();
     }
 
-    var picks = sitePicks();
-    if (picks) picks.forEach(function (k) { outline(k, 0.08, "rgba(255,214,60,.36)", "#ffe27a", 2.6, [7, 5]); });
+    var picks = sitePicks(), best = bestPicks();
+    if (picks) picks.forEach(function (k) {
+      if (best.indexOf(k) >= 0) outline(k, 0.08, "rgba(255,226,110,.55)", "#fff6d0", 3.4);
+      else outline(k, 0.08, best.length ? "rgba(255,214,60,.2)" : "rgba(255,214,60,.36)", "#ffe27a", 2.6, [7, 5]);
+    });
     if (selected) outline(selected.q + "," + selected.r, 0.03, null, "#fff", 2.6);
     riskPulse((S.upkeepRisk || []).length > 0);
 
@@ -3181,6 +3369,7 @@
             ctx.fillStyle = "rgba(11,16,24,.92)"; ctx.fill(); ctx.strokeStyle = u.color; ctx.lineWidth = 1.4; ctx.stroke();
           }
           drawUnit(ctx, u.type, 0, 0, HEX, u.color, u.sel);
+          if (u.mine) drawCharges(ctx, 0, 0, Math.max(9, HEX * .46), u.charges);
           if (u.count > 1) {
             ctx.beginPath(); ctx.arc(11, -11, 6, 0, 6.283); ctx.fillStyle = u.color; ctx.fill();
             ctx.strokeStyle = "rgba(8,12,18,.9)"; ctx.lineWidth = 1.2; ctx.stroke();
@@ -3259,25 +3448,104 @@
     var canvas = $("map");
     if (!canvas || !S || !S.map) return;
     if (map3d()) {
+      flat = null;
       try { draw3d(); } catch (err) { drop3d(err); }
       return;
     }
     var dpr = window.devicePixelRatio || 1;
     var rect = canvas.getBoundingClientRect();
-    if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+    var W = Math.floor(rect.width * dpr), H = Math.floor(rect.height * dpr);
+    if (canvas.width !== W || canvas.height !== H) {
+      canvas.width = W;
+      canvas.height = H;
       // Keep whatever the player has panned/zoomed to; only the first draw fits.
     }
     if (!view.inited) fitView(canvas);
+    if (!W || !H) return;
 
-    var ctx = canvas.getContext("2d");
+    // The map is drawn into a picture a little bigger than the window, which is then
+    // shown. Moving the map only slides that picture (slideFlat).
+    var M = Math.round(320 * dpr);
+    if (!flat || flat.w !== W || flat.h !== H || flat.m !== M) {
+      var c = document.createElement("canvas");
+      c.width = W + 2 * M; c.height = H + 2 * M;
+      flat = { c: c, ctx: c.getContext("2d"), w: W, h: H, m: M, late: flat && flat.late, slow: flat && flat.slow };
+    }
+    if (flat.late) { clearTimeout(flat.late); flat.late = null; }
+    // Does a whole drawing hold the computer up? (zoomFlat.) It's felt a frame or two later.
+    var f = flat, t0 = performance.now(), n = 0;
+    requestAnimationFrame(function felt() { if (++n < 4) requestAnimationFrame(felt); else f.slow = performance.now() - t0 > 160; });
+    flat.x = view.x + M; flat.y = view.y + M; flat.scale = view.scale;
+    flat.done = [M, M, M + W, M + H];
+    heads = [];
+    flatPart(M, M, M + W, M + H);
+    showFlat();
+    riskPulse((S.upkeepRisk || []).length > 0);
+    flat.at = performance.now();
+  }
+
+  var flat = null;          // the flat map's picture: {c, ctx, w, h, m: spare edge, x, y, scale, done: the part drawn}
+  function flatBack() {     // past the map's edge: the page's own dark, or a softer one in light mode
+    return document.documentElement.getAttribute("data-t") === "light" ? "#1c242c" : "#0a0c0f";
+  }
+  function flatPart(x0, y0, x1, y1) {
+    if (x1 <= x0 || y1 <= y0) return;
+    var ctx = flat.ctx, s = flat.scale, half = Math.round((x0 + x1) / 2);
+    // Close to a whole lap of a looping map: in two halves, as each tile is drawn once.
+    if (lap() && (x1 - x0) / s > lap() - 8 * HEX) { flatPart(x0, y0, half, y1); flatPart(half, y0, x1, y1); return; }
+    ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    // Past the map's edge: the page's own dark, or a softer one in light mode.
-    ctx.fillStyle = document.documentElement.getAttribute("data-t") === "light" ? "#1c242c" : "#0a0c0f";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+    ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+    ctx.fillStyle = flatBack();
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.setTransform(s, 0, 0, s, flat.x, flat.y);
+    paintFlat(ctx, (x0 - flat.x) / s, (y0 - flat.y) / s, (x1 - flat.x) / s, (y1 - flat.y) / s);
+    ctx.restore();
+  }
+  function showFlat() {
+    var ctx = $("map").getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(flat.c, Math.round(flat.x - view.x), Math.round(flat.y - view.y), flat.w, flat.h, 0, 0, flat.w, flat.h);
+  }
+  // The map moved and nothing else changed: slide the picture, and draw only the land
+  // that comes into it.
+  function slideFlat() {
+    var r = $("map").getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    if (V3 || !flat || flat.scale !== view.scale || flat.w !== Math.floor(r.width * dpr) || flat.h !== Math.floor(r.height * dpr)) { draw(); return; }
+    var ox = Math.round(flat.x - view.x), oy = Math.round(flat.y - view.y), W = flat.w, H = flat.h, M = flat.m, cw = W + 2 * M, ch = H + 2 * M, d = flat.done;
+    if (ox + W <= d[0] || ox >= d[2] || oy + H <= d[1] || oy >= d[3]) { draw(); return; }
+    if (ox < 0 || oy < 0 || ox > 2 * M || oy > 2 * M) {
+      // Out of spare edge: put what's on screen back in the middle of the picture.
+      var dx = M - ox, dy = M - oy, g = flat.ctx;
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "copy"; g.drawImage(flat.c, dx, dy); g.restore();
+      flat.x += dx; flat.y += dy; ox = M; oy = M;
+      d = flat.done = [Math.max(0, d[0] + dx), Math.max(0, d[1] + dy), Math.min(cw, d[2] + dx), Math.min(ch, d[3] + dy)];
+    }
+    var P = M >> 1;
+    if (ox < d[0]) { var l = Math.max(0, ox - P); flatPart(l, d[1], d[0], d[3]); d[0] = l; }
+    if (ox + W > d[2]) { var q = Math.min(cw, ox + W + P); flatPart(d[2], d[1], q, d[3]); d[2] = q; }
+    if (oy < d[1]) { var u = Math.max(0, oy - P); flatPart(d[0], u, d[2], d[1]); d[1] = u; }
+    if (oy + H > d[3]) { var b = Math.min(ch, oy + H + P); flatPart(d[0], d[3], d[2], b); d[3] = b; }
+    showFlat();
+    if (coach) placeCoach();
+    placeMarks();
+  }
+  // Zooming: stretch the picture at once and draw it sharp a moment later, or on a slow
+  // computer once the zooming stops.
+  function zoomFlat() {
+    if (V3 || !flat || (!flat.slow && performance.now() - flat.at > 80)) { draw(); return; }
+    var ctx = $("map").getContext("2d"), k = view.scale / flat.scale, d = flat.done;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = flatBack(); ctx.fillRect(0, 0, flat.w, flat.h);
+    ctx.drawImage(flat.c, d[0], d[1], d[2] - d[0], d[3] - d[1], (d[0] - flat.x) * k + view.x, (d[1] - flat.y) * k + view.y, (d[2] - d[0]) * k, (d[3] - d[1]) * k);
+    if (flat.slow && flat.late) { clearTimeout(flat.late); flat.late = null; }
+    if (!flat.late) flat.late = setTimeout(function () { if (flat) flat.late = null; if (S && S.map) draw(); }, flat.slow ? 160 : 90);
+    if (coach) placeCoach();
+    placeMarks();
+  }
 
+  // Everything on the flat map inside this part of it.
+  function paintFlat(ctx, vx0, vy0, vx1, vy1) {
     var detail = view.scale > 0.42;      // hide glyphs when zoomed far out
     var labels = view.scale > 0.62;
 
@@ -3303,24 +3571,23 @@
       (c.worked || []).forEach(function (wk) { worked[wk] = c; });
     });
     var reach = headKinds(), headTiles = [];      // the open city's tiles
-    heads = [];
 
-    // World-space rectangle currently on screen, padded by a hex. On a large
-    // map most tiles are off screen once you zoom in, and skipping them keeps
-    // panning smooth.
-    var vx0 = -view.x / view.scale - HEX, vy0 = -view.y / view.scale - HEX;
-    var vx1 = (canvas.width - view.x) / view.scale + HEX;
-    var vy1 = (canvas.height - view.y) / view.scale + HEX;
+    // Tiles outside this part are skipped. The three hexes of slack are for what
+    // reaches past its own tile, like a city's name.
+    flatMid = (vx0 + vx1) / 2;
+    vx0 -= 3 * HEX; vy0 -= 3 * HEX; vx1 += 3 * HEX; vy1 += 3 * HEX;
 
     // Roads are yours alone; the payload only ever carries your own.
     var roadSet = {};
     (S.roads || []).forEach(function (k) { roadSet[k] = true; });
+    var wallSet = {};
+    (S.greatWall || []).forEach(function (k) { wallSet[k] = true; });
     var villageAt = {};
     (S.villages || []).forEach(function (vk) { villageAt[vk] = 1; });
     var damagedAt = damagedSites();
     var cityTiles = [];
     for (var k in S.map.tiles) {
-      var t = S.map.tiles[k], c = hexCenter(t.col, t.row);
+      var t = S.map.tiles[k], c = hexAt(t);
       if (c.x < vx0 || c.x > vx1 || c.y < vy0 || c.y > vy1) continue;
       var seen = known[k] || !S.empire;
       var live = visible[k] || !S.empire;
@@ -3380,6 +3647,7 @@
       // Your own roads: only you have them, so they are drawn from your empire
       // rather than from the shared world.
       if (roadSet[k]) drawRoad(ctx, k, c.x, c.y, HEX, roadSet);
+      if (wallSet[k]) drawWall(ctx, k, c.x, c.y, HEX, wallSet, cityAt);
 
       // Every helper above calls beginPath(), which throws away the hexagon we
       // filled at the top of the loop -- so re-path it before stroking the border.
@@ -3481,7 +3749,7 @@
       for (var n = 1; n < keys.length; n++) {
         var a = S.map.tiles[keys[n - 1]], b = S.map.tiles[keys[n]];
         if (!a || !b) continue;
-        a = hexCenter(a.col, a.row); b = hexCenter(b.col, b.row);
+        a = hexAt(a); b = hexNear(b, a.x);
         for (var i = 1; i <= 4; i++) if (now || i < 4 || n < keys.length - 1)
           routeDot(ctx, a.x + (b.x - a.x) * i / 4, a.y + (b.y - a.y) * i / 4, HEX * 0.075, now && now[keys[n]]);
       }
@@ -3493,7 +3761,7 @@
       if (RC.keys.length > 1) {
         ctx.save(); ctx.lineCap = "round"; ctx.beginPath();
         RC.edges.forEach(function (e) {
-          var t = S.map.tiles[e[0]], c = hexCenter(t.col, t.row), a = Math.PI / 180 * (60 * e[1] - 90), b = a + Math.PI / 3;
+          var t = S.map.tiles[e[0]], c = hexAt(t), a = Math.PI / 180 * (60 * e[1] - 90), b = a + Math.PI / 3;
           ctx.moveTo(c.x + HEX * Math.cos(a), c.y + HEX * Math.sin(a)); ctx.lineTo(c.x + HEX * Math.cos(b), c.y + HEX * Math.sin(b));
         });
         ctx.strokeStyle = "rgba(8,12,18,.45)"; ctx.lineWidth = HEX * 0.13; ctx.stroke();
@@ -3510,7 +3778,7 @@
         flatRoute(info.path, null, 1);
         var gt = S.map.tiles[info.path[info.path.length - 1]];
         if (gt) {
-          var gc = hexCenter(gt.col, gt.row);
+          var gc = hexAt(gt);
           ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6;
           ctx.beginPath();
           ctx.moveTo(gc.x, gc.y + HEX * 0.18); ctx.lineTo(gc.x, gc.y - HEX * 0.38);
@@ -3526,8 +3794,6 @@
       });
     }
 
-    riskPulse((S.upkeepRisk || []).length > 0);
-
     // Rival units, in their owner's colour, only where you can actually see.
     // Drawn under your own so yours stay readable on a shared tile.
     (S.rivals || []).forEach(function (p) {
@@ -3535,7 +3801,7 @@
       (p.units || []).forEach(function (u) {
         var k = u.q + "," + u.r, t = S.map.tiles[k];
         if (!t || (S.empire && !visible[k])) return;
-        var c = hexCenter(t.col, t.row);
+        var c = hexAt(t);
         // Nudged off centre so a rival sharing your tile still shows from
         // under your own unit, which is drawn over the top of it.
         drawUnit(ctx, u.type, c.x + HEX * .22, c.y - HEX * .18, HEX,
@@ -3556,7 +3822,7 @@
       Object.keys(stacks).forEach(function (k) {
         var t = S.map.tiles[k];
         if (!t) return;
-        var c = hexCenter(t.col, t.row);
+        var c = hexAt(t);
         var list = stacks[k].slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; });
         var top = list.filter(function (u) { return u.id === selectedUnit; })[0] || list[0];
         var onCity = cityTiles[k];
@@ -3571,6 +3837,7 @@
           ctx.restore();
         }
         drawUnit(ctx, top.type, bx, by, size, PLAYER_COLORS[0], top.id === selectedUnit);
+        if (top.type === "builder") drawCharges(ctx, bx, by, r, top.charges);
         if (list.length > 1) {
           var rr = Math.max(6, HEX * 0.19), tx = bx + r * 0.95, ty = by - r * 0.95;
           ctx.save();
@@ -3588,15 +3855,16 @@
 
     drawOutposts(ctx, visible);
 
-    var picks = sitePicks();
+    var picks = sitePicks(), best = bestPicks();
     if (picks) {
       picks.forEach(function (k) {
         var pt = S.map.tiles[k];
         if (!pt) return;
-        var pc = hexCenter(pt.col, pt.row);
+        var pc = hexAt(pt);
         hexPath(ctx, pc.x, pc.y, HEX - 4);
-        ctx.fillStyle = "rgba(255,210,74,.16)"; ctx.fill();
-        ctx.save(); ctx.setLineDash([HEX * .16, HEX * .12]);
+        var good = best.indexOf(k) >= 0;
+        ctx.fillStyle = good ? "rgba(255,226,110,.55)" : "rgba(255,210,74,.16)"; ctx.fill();
+        ctx.save(); ctx.setLineDash(good ? [] : [HEX * .16, HEX * .12]);
         ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
       });
     }
@@ -3604,7 +3872,7 @@
     if (selected) {
       var st = S.map.tiles[selected.q + "," + selected.r];
       if (st) {
-        var sc = hexCenter(st.col, st.row);
+        var sc = hexAt(st);
         hexPath(ctx, sc.x, sc.y, HEX - 1);
         ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
       }
@@ -3632,7 +3900,7 @@
     Object.keys(S.land.tiles).forEach(function (k) {
       var info = S.land.tiles[k], t = S.map.tiles[k];
       if (!info.ok || !t || (S.empire && !visible[k])) return;
-      var c = hexCenter(t.col, t.row);
+      var c = hexAt(t);
       if (c.x < vx0 || c.x > vx1 || c.y < vy0 || c.y > vy1) return;
       var afford = culture >= info.cost;
       hexPath(ctx, c.x, c.y, HEX - 4);
@@ -3656,7 +3924,7 @@
     (S.land.pending || []).forEach(function (k) {
       var t = S.map.tiles[k];
       if (!t) return;
-      var c = hexCenter(t.col, t.row);
+      var c = hexAt(t);
       hexPath(ctx, c.x, c.y, HEX - 4);
       ctx.setLineDash([2, 3]);
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
@@ -3713,13 +3981,12 @@
         var key = o.q + "," + o.r;
         var t = S.map.tiles[key];
         if (!t || (S.empire && set.uid !== S.empire.uid && !visible[key])) return;
-        var c = hexCenter(t.col, t.row);
+        var c = hexAt(t);
         if (landMode) {
-          [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]].forEach(function (d) {
-            var nk = (o.q + d[0]) + "," + (o.r + d[1]);
+          neighborKeys(key).forEach(function (nk) {
             var nt = S.map.tiles[nk];
             if (!nt || nt.owner || (S.empire && !visible[nk])) return;
-            var nc = hexCenter(nt.col, nt.row);
+            var nc = hexNear(nt, c.x);
             hexPath(ctx, nc.x, nc.y, HEX - 5);
             ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = col; ctx.lineWidth = 1.4;
             ctx.stroke(); ctx.restore();
@@ -3871,28 +4138,38 @@
     }
     todo("citiesTodo", S.status === "active" && (S.idleCities || []).length > 0, T("tip.idle"));
     todo("researchTodo", S.status === "active" && needsResearch(), T("tip.pick_research"));
+    bringStay();
     renderNext();
     fitBar();
   }
 
-  // Units told to stay put: id -> the tile they stay on. Moving one ends it.
-  var staying = {};
-  try { staying = JSON.parse(localStorage.getItem("re_stay") || "{}") || {}; } catch (e) {}
+  // Units told to stay put (S.staying): id -> the tile they stay on. Moving one ends it.
+  // The add-on keeps it, so the review screen doesn't ask about them either.
+  function bringStay() {       // up to 0.68.0 this page kept it
+    try {
+      var old = JSON.parse(localStorage.getItem("re_stay") || "null");
+      if (!old || S.practice || !S.empire) return;
+      localStorage.removeItem("re_stay");
+      Object.keys(S.staying || {}).forEach(function (k) { old[k] = S.staying[k]; });
+      S.staying = old;
+      send({ action: "stay", units: old });
+    } catch (e) {}
+  }
   function setStay(u) {
-    var keep = {};
+    var keep = {}, staying = S.staying || {};
     ((S.empire && S.empire.units) || []).forEach(function (x) { if (staying[x.id] === x.q + "," + x.r) keep[x.id] = staying[x.id]; });
     keep[u.id] = u.q + "," + u.r;
-    staying = keep;
-    try { localStorage.setItem("re_stay", JSON.stringify(staying)); } catch (e) {}
+    S.staying = keep;
+    send({ action: "stay", units: keep });
   }
   // Going nowhere, and not told to stay.
   function unitWaits(u) {
-    return !u.goal && !u.auto && !u.mission && staying[u.id] !== u.q + "," + u.r;
+    return !u.goal && !u.auto && !u.mission && (S.staying || {})[u.id] !== u.q + "," + u.r;
   }
   function unitPlace(u) {
     var best = null, far = 1e9;
     (S.empire.cities || []).forEach(function (c) {
-      var d = (Math.abs(c.q - u.q) + Math.abs(c.r - u.r) + Math.abs(c.q + c.r - u.q - u.r)) / 2;
+      var d = tilesApart(c, u);
       if (d < far) { far = d; best = c; }
     });
     return best ? T(far ? "next.near" : "next.in", { city: best.name }) : T("next.waiting");
@@ -3913,6 +4190,7 @@
                       go: function () { openCityBuild(c.id); }, id: c.id });
     if (trialChoice()) out.push({ kind: "sci", sign: "trial", name: T("next.trial"), why: T("next.trial_why"), go: function () { prizeOpen = true; renderPrize(); } });
     if (needsResearch()) out.push({ kind: "sci", name: T("next.research"), why: T("next.research_why"), go: showResearchChoices });
+    kitWaiting().forEach(function (x) { out.push(x); });
     var units = (S.empire.units || []).filter(unitWaits), rest = units.filter(function (u) { return u.id !== selectedUnit; });
     (rest.length || out.length ? rest : units).forEach(function (u) { (ids[u.type] = ids[u.type] || []).push(u); });
     ["settler", "builder", "scout", "spy", "warrior", "sentry", "outpost"].forEach(function (type) {
@@ -3960,7 +4238,7 @@
   }
   function nextSign(x) {
     var i = el("i", "unit-sign");
-    if (x.sign) { i.className += " line"; i.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + TECH_ICONS[x.sign] + '"/></svg>'; return i; }
+    if (x.sign) { i.className += " line"; i.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + (KIT_SIGNS[x.sign] || TECH_ICONS[x.sign]) + '"/></svg>'; return i; }
     if (x.kind) return el("i", "ydot");
     i.innerHTML = '<svg viewBox="0 0 48 48">' + UNIT_SIGNS[x.unit].map(function (d) { return '<path fill-rule="evenodd" d="' + d + '"/>'; }).join("") + "</svg>";
     return i;
@@ -4075,6 +4353,7 @@
     var ids = S.empire.cities.map(function (x) { return x.id; });
     if (activeCity && ids.indexOf(activeCity) !== -1) openCity = activeCity;
     if (openCity !== "none" && ids.indexOf(openCity) === -1) openCity = rememberedCity(ids);
+    kitRows(box);
     S.empire.cities.forEach(function (c) {
       var ci = info[c.id] || {};
       var idle = (S.idleCities || []).indexOf(c.id) !== -1;
@@ -4234,7 +4513,7 @@
     function row(id, name, note, from, to, ok, tip, action) {
       var li = el("li"), art = el("span", "bq-pic"), t = el("div", "bq-text"), b = button("swap to-" + to[0], null, function () { send({ action: action }); });
       art.appendChild(modelPic(id) || el("i")); li.appendChild(art);
-      t.appendChild(el("b", null, name)); t.appendChild(el("small", null, note)); li.appendChild(t);
+      t.appendChild(el("b", null, name)); t.appendChild(symbols("small", null, note)); li.appendChild(t);
       function amount(k) { var a = el("span", "bonus-amt " + k[0]); a.appendChild(el("i", "ydot")); a.appendChild(el("b", null, num(k[1]))); return a; }
       b.appendChild(amount(from));
       b.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg>');
@@ -4617,7 +4896,7 @@
       var li = el("li", "work-" + kind), pic = el("span", "bq-pic"), mark = el("i", "work-mark"), t = el("div", "bq-text");
       if (art) mark.innerHTML = workArtSvg(kind, name);
       pic.appendChild(mark); li.appendChild(pic);
-      t.appendChild(el("b", null, name)); t.appendChild(el("small", null, note)); li.appendChild(t);
+      t.appendChild(el("b", null, name)); t.appendChild(symbols("small", null, note)); li.appendChild(t);
       box.appendChild(li);
       return li;
     }
@@ -4644,7 +4923,14 @@
         b.disabled = culture < cost;
         b.setAttribute("data-tip", culture < cost ? T("works.cant_afford", { cost: cost, have: culture })
                                                   : T("works.buy_tip", { renown: W.renown[kind] }));
-        li.appendChild(b);
+        if (S.kit && S.kit.bank) {
+          var worth = Math.floor(cost * S.kit.bank.rate), gold = Math.floor((S.empire.resources || {}).gold || 0),
+              gb = button("swap to-y-gold", null, function () { send({ action: "commission_work", cityId: c.id, kind: kind, gold: true }); });
+          gb.appendChild(kitAmount("gold", worth));
+          gb.disabled = gold < worth;
+          gb.setAttribute("aria-label", T("kit.buy_gold")); gb.setAttribute("data-tip", gold < worth ? T("kit.too_little_gold", { need: worth, have: gold }) : T("kit.buy_gold"));
+          var pair = el("span", "swap-pair"); pair.appendChild(b); pair.appendChild(gb); li.appendChild(pair);
+        } else li.appendChild(b);
       } else if (!slots[kind]) {
         box.appendChild(el("li", "works-none", T("works.no_slots_" + kind)));
       }
@@ -4891,6 +5177,7 @@
       if (it.noSite) rule.setAttribute("data-tip", it.kind === "building" ? T("build.no_site_building") : it.why);
       info.appendChild(rule);
     }
+    if (it.beside) info.appendChild(symbols("div", "beside", it.beside));
     if (it.copy) info.appendChild(el("div", "meta", T("build.tip_wonder_copy")));
     if (!it.ok && !(it.noSite && placement)) info.appendChild(el("div", "build-lock", it.why));
     if (it.saved > 0) info.appendChild(el("div", "saved", T("build.saved_line", { production: num(it.saved) })));
@@ -5075,23 +5362,36 @@
   }
 
   // What a tech makes buildable, read off the items themselves.
-  var KIND = said({ building: "Building", wonder: "Wonder", unit: "Unit", project: "Project" });
+  var KIND = said({ building: "Building", wonder: "Wonder", unit: "Unit", project: "Project", bonus: "Upgrade", improvement: "Improvement" });
   var STAND = { spy: "spy", covert_operation: "spy" };
   function unlockPic(u) {
     if (u.id) return modelPic(u.id);
-    var n = langNow() !== "en" && u.en || u.name, m = /Warrior/.test(n) ? "sentry" : /Envoy|mission/i.test(n) ? "warrior" : /Spies|Spy/.test(n) ? "spy" : /Scout|Units|unit/.test(n) ? "scout" : /Builder|chop|improve/i.test(n) ? "builder" : /Settler/.test(n) ? "settler" : null;
+    var m = bonusFor(u);
     return m && modelPic(m);
+  }
+  // What an extra upgrade is about: a unit, the Watchtower, or an improvement it lets Builders make. Read off its English words.
+  function bonusFor(u) {
+    var n = langNow() !== "en" && u.en || u.name;
+    return /Wind Farm/.test(n) ? "wind_farm" : /Heritage Site/.test(n) ? "heritage" : /Watchtower/.test(n) ? "watchtower" : /Warrior/.test(n) ? "sentry" : /Envoy|mission/i.test(n) ? "warrior" : /Spies|Spy/.test(n) ? "spy" : /Scout|Units|unit/.test(n) ? "scout" : /Builder|chop|improve/i.test(n) ? "builder" : /Settler/.test(n) ? "settler" : null;
   }
   function unlockRows(box, un, tech, seen) {
     if (un.some(function (u) { return u.id === "covert_operation"; })) un = un.filter(function (u) { return u.kind !== "bonus"; });
     un.forEach(function (u) {
       var row = el("div", "ul-row"), pic = unlockPic(u), art = el("span", "ul-art" + (pic ? "" : " none"));
       if (pic) art.appendChild(pic);
-      else { var m = yieldWords().any.exec(u.name); if (m) { art.className += " " + yieldWords().kind(m[0]); art.appendChild(el("i", "ydot")); } else { art.className = "ul-art"; art.appendChild(techIcon(tech || "mysticism")); } }
+      else { art.className = "ul-art"; art.appendChild(techIcon(tech || "mysticism")); }
+      // An extra upgrade: whose it is, marked "Upgrade". More uses show as a number on the picture.
+      var who = !u.id && u.kind === "bonus" && bonusFor(u), more = who && /(?:charge|mission)\b/.test(langNow() !== "en" && u.en || u.name) && /\d+/.exec(u.name);
+      if (more) art.appendChild(el("i", "ul-more", "+" + more[0]));
       row.appendChild(art);
       var x = el("div", "ul-text");
       if (u.desc) { var h = el("div", "ul-name", seen && wordsOn() ? null : u.name); if (seen && wordsOn()) h.appendChild(nameTerm(u.name, "item", itemInfo(u.kind, u.id))); h.appendChild(el("span", null, u.id === "covert_operation" ? KIND.unit : KIND[u.kind] || "")); x.appendChild(h); x.appendChild(yieldText(el("div", "ul-desc"), u.desc)); }
-      else x.appendChild(yieldText(el("div", "ul-desc big"), u.name));
+      else if (who) {
+        var imp = (S.rules.improvements || {})[who], item = S.rules.units[who] || S.rules.buildings[who] || imp, all = who === "scout" && !/Scout/.test(langNow() !== "en" && u.en || u.name);
+        var w = el("div", "ul-name", all || !item ? X("Units") : item.name); w.appendChild(el("span", null, imp ? KIND.improvement : KIND.bonus));
+        x.appendChild(w); x.appendChild(yieldText(el("div", "ul-desc"), u.name + stop()));
+      }
+      else x.appendChild(yieldText(el("div", "ul-desc big"), u.name + stop()));
       if (seen) explain(x, false, seen);
       row.appendChild(x); box.appendChild(row);
     });
@@ -5170,7 +5470,7 @@
       if (pic) art.appendChild(pic);
       nm.appendChild(el("i", "strategy-dot " + way));
       row.appendChild(art); x.appendChild(nm);
-      x.appendChild(el("div", "ul-desc", T("trial." + way + (n === 2 ? "_then" : "_short"))));
+      x.appendChild(symbols("div", "ul-desc", T("trial." + way + (n === 2 ? "_then" : "_short"))));
       row.appendChild(x); box.appendChild(row);
     });
   }
@@ -5194,7 +5494,8 @@
     text.appendChild(bar);
     text.appendChild(el("small", null, X("{n} of {total}", { n: num(st.progress), total: num(st.cost) }) + (st.left == null ? "" : " \u00b7 " + (st.left === 1 ? T("queue.done_next") : T("queue.done_in", { cards: num(st.left) })))));
     head.appendChild(text); card.appendChild(head);
-    var body = el("div", "nt-body"); if (st.unlocks && p.n === 1) trialPicks(body); else if (st.unlocks && p.n === 2 && st.pick) trialRows(body, 2, st.pick); else body.appendChild(el("div", null, p.gives + stop())); card.appendChild(body);
+    var body = el("div", "nt-body"); if (st.unlocks && p.n === 1) trialPicks(body); else if (st.unlocks && p.n === 2 && st.pick) trialRows(body, 2, st.pick); else body.appendChild(symbols("div", null, p.gives + stop())); card.appendChild(body);
+    if (st.unlocks) body.appendChild(el("div", "tr-told", T("trial.told")));
     if (st.unlocks) {
       if (researchOrder().length) art.appendChild(el("i", "tc-n", "1"));
       head.appendChild(researchAct(GONE_ICON, T("city.unqueue"), "research_drop", researchNow()));
@@ -5231,7 +5532,7 @@
     var row = el("div", "ul-row"), art = el("span", "ul-art"), x = el("div", "ul-text"), pic = p.n === 2 && st.pick && modelPic("trial_" + st.pick + "2");
     art.appendChild(pic || techIcon("trial")); row.appendChild(art);
     x.appendChild(el("div", "ul-name", p.name || st.name));
-    x.appendChild(el("div", "ul-desc", p.n === 2 && st.pick ? T("trial." + st.pick + "_then") : p.gives));
+    x.appendChild(symbols("div", "ul-desc", p.n === 2 && st.pick ? T("trial." + st.pick + "_then") : p.gives));
     if (need) x.appendChild(el("div", "ul-need", need));
     row.appendChild(x); d.appendChild(row);
     if (ph.progress > 0) d.appendChild(el("div", "saved", X("{n} science already saved towards this", { n: num(ph.progress) })));
@@ -5260,9 +5561,9 @@
     text.appendChild(made); head.appendChild(text); card.appendChild(head);
 
     var body = el("div", "nt-body"), un = unlocksOf(id);
-    if (un.length) body.appendChild(el("div", null, unlockText(un)));
+    if (un.length) body.appendChild(symbols("div", null, unlockText(un)));
     if (spec.eureka && !c.eureka) {
-      var tip = el("div"); tip.appendChild(el("b", null, X("Insight"))); tip.appendChild(document.createTextNode(" " + spec.eureka.desc)); body.appendChild(tip);
+      var tip = el("div"); tip.appendChild(el("b", null, X("Insight"))); yieldText(tip, " " + spec.eureka.desc); body.appendChild(tip);
     }
     if (c.surcharge) body.appendChild(el("div", "spied-note", T("research.surcharged", { science: c.surcharge })));
     else if (c.spied) body.appendChild(el("div", "spied-note", T("research.spied")));
@@ -5592,7 +5893,7 @@
     var d = el("div", "eu-row" + (c.eureka ? " on" : "")); d.appendChild(bulb(c.eureka));
     var x = el("div"); var said = x.appendChild(el("b", null, X(c.eureka ? "Insight found" : "Insight")));
     if (seen && !seen.eureka && wordsOn()) { seen.eureka = 1; said.className = "term"; said.setAttribute("role", "button"); said.tabIndex = 0; wordTap(said, "eureka"); }
-    x.appendChild(el("span", null, spec.eureka.desc)); d.appendChild(x);
+    x.appendChild(symbols("span", null, spec.eureka.desc)); d.appendChild(x);
     var p = el("div", "eu-cost y-sci"); p.appendChild(el("i", "ydot")); p.appendChild(el("s", null, String(spec.cost))); p.appendChild(el("b", null, String(low))); d.appendChild(p);
     return d;
   }
@@ -5663,7 +5964,7 @@
       var top = el("div", "tc-top"), dots = strategyIndicator(techStrategies(id), true);
       top.appendChild(el("b", "tc-name", spec.name)); if (dots) top.appendChild(dots);
       mid.appendChild(top);
-      mid.appendChild(el("span", "tc-get", (main.length ? main : ul.slice(0, 1)).map(function (u) { return u.short || u.name; }).join(comma()) || T("research.no_unlocks")));
+      mid.appendChild(el("span", "tc-get", (main.length ? main.concat(ul.filter(function (u) { return u.kind === "bonus" && !main.some(function (m) { return m.id === "covert_operation"; }); })) : ul.slice(0, 1)).map(function (u) { return u.short || u.name; }).join(comma()) || T("research.no_unlocks")));
       n.appendChild(mid);
       var end = el("div", "tc-end");
       if (c.eureka) n.className += " lit";
@@ -5761,12 +6062,293 @@
       trialRows(f, n, st.pick);
       if (n === 2 && st.pick && st.done < 2) f.appendChild(el("div", "ti-foot", X("Needs: {what}", { what: T("trial." + st.pick + "_need") })));
     } else f.appendChild(el("div", "ti-line", T("trial.popup_next")));
+    if (st.done < n && S.status === "active") f.appendChild(el("div", "ti-foot", T("trial.told")));
     if (st.done < n && researchNow() !== "trial" + n && S.status === "active") { var ft = el("div", "ti-foot"); ft.appendChild(el("div", "ti-do", researchClick("trial" + n))); f.appendChild(ft); }
     f.classList.add("pop");
     f.style.left = Math.max(8, Math.min(h.width - f.offsetWidth - 8, a.left - h.left + 12)) + "px"; f.style.top = (a.bottom - h.top + 8) + "px";
   }
 
   // What Phase I unlocks: three pictures to choose from, each with what Phase II makes of it.
+  // -- what a country does its own way: its rows in Cities and its card (kits.py) --------
+  var KIT_SIGNS = {
+    great_wall: "M3 20.5V11h3V8.5h3V11h6V8.5h3V11h3v9.5zM9.5 20.5V17a2.5 2.5 0 0 1 5 0v3.5M3 14.5h5M16 14.5h5",
+    gift_of_the_nile: "M3 17c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0M3 20.5c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0M12 14V4M12 7c-2.5 0-4-1.200-4-3.500 2.500 0 4 1.200 4 3.500zM12 7c2.500 0 4-1.200 4-3.500-2.500 0-4 1.200-4 3.500zM12 11.500c-2.500 0-4-1.200-4-3.500 2.500 0 4 1.200 4 3.500zM12 11.500c2.500 0 4-1.200 4-3.500-2.500 0-4 1.200-4 3.500z",
+    olympic_games: "M9 11.500h6l-1 5h-4zM8 9.500h8v2H8zM12 9.500c-2.500-1.200-2.500-3.500 0-6.500 2.500 3 2.500 5.300 0 6.500zM11 16.500l.5 4.500h1l.5-4.500",
+    kaizen: "M4 20.500v-4h4v-4h4v-4h4v-4h4M13 3.500h7.500V11",
+    siberia: "M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4l2.500 2.200L14.500 4M9.500 20l2.500-2.200 2.500 2.200M4 11l3-1.600L6 6M20 13l-3 1.600 1 3.400M20 11l-3-1.600L18 6M4 13l3 1.600L6 18",
+    grand_architects: "M4 20.500h16M6 20.500V12h12v8.500M6 12a6 6 0 0 1 12 0M12 6V3.500M10 20.500V17a2 2 0 0 1 4 0v3.500M3.500 20.500V8l1-2 1 2M18.500 8l1-2 1 2v12.500",
+    steam_power: "M3 9h9v7H3zM12 11h5l2 2v3h-7M15 11V6.500h3M5 9V5h5v4M3.500 5h8M6 16.500a2 2 0 1 0 .01 0M15.500 16.500a2 2 0 1 0 .01 0M8 18.500h5.500M20.500 5.500a1.500 1.500 0 1 0 .01 0",
+    patents: "M6 3h9l4 4v14H6zM15 3v4h4M9 10h6M9 13h4M14.500 14.500a2 2 0 1 0 .01 0M13.300 18v3l1.200-.8 1.200.8v-3",
+    souk: "M4 10h16l-1.5-5h-13zM5 10v10h14V10M4 10a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 10M10 20v-5h4v5",
+    spice_fleet: "M3 16h18l-2.5 4.5h-13zM12 16V3M12 4c4 1.5 6 4.5 6 9h-6M10 6c-3 1.5-4.5 4-5 7h5",
+    storehouses: "M4 20V11l8-6 8 6v9zM4 20h16M9 20v-6h6v6M9 10h6",
+    tulip_market: "M12 13V21M12 13c-3.5 0-5.5-2.2-5.5-5.5V4l2.8 2L12 3l2.7 3 2.8-2v3.5C17.5 10.8 15.5 13 12 13zM12 20c-2.5 0-4.5-1.2-5.5-3.5M12 20c2.5 0 4.5-1.2 5.5-3.5",
+    star_tower: "M8 20.5h8M9 20.5l1-9h4l1 9M8.5 11.5h7M12 2.5l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z",
+    grand_palais: "M3.5 20.5h17M5 20.5V12h14v8.5M5 12a7 6.5 0 0 1 14 0M12 5.5V3M9.5 20.5V16a2.5 2.5 0 0 1 5 0v4.5",
+    wilderness: "M8.5 3.5l4.5 7h-2.5l3.5 5.5H3L6.5 10.5H4zM8.5 16v4.5M16.5 9l3.5 5h-2l3 4.5h-6M16.5 18.5v2M3.5 20.5h17",
+    grand_tour: "M4 4.5h16v15H4zM7 7.5h10v9H7zM7.5 16l3-4 2 2.5 1.5-1.5 2.5 3",
+    hanseatic_league: "M12 3.5v17M8 20.5h8M5 6.5h14M5 6.5l-2.5 7h5zM19 6.5l-2.5 7h5zM2.5 13.5a2.5 2.5 0 0 0 5 0M16.5 13.5a2.5 2.5 0 0 0 5 0",
+    silk_road: "M5 20a2 2 0 1 0 .01 0M7 19.5h8a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7M19 3.5a2 2 0 1 0 .01 0",
+    medici_bank: "M12 3.5a8.5 8.5 0 1 0 .01 0M12 7.5v9M12 8c-2 -1.5-4 0-3 2 .8 1.5 3 1.5 3 3.5M12 8c2-1.5 4 0 3 2-.8 1.5-3 1.5-3 3.5M9.5 14h5",
+    hall_of_worthies: "M3 9.5c4-.5 7-2.5 9-5.5 2 3 5 5 9 5.5zM5.5 9.5v9M10 9.5v9M14 9.5v9M18.5 9.5v9M3.5 20.5h17M4 18.5h16",
+    fire_mountains: "M3 20.5l6-10h6l6 10zM9 10.5l2 2.5 1.5-1.5L15 13v-2.5M12 7.5V3.5M8.5 7L6.5 4.5M15.5 7l2-2.5",
+    sagas: "M12 6.5C9.5 4.5 6.5 4.3 3.5 5v13.5c3-.7 6-.5 8.5 1.5 2.5-2 5.5-2.2 8.5-1.5V5c-3-.7-6-.5-8.5 1.5zM12 6.5V20M6.5 9v6M6.5 9l2.5 2-2.5 1.5M15.5 9v6M15.5 12l2.5-2"
+  };
+  var KIT_KIND = { gold: "y-gold", prod: "y-prod", science: "y-sci", culture: "y-culture", renown: "y-renown", food: "y-food" };
+  var kitOpen = null, kitShown = "", kitChoice = null;       // which card, as last drawn, what's picked on it
+
+  function kitSign(id) {
+    var i = el("i", "kt-sign");
+    i.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (KIT_SIGNS[id] || "") + '"/></svg>';
+    return i;
+  }
+  function kitAmount(kind, n) {
+    var a = el("span", "bonus-amt " + KIT_KIND[kind]);
+    a.appendChild(el("i", "ydot")); a.appendChild(el("b", null, typeof n === "number" ? num(n) : n));
+    return a;
+  }
+  // A text with an amount (its symbol and number) where {gold} or {prod} stands.
+  function kitWords(node, key, kind, n, more) {
+    var v = Object.assign({}, more); v[kind] = "\u0001";
+    T(key, v).split("\u0001").forEach(function (part, i) {
+      if (i) node.appendChild(kitAmount(kind, n));
+      if (part) node.appendChild(document.createTextNode(part));
+    });
+    return node;
+  }
+  function kitName(id) { return (specialsOf(S.empire.uid).filter(function (x) { return x.id === id; })[0] || {}).name || ""; }
+  function kitOffers() { return ((S.kit.souk || {}).offers || []).filter(function (o) { return !o.gone; }); }
+  function kitDeal(o) {
+    var d = el("span", "kt-swap");
+    d.appendChild(kitAmount(o.give, o.pay)); d.appendChild(el("span", null, "\u2192")); d.appendChild(kitAmount(o.get, o.gain));
+    return d;
+  }
+
+  // One row for the power, and one for a building with something to choose.
+  function kitRows(box) {
+    var k = S.kit;
+    if (!k || S.status !== "active") return;
+    function row(id, name, says) {
+      var b = el("button", "kt-row"), t = el("span");
+      b.appendChild(kitSign(id));
+      t.appendChild(el("b", null, name)); t.appendChild(says);
+      b.appendChild(t);
+      b.insertAdjacentHTML("beforeend", '<svg class="kt-go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg>');
+      b.onclick = function () { openKit(id); };
+      box.appendChild(b);
+    }
+    var id = k.power.id, says = el("small"), offers = kitOffers();
+    if (k.souk) { if (offers.length) says.appendChild(kitDeal(offers[0])); else says.textContent = T("kit.souk_empty"); }
+    else if (k.fleet) {
+      if (!k.fleet.away) kitWords(says, "kit.send", "gold", k.fleet.stake);
+      else says.textContent = k.fleet.away.cargo ? T("kit.fleet_cargo", { gold: num(k.fleet.away.cargo) }) : T("kit.fleet_due", { day: k.fleet.away.day });
+    }
+    else if (k.store) { says.appendChild(kitAmount("prod", k.store.amount)); says.appendChild(document.createTextNode(" " + T("kit.stored"))); }
+    else if (k.tulips) { says.appendChild(kitAmount("gold", k.tulips.prices[k.tulips.prices.length - 1])); says.appendChild(document.createTextNode(" " + T("kit.price"))); }
+    else if (k.games) { if (k.games.open) kitWords(says, "kit.games_hold", "gold", k.games.stake); else says.textContent = T("kit.games_wait", { day: k.games.day }); }
+    else yieldText(says, k.wall && k.wall.sections ? T("kit.wall_now", { count: k.wall.sections, culture: k.wall.culture }) : k.league ? T("kit.league_now", { prod: k.league }) : k.power.desc);
+    row(id, k.power.name, says);
+    if (k.star && k.star.ready) row("star_tower", kitName("star_tower"), el("small", null, k.star.pick ? X(cap(k.star.pick)) : T("kit.star_pick")));
+    if (k.palace && k.palace.ready) {
+      says = el("small", null, T("kit.palace_pick") + " "); says.appendChild(kitAmount(k.palace.pick, "+" + k.palace.each));
+      row("grand_palais", kitName("grand_palais"), says);
+    }
+  }
+
+  // Of those, what's worth a place in the stack at the bottom right: until you've looked at it that day.
+  function kitLooked(id) { try { return localStorage.getItem("re_kit") === S.code + ":" + S.kit.day + ":" + id; } catch (e) { return false; } }
+  function kitWaiting() {
+    var k = S.kit, out = [], gold = S.empire && S.empire.resources && S.empire.resources.gold || 0;
+    if (!k) return out;
+    function add(id, name) { if (!kitLooked(id)) out.push({ sign: id, name: name, go: function () { openKit(id); }, id: id }); }
+    if (k.souk && kitOffers().some(function (o) { return ((S.empire.resources || {})[o.give] || 0) >= o.pay; })) add("souk", T("kit.souk_waits"));
+    if (k.fleet && !k.fleet.away && gold >= k.fleet.stake) add("spice_fleet", T("kit.fleet_waits"));
+    if (k.games && k.games.open && gold >= k.games.stake) add("olympic_games", T("kit.games_ready"));
+    if (k.star && k.star.ready && !k.star.pick) add("star_tower", T("kit.star_waits"));
+    return out;
+  }
+
+  function openKit(id) {
+    kitOpen = id; kitShown = ""; kitChoice = null;
+    try { localStorage.setItem("re_kit", S.code + ":" + S.kit.day + ":" + id); } catch (e) {}
+    renderKit(); renderNext();
+  }
+  function closeKit() {
+    if (!kitOpen) return;
+    kitOpen = null; kitShown = "";
+    $("kit").className = "overlay";
+  }
+  function renderKit() {
+    var k = S && S.kit, box = $("kit"), card = $("kitCard");
+    if (!kitOpen) return;
+    if (!k || S.status !== "active") return closeKit();
+    var gold = Math.floor((S.empire.resources || {}).gold || 0);
+    var sig = JSON.stringify([kitOpen, kitChoice, k, gold, langNow()]);
+    if (sig === kitShown) return;
+    kitShown = sig;
+    var was = card.scrollTop, held = card.contains(document.activeElement) && document.activeElement.getAttribute("data-k");
+    card.innerHTML = "";
+    var top = el("div", "kt-top"), body = el("div", "kt-body"), acts = el("div", "kt-acts"), power = kitOpen === k.power.id;
+    top.appendChild(kitSign(kitOpen));
+    top.appendChild(el("h2", null, power ? k.power.name : kitName(kitOpen)));
+    var x = button("kt-x", null, closeKit);
+    x.setAttribute("aria-label", X("Close")); x.setAttribute("data-k", "x");
+    x.innerHTML = '<svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>';
+    top.appendChild(x);
+    card.appendChild(top); card.appendChild(body);
+    function act(cls, key, go, off) {
+      var b = button(cls, null, go);
+      b.setAttribute("data-k", key); b.disabled = !!off;
+      acts.appendChild(b);
+      return b;
+    }
+    function tell(cmd) { cmd.action = "kit"; send(cmd); }
+    function note(text) { if (text) card.appendChild(el("p", "kt-note", text)); }
+    function big(kind, n, text) {
+      var d = el("div", "kt-big"); d.appendChild(kitAmount(kind, n)); d.appendChild(el("span", null, text)); body.appendChild(d);
+    }
+    function row(label, value) {
+      var d = el("div", "kt-line"); d.appendChild(el("span", null, label)); d.appendChild(value); body.appendChild(d); return d;
+    }
+    // Things to pick from, one of them picked.
+    function option(key, name, under, right, on, go, off) {
+      var b = button("kt-opt" + (on ? " on" : ""), null, go), t = el("span");
+      b.setAttribute("aria-pressed", !!on); b.setAttribute("data-k", key); b.disabled = !!off;
+      t.appendChild(el("b", null, name)); if (under) t.appendChild(el("small", null, under));
+      b.appendChild(t); if (right) b.appendChild(right);
+      return b;
+    }
+    if (kitOpen === "souk") {
+      var offers = kitOffers();
+      if (!offers.length) body.appendChild(el("p", "kt-say", T("kit.souk_empty")));
+      offers.forEach(function (o) {
+        var deal = el("div", "kt-deal"), have = Math.floor((S.empire.resources || {})[o.give] || 0), two = el("div", "kt-acts");
+        [["kit.give", o.give, o.pay], ["kit.get", o.get, o.gain]].forEach(function (s, i) {
+          if (i) deal.appendChild(el("span", null, "\u2192"));
+          var d = el("div"); d.appendChild(el("small", null, T(s[0]))); d.appendChild(kitAmount(s[1], s[2])); deal.appendChild(d);
+        });
+        body.appendChild(deal);
+        acts = two;
+        if (!o.haggled) act("", "h" + o.i, function () { tell({ "do": "souk", i: o.i, haggle: true }); }).textContent = T("kit.haggle");
+        act("main", "t" + o.i, function () { tell({ "do": "souk", i: o.i }); }, have < o.pay).textContent = T("kit.take");
+        body.appendChild(two);
+        var says = have < o.pay ? T("kit.too_little_" + o.give, { need: num(o.pay), have: num(have) })
+          : [o.haggled ? "" : T("kit.haggle_note", { amount: num(o.could) }), o.get === "prod" ? T("kit.goes_to", { city: o.city }) : ""].filter(Boolean).join(" ");
+        if (says) body.appendChild(el("p", "kt-note", says));
+      });
+      acts = el("div");
+    } else if (kitOpen === "spice_fleet") {
+      var f = k.fleet;
+      if (f.away) body.appendChild(el("p", "kt-say", f.away.cargo ? T("kit.fleet_cargo", { gold: num(f.away.cargo) }) : T("kit.fleet_due", { day: f.away.day })));
+      else {
+        if (!kitChoice) kitChoice = "near";
+        ["near", "far", "unknown"].forEach(function (r) {
+          var v = f.voyages[r];
+          body.appendChild(option(r, T("kit." + r), T(r === "near" ? "kit.near_note" : "kit.far_note", { days: v[1], risk: Math.round(v[2] * 100) }),
+                                  kitAmount("gold", v[0]), kitChoice === r, function () { kitChoice = r; renderKit(); }));
+        });
+        kitWords(act("main", "send", function () { tell({ "do": "fleet", route: kitChoice }); }, gold < f.stake), "kit.send", "gold", f.stake);
+        note(gold < f.stake ? T("kit.too_little_gold", { need: f.stake, have: num(gold) }) : T("kit.fleet_note"));
+      }
+    } else if (kitOpen === "storehouses") {
+      var st = k.store, cities = S.empire.cities || [], next = Math.min(st.limit, Math.floor(st.amount * (1 + st.grow / 100)));
+      big("prod", st.amount, next > st.amount ? T("kit.stored_grows", { amount: num(next) }) : T("kit.stored"));
+      var seg = el("div", "kt-seg");
+      st.shares.forEach(function (n) {
+        var b = button(n === st.share ? "on" : "", n + "%", function () { tell({ "do": "share", share: n }); });
+        b.setAttribute("aria-pressed", n === st.share); b.setAttribute("data-k", "s" + n); seg.appendChild(b);
+      });
+      row(T("kit.share"), seg);
+      if (!cities.some(function (c) { return c.id === kitChoice; })) kitChoice = (cities[0] || {}).id;
+      body.appendChild(el("div", "kt-label", T("kit.spend_in")));
+      var list = el("div", "kt-list");
+      cities.forEach(function (c) {
+        var q = (c.queue || [])[0], what = q ? (specFor(q.kind, q.id) || {}).name : T("city.idle_short");
+        list.appendChild(option("c" + c.id, c.name, what, null, c.id === kitChoice, function () { kitChoice = c.id; renderKit(); }));
+      });
+      body.appendChild(list);
+      kitWords(act("main", "spend", function () { tell({ "do": "store", cityId: kitChoice }); }, !st.open || st.amount < 1), "kit.spend", "prod", st.amount);
+      note(!st.open ? T("kit.sent_today") : "");
+    } else if (kitOpen === "tulip_market") {
+      var tu = k.tulips, p = tu.prices, price = p[p.length - 1], before = p[p.length - 2], out = Math.min(tu.held, tu.room), room = Math.min(tu.most - tu.held, Math.floor(gold / price));
+      big("gold", price, before == null || before === price ? T("kit.price") : T(price > before ? "kit.price_up" : "kit.price_down", { was: before }));
+      body.appendChild(tulipChart(p, tu.held ? tu.paid / tu.held : 0));
+      row(T("kit.held"), el("b", null, T("kit.of", { have: tu.held, most: tu.most })));
+      row(T("kit.worth"), kitAmount("gold", tu.held * price));
+      if (!(kitChoice > 0)) kitChoice = room;
+      var n = Math.min(kitChoice, room), buy = act("", "buy", function () { tell({ "do": "tulips", n: n }); kitChoice = null; }, room < 1);
+      if (room > 1) {
+        var step = el("div", "kt-step");
+        [["\u2212", -1], ["+", 1]].forEach(function (s, i) {
+          if (i) step.appendChild(el("b", null, String(n)));
+          var b = button("", s[0], function () { kitChoice = Math.max(1, Math.min(room, n + s[1])); renderKit(); });
+          b.disabled = n + s[1] < 1 || n + s[1] > room; b.setAttribute("data-k", "n" + s[1]); step.appendChild(b);
+        });
+        row(T("kit.buy_none"), step);
+      }
+      if (room < 1) buy.textContent = T("kit.buy_none"); else kitWords(buy, "kit.buy", "gold", n * price, { count: n });
+      var sell = act("main", "sell", function () { tell({ "do": "tulips", n: -out }); }, !out);
+      if (out) kitWords(sell, "kit.sell", "gold", out * price, { count: out }); else sell.textContent = T("kit.sell_none");
+      note(T(tu.held > out ? "kit.tulips_room" : "kit.price_note"));
+    } else if (kitOpen === "star_tower" && k.star) {
+      body.appendChild(el("div", "kt-label", T("kit.star_pick")));
+      var all = el("div", "kt-list pair");
+      Object.keys(k.star.choices).sort(function (a, b) { return k.star.choices[b] - k.star.choices[a] || X(cap(a)).localeCompare(X(cap(b))); }).forEach(function (r) {
+        var pic = resourceIcon(r), o = option(r, X(cap(r)), k.star.choices[r] ? T("kit.star_worked", { count: k.star.choices[r] }) : "", null, k.star.pick === r,
+                       function () { tell({ "do": "star", pick: r }); }, !k.star.open && k.star.pick !== r);
+        if (pic) o.insertBefore(pic, o.firstChild);
+        all.appendChild(o);
+      });
+      body.appendChild(all);
+      note(T(k.star.open || !k.star.pick ? "kit.once" : "kit.tomorrow"));
+    } else if (kitOpen === "grand_palais" && k.palace) {
+      body.appendChild(el("div", "kt-label", T("kit.palace_pick")));
+      k.palace.picks.forEach(function (r) {
+        body.appendChild(option(r, X({ gold: "Gold", science: "Science", prod: "Production" }[r]), "", kitAmount(r, "+" + k.palace.each), k.palace.pick === r,
+                                function () { tell({ "do": "palace", pick: r }); }, !k.palace.open && k.palace.pick !== r));
+      });
+      note(T(k.palace.open ? "kit.once" : "kit.tomorrow"));
+    } else if (kitOpen === "olympic_games" && k.games) {
+      var g = k.games;
+      if (!g.open) body.appendChild(el("p", "kt-say", T("kit.games_wait", { day: g.day })));
+      else {
+        big("renown", "+" + g.renown, T("kit.games_brings"));
+        kitWords(act("main", "games", function () { tell({ "do": "games" }); }, gold < g.stake), "kit.games_hold", "gold", g.stake);
+      }
+      note(g.open && gold < g.stake ? T("kit.too_little_gold", { need: g.stake, have: num(gold) }) : "");
+      card.appendChild(yieldText(el("p", "kt-note"), k.power.desc));
+    } else {
+      body.appendChild(yieldText(el("p", "kt-say"), k.power.desc));
+      if (k.wall && k.wall.sections) body.appendChild(yieldText(el("p", "kt-say"), T("kit.wall_now", { count: k.wall.sections, culture: k.wall.culture })));
+      if (k.league) body.appendChild(yieldText(el("p", "kt-say"), T("kit.league_now", { prod: k.league })));
+    }
+    if (acts.firstChild) card.insertBefore(acts, body.nextSibling);
+    box.className = "overlay visible";
+    card.scrollTop = was;
+    var f0 = held && card.querySelector('[data-k="' + held + '"]');
+    if (f0 && !f0.disabled) f0.focus({ preventScroll: true });
+  }
+  function resourceIcon(r) {
+    var c = document.createElement("canvas"), d = window.devicePixelRatio || 1, x;
+    c.width = c.height = 26 * d;
+    x = c.getContext("2d"); x.scale(d, d);
+    drawResource(x, r, 13 - 0.44 * 58, 13 + 0.44 * 58, 58);
+    return c;
+  }
+  // The price of a tulip so far, and what you paid for yours.
+  function tulipChart(prices, paid) {
+    var W = 372, H = 128, last = prices.length - 1, days = Math.max(last, 6), most = Math.max(16, paid, Math.max.apply(null, prices)) * 1.08;
+    function x(i) { return 8 + i * (W - 70) / days; }
+    function y(v) { return 100 - 92 * v / most; }
+    var s = '<svg class="kt-chart" viewBox="0 0 ' + W + " " + H + '" role="img">';
+    if (paid) s += '<path class="p" d="M8 ' + y(paid).toFixed(1) + "H" + (W - 62) + '"/><text x="' + W + '" y="' + (y(paid) + 4).toFixed(1) + '" text-anchor="end">' + esc(T("kit.paid", { gold: Math.round(paid) })) + "</text>";
+    s += '<polyline points="' + prices.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); }).join(" ") + '"/><circle cx="' + x(last).toFixed(1) + '" cy="' + y(prices[last]).toFixed(1) + '" r="4.5"/>';
+    s += '<text x="0" y="124">' + esc(T("kit.day", { day: 1 })) + "</text>";
+    if (last > 1) s += '<text x="' + x(last).toFixed(1) + '" y="124" text-anchor="middle">' + esc(T("kit.day", { day: last + 1 })) + "</text>";
+    var d = el("div"); d.innerHTML = s + "</svg>";
+    return d.firstChild;
+  }
+
   function renderPrize() {
     var box = $("prize");
     if (prizeLook && trialChoice()) { prizeLook = false; prizeShown = null; }     // Phase I finished meanwhile: now it's the real choice
@@ -5785,11 +6367,11 @@
       w.appendChild(el("i", "strategy-dot " + way)); w.appendChild(el("span", null, STRATEGY_LABEL[way]));
       c.appendChild(w);
       c.appendChild(el("h3", null, T("trial." + way + "_name")));
-      c.appendChild(el("p", "pz-what", T("trial." + way + "_what")));
+      c.appendChild(symbols("p", "pz-what", T("trial." + way + "_what")));
       art = modelPic("trial_" + way + "2"); if (art) nx.appendChild(art);
       then.appendChild(el("b", null, T("trial.phase", { phase: "II" }))); then.appendChild(el("span", null, T("trial." + way + "_need")));
       nx.appendChild(then); c.appendChild(nx);
-      c.appendChild(el("p", "pz-then", T("trial." + way + "_then")));
+      c.appendChild(symbols("p", "pz-then", T("trial." + way + "_then")));
       var b = el("button", "primary", T("trial.unlock_this", { item: T("trial." + way + "_name") }));
       b.onclick = function () { send({ action: "trial_pick", pick: way }); closePrize(); };
       if (!look) c.appendChild(b);
@@ -5888,14 +6470,10 @@
       var saved = (t.banked || {})[id] || 0;
       state = researchClick(id) + (saved > 0 ? " (" + X("{n} saved", { n: num(saved) }) + ")" : "");
     }
-    // What each unlock does, side by side; bonuses read on their own after.
+    // Each unlock and extra upgrade on its own row, with its picture.
     var un = unlocksOf(id);
-    var things = un.filter(function (u) { return u.desc; });
-    var rest = un.filter(function (u) { return !u.desc; });
-    if (things.length) unlockRows(box, things, id);
-    if (rest.length || !un.length) {
-      box.appendChild(el("div", "ti-line", un.length ? unlockText(rest) : T("research.no_unlocks")));
-    }
+    if (un.length) unlockRows(box, un, id);
+    else box.appendChild(el("div", "ti-line", T("research.no_unlocks")));
     if (spec.eureka && st !== "done") box.appendChild(eurekaRow(spec, c));
     var foot = el("div", "ti-foot");
     if (spec.reqs.length) foot.appendChild(el("div", null, X("Needs {what}", { what: spec.reqs.map(techName).join(" " + X("and") + " ") })));
@@ -6342,7 +6920,7 @@
       if (icon) h.appendChild(el("span", icon + " esp-icon")).appendChild(el("i", "ydot"));
       h.appendChild(el("b", null, title));
       c.appendChild(h);
-      c.appendChild(el("div", "muted esp-desc", desc));
+      c.appendChild(symbols("div", "muted esp-desc", desc));
       side.appendChild(c);
       return c;
     }
@@ -6770,12 +7348,25 @@
     box.appendChild(stay);
   }
 
+  // "2 charges left" beside the unit's symbol (the number alone where it's tight); null for units without any.
+  var CHARGE_WORDS = { builder: "builder.charges", warrior: "envoy.charges", sentry: "pillage.charges" };
+  function chargesLeft(u) {
+    var n = u.charges, key = CHARGE_WORDS[u.type];
+    if (!key || !n || (u.type === "sentry" && !repairsCost())) return null;
+    var d = el("span", "unit-left");
+    d.innerHTML = '<svg viewBox="0 0 48 48" fill-rule="evenodd" aria-hidden="true">' + (UNIT_SIGNS[u.type] || []).map(function (p) { return '<path d="' + p + '"/>'; }).join("") + "</svg>";
+    d.appendChild(el("b", null, String(n)));
+    var said = T(key, { charges: n, s: n === 1 ? "" : "s" }).replace(/[.\u3002]$/, "");
+    d.appendChild(el("span", "said", said)); d.setAttribute("aria-label", said); d.setAttribute("data-tip", said);
+    return d;
+  }
   function appendUnitTileAction(box) {
     if (!(selectedUnit && S.empire)) return;
     var u = (S.empire.units || []).filter(function (x) { return x.id === selectedUnit; })[0];
     if (!u) return;
     var uname = S.rules.units[u.type].name;
     var here = u.q === selected.q && u.r === selected.r;
+    if (here) box.left = chargesLeft(u);
     var act;
     if (here && u.type === "settler") {
       act = el("button", "small primary", X("Found city here"));
@@ -6825,6 +7416,14 @@
       act = el("button", "small primary", X("Plant outpost here"));
       act.setAttribute("data-tip", T("tile.outpost_tip"));
       act.onclick = function () { send({ action: "plant_outpost", unitId: u.id }); };
+    } else if (here && u.type === "warrior" && (((S.unitInfo || {})[u.id] || {}).mission || {}).extra && S.unitInfo[u.id].mission.ok) {
+      // Italy's Polymath: what the mission brings as well.
+      var extra = S.unitInfo[u.id].mission.extra;
+      ["renown", "science", "prod"].forEach(function (k) {
+        var pb = actButton(T("kit.mission_" + k, { amount: extra[k] }), null, k === "renown");
+        pb.onclick = function () { send({ action: "cultural_mission", unitId: u.id, extra: k }); };
+        box.appendChild(pb);
+      });
     } else if (here && u.type === "warrior") {
       var mission = (((S.unitInfo || {})[u.id] || {}).mission) || {};
       act = el("button", "small" + (mission.ok ? " primary" : ""),
@@ -6836,7 +7435,15 @@
       act = el("button", "small" + (u.auto ? "" : " primary"), X(u.auto ? "Stop exploring" : "Explore on its own"));
       act.onclick = function () { send({ action: "auto_explore", unitId: u.id, on: !u.auto }); };
     }
+    var own = here && ((S.unitInfo || {})[u.id] || {}).own;
+    if (own && own.ok) {
+      var words = { trade_house: "open_house", paint: "paint", teach: "teach", wall: "wall", haiku: "haiku", film: "film" }[own["do"]];
+      var ob = actButton(T("kit." + words), T("kit." + words + "_gives", { city: own.city, prod: own.prod, gold: own.gold, science: own.science, culture: own.culture, place: own.place }), true);
+      ob.onclick = function () { send({ action: "kit", "do": "unit", unitId: u.id }); };
+      box.appendChild(ob);
+    }
     if (act) { act.classList.add("tile-act"); box.appendChild(act); }
+    if (own && !own.ok && own.why) box.appendChild(el("div", "muted tile-why", own.why));
     if (here) appendStay(box, u);
     if (here && !sentOne && !box.querySelector(".tile-why,.tile-note,.risk-line")) box.appendChild(el("div", "muted tile-note", T("move.how", { unit: S.rules.units[u.type].name })));
   }
@@ -6897,7 +7504,8 @@
     function whole(fixed) {
       box.innerHTML = "";
       box.className = "tile-info visible open" + (kind === "site" ? " site" : "");
-      var row = el("div", "tile-acts");
+      var row = el("div", "tile-acts"), left = full.left || null;
+      if (left) full.appendChild(left);
       if (acts.length) {
         // The main ones first; two or more share an even grid.
         acts.sort(function (a, b) { return b.classList.contains("primary") - a.classList.contains("primary"); });
@@ -6912,8 +7520,8 @@
       var rows = full.querySelector(".tile-rows");
       if (bar) {
         var info = el("div", "tile-info-side"), picks = full.querySelector(".stack-chips");
-        [].slice.call(full.children).forEach(function (n) { if (n !== row && n !== rows && n !== picks) info.appendChild(n); });
-        [info, rows, picks, acts.length ? row : null, fixed ? null : arrow].forEach(function (n) { if (n) full.appendChild(n); });
+        [].slice.call(full.children).forEach(function (n) { if (n !== row && n !== rows && n !== picks && n !== left) info.appendChild(n); });
+        [info, rows, picks, left, acts.length ? row : null, fixed ? null : arrow].forEach(function (n) { if (n) full.appendChild(n); });
         box.className += " across"; box.style.width = bar + "px";
         // What it makes stays where the closed bar has it; where that comes from is one
         // quiet line under it.
@@ -6935,6 +7543,7 @@
         // One line of buttons; two only if the words would be squeezed.
         var lines = function (n, count) { if (n) n.style.gridTemplateColumns = "repeat(" + Math.ceil(n.children.length / count) + ",auto)"; };
         lines(row, 1);
+        if (left && info.offsetWidth < 230) left.classList.add("few");      // the number alone
         if (info.offsetWidth < 230) lines(row, 2);
         if (info.offsetWidth < 230 && rows) rows.classList.add("fold");
         if (info.offsetWidth < 170 && rows) { rows.classList.remove("fold"); info.appendChild(rows); }
@@ -6966,13 +7575,14 @@
     // A warning, or why you can't, takes the second line's place.
     var note = full.querySelector(".risk-line,.tile-note,.tile-why"), usual = full.short || head.querySelector(".tile-sub");
     var sub = note ? el("div", "tile-sub" + (note.classList.contains("risk-line") ? " risk" : ""), note.textContent) : usual;
-    if (sub) words.appendChild(typeof sub === "string" ? el("div", "tile-sub", sub) : sub.cloneNode(true));
+    if (sub) words.appendChild(typeof sub === "string" ? symbols("div", "tile-sub", sub) : sub.cloneNode(true));
     words.onclick = flip;
     line.appendChild(words);
     var pays = full.pays ? full.pays.cloneNode(true) : null;
     if (pays) line.appendChild(pays);
     var chips = full.querySelector(".stack-chips");      // which of the things standing here
     if (chips) line.appendChild(chips);
+    if (full.left) line.appendChild(full.left);
     // Fortify is on nearly every tile of yours, so it waits in the opened card.
     var shown = acts.filter(function (b) { return !b.hasAttribute("data-later"); });
     shown.forEach(function (b) { line.appendChild(b); });
@@ -6984,6 +7594,7 @@
     function cut() { return h.scrollWidth > h.clientWidth + 1 || line.scrollWidth > line.clientWidth + 1; }
     function clipped() { return small && small.scrollWidth > small.clientWidth + 1; }
     // No room: what it pays goes first, then the lesser buttons. The arrow has them all.
+    if (full.left && (cut() || (note && clipped()))) full.left.classList.add("few");
     if (pays && (cut() || (note && clipped()))) pays.remove();
     if (cut()) shown.forEach(function (b) { if (!b.classList.contains("primary")) b.remove(); });
     if (chips && cut()) { full.insertBefore(chips, full.children[1] || null); whole(true); return; }
@@ -7203,8 +7814,12 @@
     if (workCity) {
       say = T("hint.work_heads");
     } else if (pickSite) {
-      var n = (sitePicks() || []).length;
-      renderPlaceBanner(n
+      var n = (sitePicks() || []).length, near = bestPicks()[0];
+      var nearW = near && S.map.tiles[near].near_wonder, wild = nearW && besideWonder(S.map.tiles[near], pickSite.id);
+      renderPlaceBanner(near && !wild && !pickSite.preview ? T("place.choose_best", { item: pickSite.name })
+        : near && !pickSite.preview
+        ? T("place.choose_wonder", { item: pickSite.name, wonder: S.rules.naturalWonders[S.map.tiles[near].near_wonder].name })
+        : n
         ? T(pickSite.preview ? "place.preview" : "place.choose", { item: pickSite.name })
         : T("hint.no_site", { requirement: ((((S.rules[pickSite.kind + "s"] || {})[pickSite.id]) || {}).placement_desc || "") }));
     } else if (landMode) {
@@ -7325,6 +7940,16 @@
     return kinds;
   }
 
+  function countsAs(imp) { return imp === "terrace" ? "farm" : imp; }       // rules.IMPROVEMENT_COUNTS_AS
+  // Production a farmed tile makes from what's beside it: a Terrace Farm's mountains,
+  // and India's Stepwells (state.tile_output).
+  function besideProd(t) {
+    var n = t.improvement === "terrace" && !t.chopped ? t.peaks || 0 : 0;
+    if (S.empire && t.owner === S.empire.uid && hasSpecial(S.empire.uid, "stepwell") && countsAs(t.improvement) === "farm" && !t.chopped &&
+        neighborKeys(t.q + "," + t.r).some(function (k) { return (S.empire.building_tiles || {})[k] === "aqueduct"; })) n += 1;
+    return n;
+  }
+
   // What a tile beside a natural wonder adds (state.wonder_land_bonus): in 0.64+
   // games by the wonder's own rule, before that its `near` yields.
   function wonderLand(t) {
@@ -7337,9 +7962,16 @@
       ["food", "prod", "gold"].forEach(function (k) { out[k] = Math.max(0, (land[k] || 0) + (vr[k] || 0)); });
       return out;
     }
-    if ((wl.terrain && wl.terrain.indexOf(t.terrain) < 0) || (wl.improvement && wl.improvement.indexOf(t.improvement) < 0) ||
+    if ((wl.terrain && wl.terrain.indexOf(t.terrain) < 0) || (wl.improvement && wl.improvement.indexOf(countsAs(t.improvement)) < 0) ||
         (wl.standing && t.chopped)) return {};
-    return wl.give;
+    return wl.give || {};
+  }
+
+  // "Beside Grand Canyon: 50% more science": what a building gains on this tile (0.69+).
+  function besideWonder(t, id) {
+    var wl = (S.rules.wonderLand || {})[t && t.near_wonder];
+    if (!wl || t.natural_wonder || !wl.building || wl.building.indexOf(id) < 0) return "";
+    return T("natural.gain", { wonder: S.rules.naturalWonders[t.near_wonder].name, bonus: T("naturalgain." + id) });
   }
 
   // What a field station beside your Apothecary adds here (state.station_tiles).
@@ -7377,10 +8009,12 @@
     if (t.chopped || ruinedAt(t) || floodedAt(t)) return { food: 0, prod: 0, gold: 0, renown: 0 };
     var fx = (S && S.effects) || {};
     var out = { food: add("food"), prod: add("prod"), gold: add("gold") };
+    var kit = (S && S.kit) || {}, wild = !t.chopped && t.improvement === "national_park" && t.wild || {};
     if (t.volcanic_soil) {
       var soil = soilYield(t);
-      ["food", "prod", "gold"].forEach(function (k) { out[k] += soil[k] || 0; });
+      ["food", "prod", "gold"].forEach(function (k) { out[k] += (soil[k] || 0) * (kit.soil ? 2 : 1); });
     }
+    out.prod += wild.prod || 0; out.food += wild.food || 0;
     if (ashSoilAt(t)) {
       var ash = S.rules.ashSoil || {};
       ["food", "prod", "gold"].forEach(function (k) { out[k] += ash[k] || 0; });
@@ -7391,9 +8025,12 @@
     if (imp && fx.improvement_bonus) {
       craftKinds(t, imp).forEach(function (k) { out[k] += fx.improvement_bonus; });
     }
+    if (imp) out.prod += besideProd(t);
     if (ashfallAt(t)) {      // state.tile_output halves before the river extras
       ["food", "prod", "gold"].forEach(function (k) { out[k] *= S.rules.ashFallMult || 0.5; });
     }
+    var twice = kit["double"] && t.resource === kit["double"] ? 2 : 1;      // Korea's Star Tower
+    ["food", "prod", "gold"].forEach(function (k) { out[k] *= twice; });
     if (riverTile(t)) { out.gold += 1; out.food += fx.river_food || 0; }
     // 0.40+ games: tiles pay a multiple of these (state.tile_mults).
     var tm = (S && S.tileMult) || {};
@@ -7406,11 +8043,12 @@
     var tc = S.rules.tileRenown || {}, mine = (S.empire && S.empire.wonder_tiles) || {};
     var byLand = S.rules.wonderLand && !t.natural_wonder;      // 0.64+: each wonder pays its own thing
     var near = byLand ? (nat && nat.culture) || 0 : (t.natural_wonder || t.near_wonder) ? (tc.nature || 0) : 0;
-    out.science = (byLand && nat && nat.science || 0) + (t.natural_wonder ? 0 : (res && res.science || 0) + (imp && imp.science || 0) + stationAt(t));
+    out.science = (byLand && nat && nat.science || 0) + (t.natural_wonder ? 0 : (res && res.science || 0) + (imp && imp.science || 0) + stationAt(t)) * twice;
     var beside = neighborKeys(t.q + "," + t.r).filter(function (k) { return mine[k]; }).length;
     near += (tc.wonder || 0) * Math.min(beside, tc.wonderMax || 0);
     var site = imp && imp.renown ? imp.renown : 0;          // Heritage Site, National Park
     if (byLand && t.improvement === "national_park") site += ((S.rules.wonderLand[t.near_wonder] || {}).park) || 0;
+    site += wild.renown || 0;
     if (S.works && !site) { out.culture = near; out.renown = 0; }
     else { out.culture = 0; out.renown = near + site; }
     return out;
@@ -7432,6 +8070,7 @@
       // Upgraded by a Builder (Hydraulics): its own name, and the extra yield.
       var upg = t.upgraded ? (S.rules.improvementUpgrades || {})[t.improvement] : null;
       if (upg) ["food", "prod", "gold"].forEach(function (k) { if (upg[k]) add[k] = (add[k] || 0) + upg[k]; });
+      if (besideProd(t)) add.prod = (add.prod || 0) + besideProd(t);
       sources.push({ name: upg ? upg.name : imp.name, add: add, color: null });
       // Craftsmanship (or Zhangjiajie Pillars) on its own row, so the improvement's
       // row matches its description.
@@ -7519,9 +8158,9 @@
     return fits ? line : firstSentence(full);
   }
 
-  // A description with each amount marked by its yield's icon, as on the tile
-  // bonuses: "+1 science" gets the flask, "3 gold" the coin. Percentages
-  // ("25% of this city's production") are left as words.
+  // A description with every resource it names marked by its symbol: before the amount when
+  // the two sit together ("[flask] +1 science", "[coin] +10% gold"), else before the word
+  // ("into [note] culture"). A bare "+4" after an amount is more of the same resource.
   var YIELD_WORDS = { food: "y-food", production: "y-prod", gold: "y-gold", culture: "y-culture",
                       science: "y-sci", renown: "y-renown" };
   // How this language writes the yields after their numbers: "food" unless lang/*.md has ~yield.food.
@@ -7535,30 +8174,41 @@
     });
     if (lang === "en") { kinds.prod = "y-prod"; }
     all.sort(function (a, b) { return b.length - a.length; });
-    var any = all.join("|"), end = lang === "zh" ? "" : "(?![\\p{L}])";
+    var any = all.join("|"), end = lang === "zh" ? "" : "(?![\\p{L}])", start = lang === "zh" ? "" : "(?<![\\p{L}])";
     return (yieldKept = { lang: lang, kind: function (w) { return kinds[w.toLowerCase()]; },
       any: new RegExp("(" + any + ")", lang === "en" ? "" : "i"),
       cost: new RegExp("^([\\d.,]+) ?(" + any + ")$"),
       gain: new RegExp("\\+([\\d.]+) ?(" + any + (lang === "en" ? "|prod" : "") + ")" + end, "gu"),
-      amount: new RegExp("([+-]?(?:\\d*\u00bd|\\d+(?:[.,]\\d+)?))( ?(" + any + ")" + end + ")", "gu") });
+      named: new RegExp("([+-]?(?:\\d*\u00bd|\\d+(?:[.,]\\d+)?)%?)( ?" + start + "(?:" + any + ")" + end + ")|" + start + "(" + any + ")" + end +
+        "|(?<![\\p{L}\\d.,])([+-]\\d+(?:[.,]\\d+)?)(?![\\d%]|[.,]\\d)", "gu") });
   }
 
   function yieldText(node, text) {
-    var re = yieldWords().amount, last = 0, m;
+    var w = yieldWords(), re = w.named, last = 0, m, was = null, from = 0;
     re.lastIndex = 0;
     text = String(text || "");
     while ((m = re.exec(text))) {
+      if (was && /[.!?;\u3002\uff1b](\s|$)|[\u3002\uff1b]/.test(text.slice(from, m.index))) was = null;
+      var kind = m[1] ? w.kind(m[2].trim()) : m[3] ? w.kind(m[3]) : was;
+      // "+1 more renown", "Homesteads +1 to one yield": not more of the last one.
+      if (m[4] && kind && (w.any.test(text.slice(re.lastIndex).split(/[,.;(\u3001\u3002\uff0c]/)[0]) || /\p{Lu}\p{L}* $|\u4ea7\u51fa $/u.test(text.slice(from, m.index)))) kind = null;
+      if (!kind) continue;
       if (m.index > last) node.appendChild(document.createTextNode(text.slice(last, m.index)));
-      var amt = el("span", "bonus-amt inline-amt " + yieldWords().kind(m[3]));
+      var amt = el("span", "bonus-amt inline-amt " + kind);
       amt.appendChild(el("i", "ydot"));
-      amt.appendChild(el("b", null, m[1]));
+      // The mark after a word stays with it: a full stop never starts a line.
+      var stop = m[3] ? (/^[.,;:!?)\u3001\u3002\uff0c\uff1b\uff1a]+/.exec(text.slice(re.lastIndex)) || [""])[0] : "";
+      amt.appendChild(m[3] ? el("span", null, m[3] + stop) : el("b", null, m[1] || m[4]));
       node.appendChild(amt);
-      node.appendChild(document.createTextNode(m[2]));
-      last = re.lastIndex;
+      if (m[2]) node.appendChild(document.createTextNode(m[2]));
+      from = re.lastIndex;
+      last = from + stop.length;
+      if (m[1]) was = kind;
     }
     if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
     return node;
   }
+  function symbols(tag, cls, text) { return yieldText(el(tag, cls), text); }
 
   // "Turns 25% of this city's production into culture." from a longer description.
   // "[flask] +3 per 10% of reviews": what a building or wonder adds in this
@@ -7600,11 +8250,14 @@
     var wth = wonderTileMap()[key], dist = wth || buildingTileMap()[key];
     if (!dist) return false;
     var dspec = dist.id ? ((wth ? S.rules.wonders : S.rules.buildings) || {})[dist.id] : null;
+    if (!wth && dspec && dspec.desc) dspec = Object.assign({}, dspec, { desc: buildingOf(dist.id, dist.uid).desc });
     var words = tileHead(box, t, key, (dist.name || T(wth ? "map.a_wonder" : "hover.a_building")) + (damagedSites()[key] ? " " + T("map.building_damaged") : ""), dist.id);
     if (dspec && dspec.desc) {
       words.appendChild(yieldText(el("div", "site-desc"), dspec.desc));
       box.short = dist.done ? shortLine(dspec) : wth ? wonderTileText(wth) : T("hover.building_underway");
     }
+    var extra = !wth && besideWonder(t, dist.id);
+    if (extra) { words.appendChild(symbols("div", "site-desc beside", extra)); box.nearShown = true; }
     var made = dist.done && S.districtYields ? S.districtYields[key] : null;
     var pays = made && yieldChips(made, true);
     if (pays) {
@@ -7627,7 +8280,7 @@
     var city = seen ? null : cityOwnerAt(t.q, t.r), land = terrainName(t).replace(" | ", ", "), sub = el("div", "tile-sub"), bits = [];
     var owner = (city && city.uid) || t.owner || (S.claims && S.claims[key]), mine = owner && owner === (S.empire && S.empire.uid);
     if (city && !name) name = city.c.name;
-    var head = el("div", "tile-head"), words = el("div", "tile-words"), pic = id && modelPic(id);
+    var head = el("div", "tile-head"), words = el("div", "tile-words"), pic = id && modelPic(id, owner);
     if (pic) { var p = el("span", "tile-pic"); p.appendChild(pic); head.appendChild(p); }
     words.appendChild(el("h3", null, name || land.split(", ")[0] + (t.resource ? ", " + (langNow() === "en" ? t.resource : X(cap(t.resource))) : "")));
     var imp = !name && t.improvement && !t.chopped ? (S.rules.improvements || {})[t.improvement] : null;
@@ -7779,7 +8432,7 @@
         if (s[2] > 0) pts.push([r.left + s[0] * r.width, r.top + s[1] * r.height]);
       });
     } else {
-      var m = hexCenter(t.col, t.row), sx = r.width / c.width, sy = r.height / c.height;
+      var m = hexNear(t, midX()), sx = r.width / c.width, sy = r.height / c.height;
       for (var i = 0; i < 6; i++) {
         var a = Math.PI / 180 * (60 * i - 90);
         pts.push([r.left + ((m.x + HEX * Math.cos(a)) * view.scale + view.x) * sx,
@@ -7917,7 +8570,7 @@
   function infoRow(list, name, what) {
     if (!what) return;
     list.appendChild(el("dt", null, T("info." + name)));
-    var d = el("dd"); if (typeof what === "string") d.textContent = what; else d.appendChild(what);
+    var d = el("dd"); if (typeof what === "string") yieldText(d, what); else d.appendChild(what);
     list.appendChild(d);
   }
   // How the build list has it now (its price and rules can differ from the plain ones).
@@ -8410,22 +9063,6 @@
         send({ action: "advisor", what: "mode", mode: pick });
       }]]);
     },
-    language: function (box) {
-      var L = S.rules.language || {}, list = el("div", "lang-list");
-      box.appendChild(el("h2", null, T("language.title")));
-      list.setAttribute("role", "radiogroup");
-      [["auto", T("language.auto")]].concat(Object.keys(L.all || {}).map(function (k) { return [k, L.all[k]]; })).forEach(function (r) {
-        var b = button("lang-b" + (r[0] === L.chosen ? " on" : ""), null, function () {
-          if (r[0] !== L.chosen) send({ action: "language", code: r[0] });
-        });
-        b.appendChild(el("span", null, r[1]));
-        if (r[0] !== "auto") b.lang = r[0];
-        b.setAttribute("role", "radio"); b.setAttribute("aria-checked", r[0] === L.chosen);
-        list.appendChild(b);
-      });
-      box.appendChild(list);
-      cardFoot(box, [[T("lesson.done"), closeCard]]);
-    },
     // A bug report or an idea. What's typed is kept until it's sent.
     feedback: function (box) {
       if (report.sent) {
@@ -8728,12 +9365,22 @@
     if (n.lastChild.tagName === "B") n.lastChild.textContent = marks.label;
   }
 
+  // Bound before every other key handler: they'd have shut it by the time this looked.
+  function bindEscape() {
+    // Noted before anything acts on it: is there something here for Escape to shut?
+    // If not, it leaves full screen or closes the window (_on_escape in __init__.py).
+    window.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      var lesson = S && S.lesson && S.status === "active", typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "");
+      RE.escUsed = !!(wordOpen || march || !$("news").hidden || !$("settings").hidden || landOver() || typing || (!lesson &&
+        (document.querySelector(".overlay.visible") || pickSite || workCity || (panelOpen && S && S.status === "active"))));
+    }, true);
+  }
+
   function bindGuides() {
     $("helpBtn").onclick = function () { showCard("help"); };
     $("feedbackBtn").onclick = $("feedbackBtn2").onclick = openFeedback;
     $("thumbBtn").onclick = $("resThumbBtn").onclick = function () { send({ action: "thumbs_up" }); };
-    $("langBtn").onclick = $("langBtn2").onclick = function () { closeWord(); showCard("language"); };
-    $("adviceBtn").onclick = function () { closeWord(); showCard("ask"); };
     $("tutorialBtn2").onclick = function () { showCard("help"); };
     $("tutorial").onmousedown = function (e) { if (e.target === $("tutorial") && cardOpenNow === "help") closeCard(); };
     window.addEventListener("resize", function () { placeCoach(); placeMarks(); });
@@ -8768,22 +9415,15 @@
     $("techTree").onclick = function (e) { if (e.target === $("techTree")) closeTree(); };
     $("espionage").onclick = function (e) { if (e.target === $("espionage")) closeEspionage(); };
     $("espClose").onclick = closeEspionage;
-    // Noted before anything acts on it: is there something here for Escape to shut?
-    // If not, it leaves full screen or closes the window (_on_escape in __init__.py).
-    window.addEventListener("keydown", function (e) {
-      if (e.key !== "Escape") return;
-      var lesson = S && S.lesson && S.status === "active", typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "");
-      RE.escUsed = !!(wordOpen || march || !$("news").hidden || typing || (!lesson &&
-        (document.querySelector(".overlay.visible") || pickSite || workCity || (panelOpen && S && S.status === "active"))));
-    }, true);
+    $("kit").onclick = function (e) { if (e.target === $("kit")) closeKit(); };
     document.addEventListener("keydown", function (e) {
       if (S && S.lesson && S.status === "active") return;      // a lesson is steered by its cards
       if (e.key === "Escape") {
         // Escape shuts whatever is on top; the side panel when nothing else is open.
         var over = document.querySelector(".overlay.visible") || pickSite || workCity;
         if (!over && panelOpen && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) setPanel(false);
-        if (cardOpenNow === "help" || cardOpenNow === "feedback" || cardOpenNow === "language") closeCard();
-        closeTree(); closeEspionage(); closeConfirm(); if (workCity) setWorkCity(null);
+        if (cardOpenNow === "help" || cardOpenNow === "feedback") closeCard();
+        closeTree(); closeEspionage(); closeConfirm(); closeKit(); if (workCity) setWorkCity(null);
         if (pickSite) stopPlacing();
       }
       // Y shows or hides every tile's yields.
@@ -8917,6 +9557,112 @@
     }, true);
   }
 
+  // -- settings --------------------------------------------------------------------
+  // Everything there is to choose, on one page from the start page or a game's menu.
+  // Each choice counts straight away. What to aim for stays on the Advisor's own card.
+  var langOpen = false, setSeen = "";
+
+  function setting(name, value) { S.settings[name] = value; send({ action: "setting", name: name, value: value }); renderSettings(); }
+
+  function renderSettings(force) {
+    var body = $("setBody"), P = S.settings || {}, L = (S.rules || {}).language || {}, flat = flatMap(), mode = P.advisor || "full";
+    // The state comes every few seconds: draw again only when a choice or the words changed.
+    var now = JSON.stringify([P, L.now, L.chosen, flat, no3d, langOpen, S.practice]), had = (document.activeElement || {}).id || "";
+    if (!force && now === setSeen) return;
+    setSeen = now;
+    body.innerHTML = "";
+
+    function group(key) { body.appendChild(el("h3", "st-g", T(key))); return body.appendChild(el("section", "hm-panel hm-rows")); }
+    function row(box, name, note, control) {
+      var r = box.appendChild(el("div", "hm-r")), t = r.appendChild(el("div"));
+      t.appendChild(el("h3", null, name));
+      if (note) t.appendChild(el("p", null, note));
+      control.setAttribute("aria-label", name);
+      r.appendChild(control);
+    }
+    function pick(id, items, on, set, cls) {
+      var g = el("div", cls || "seg");
+      g.setAttribute("role", "radiogroup");
+      items.forEach(function (it) {
+        var b = button(it.id === on ? "on" : "", null, function () { if (it.id !== on || it.again) set(it.id); });
+        b.id = id + it.id; b.disabled = !!it.off;
+        if (it.label) { b.setAttribute("aria-label", it.label); b.appendChild(el("i", it.id)); } else b.textContent = it.name;
+        b.setAttribute("role", "radio"); b.setAttribute("aria-checked", it.id === on);
+        g.appendChild(b);
+      });
+      return g;
+    }
+    function toggle(id, on, set) {
+      var b = button("st-on" + (on ? " on" : ""), null, function () { set(!on); });
+      b.id = id; b.appendChild(el("i"));
+      b.setAttribute("role", "switch"); b.setAttribute("aria-checked", on);
+      return b;
+    }
+    function languages() {
+      var box = el("div", "st-lang"), names = { auto: T("language.auto") };
+      Object.keys(L.all || {}).forEach(function (k) { names[k] = L.all[k]; });
+      var top = box.appendChild(button("st-pick", null, function (e) { e.stopPropagation(); langOpen = !langOpen; renderSettings(); }));
+      top.id = "setLang";
+      top.appendChild(el("span", null, names[L.chosen] || names.auto));
+      top.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>');
+      top.setAttribute("aria-label", T("language.title")); top.setAttribute("aria-haspopup", "true"); top.setAttribute("aria-expanded", langOpen);
+      if (langOpen) {
+        var list = box.appendChild(pick("setLang_", Object.keys(names).map(function (k) { return { id: k, name: names[k], again: true }; }), L.chosen, function (k) {
+          langOpen = false;
+          if (k !== L.chosen) send({ action: "language", code: k });
+          renderSettings();
+          $("setLang").focus({ preventScroll: true });
+        }, "st-list"));
+        [].forEach.call(list.children, function (b) { if (b.id !== "setLang_auto") b.lang = b.id.slice(8); });
+      }
+      return box;
+    }
+
+    var game = group("settings.game"), anki;
+    row(game, T("mapview.title"), T(no3d ? "mapview.cant" : "settings.map_note"),
+        pick("setMap_", [{ id: "full", name: T("mapview.full"), off: no3d }, { id: "strategy", name: T("mapview.strategy") }], flat ? "strategy" : "full",
+             function (v) { setStrategy(v === "strategy"); renderSettings(); }));
+    row(game, T("advice.title"), T(mode === "off" ? "settings.advisor_off" : "advice.mode." + mode + (mode === "full" && S.practice ? "_practice" : "_body")),
+        pick("setAdv_", ["full", "warn", "off"].map(function (m) { return { id: m, name: T("advice.mode." + m), again: !P.advisor }; }), mode,
+             function (m) { P.advisor = m; send({ action: "advisor", what: "mode", mode: m }); renderSettings(); }));
+    row(game, T("language.title"), "", languages());
+
+    anki = group("settings.anki");
+    row(anki, T("settings.review"), T("settings.review_note"), toggle("setReview", P.review, function (on) { setting("review", on); }));
+    if (P.review && !P.inside) row(anki, T("settings.position"), "",
+        pick("setPos_", ["bottom-left", "bottom-right", "top-left", "top-right"].map(function (c) { return { id: c, label: X(c.replace("-", " ")) }; }), P.corner,
+             function (c) { setting("corner", c); }, "st-pos"));
+    row(anki, T("settings.home"), T("settings.home_note"), toggle("setHome", P.home, function (on) { setting("home", on); }));
+
+    if (had && $(had) && $("settings").contains($(had))) $(had).focus({ preventScroll: true });
+  }
+
+  function openSettings() {
+    closeWord();
+    $("moreMenu").hidden = true;
+    langOpen = false;
+    $("settings").hidden = false;
+    renderSettings(true);
+    $("setBack").focus({ preventScroll: true });
+  }
+
+  function bindSettings() {
+    $("settingsBtn").onclick = $("settingsBtn2").onclick = openSettings;
+    $("setBack").onclick = function () { $("settings").hidden = true; };
+    $("settings").addEventListener("click", function () { if (langOpen) { langOpen = false; renderSettings(); } });
+    // Like What's new: its keys come first, and none reach what's underneath.
+    window.addEventListener("keydown", function (e) {
+      if ($("settings").hidden || !$("news").hidden) return;
+      e.stopPropagation();
+      if (e.key === "Escape") { if (langOpen) { langOpen = false; renderSettings(); $("setLang").focus({ preventScroll: true }); } else $("settings").hidden = true; }
+      else if (e.key === "Tab") {
+        var all = [].filter.call($("settings").querySelectorAll("button"), function (b) { return !b.disabled; }), at = all.indexOf(document.activeElement);
+        e.preventDefault();
+        all[(at + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus();
+      }
+    }, true);
+  }
+
   // -- the start page ------------------------------------------------------------
   // Three pages in one screen: home, a new game, joining one. Which one is open
   // and what's been picked live here, so the 5-second state push changes neither.
@@ -8944,6 +9690,196 @@
 
   function levelName(level) { return T("new." + (level || "normal")); }
 
+  // -- choosing a country ----------------------------------------------------------
+  // One page used four ways: for a new game, on the way into one, from the waiting room,
+  // and over a game ("game"), to look and unlock, where there's nothing to pick. The server says which countries are taken or closed to you (S.countries).
+  var LANDS = ["Greece", "Korea", "China", "India", "Germany", "United Kingdom", "France", "Egypt", "Italy", "Japan", "Mexico", "Russia", "United States", "Norway", "Turkey", "Morocco", "Peru", "Netherlands", "Canada", "Iran"];
+  var land = null, landAt = null, landPick = null, landSig = "";     // land: for your next game (null: dealt at random)
+
+  function landTable() { return (S && S.rules && S.rules.specials) || null; }
+  function landPic(name) {
+    var i = LANDS.indexOf(name), pic = el("i", "ld-pic");
+    pic.style.backgroundPosition = (i % 5) * 25 + "% " + Math.floor(i / 5) * 100 / 3 + "%";
+    return pic;
+  }
+  function landNews() { return landAt && S.countries && S.countries["for"] === landAt.code ? S.countries : null; }
+  function openLands(how, code) {
+    landAt = { how: how, code: code || "" };
+    landPick = how === "wait" ? (rosterMe() || {}).country : how === "game" ? landMine() : land;
+    landSig = "";
+    S.countries = null;
+    send({ action: "list_countries", code: landAt.code });
+    renderLands();
+    showScreen("lands");
+    $("lands").querySelector(".hm").scrollTop = 0;
+  }
+  function closeLands() {
+    var how = landAt && landAt.how;
+    landAt = null;
+    shop = null; clearInterval(shopTimer); shopTimer = 0;
+    $("landAsk").hidden = true; shopSig = "";
+    showScreen(how === "game" ? "game" : how === "wait" ? "waiting" : "lobby");
+  }
+  function landOver() { return !!landAt && landAt.how === "game"; }
+  function landMine() { var n = (S.empire || {}).country || (rosterMe() || {}).country; return (landTable() || {})[n] ? n : null; }
+  function rosterMe() { return (S.rivals || []).filter(function (p) { return p.uid === S.uid; })[0]; }
+  function landFree(name) {
+    var news = landNews() || {};
+    return !(news.taken || {})[name] && (news.locked || []).indexOf(name) < 0;
+  }
+  function playLand(name) {
+    var at = landAt;
+    if (at.how === "wait") {
+      if (!name) { var left = LANDS.filter(landFree); name = left[Math.floor(Math.random() * left.length)]; }
+      lobbyBusy = true;
+      send({ action: "choose_country", country: name });
+      closeLands();
+      renderWaiting2();
+      return;
+    }
+    land = name;
+    closeLands();
+    if (at.how === "join") sendJoin(at.code); else syncNewGame();
+  }
+  function landLocked(name) { return ((landNews() || {}).locked || []).indexOf(name) >= 0; }
+  function renderLands() {
+    var news = landNews(), table = landTable(), box = $("landGrid"), side = $("landSide");
+    if (!landAt || !table) return;
+    if (news && news.error) return closeLands();
+    if (news && news.choose === false) { landAt = null; showScreen("lobby"); return sendJoin(news["for"]); }    // a game that only names cities
+    var all = LANDS.filter(function (n) { return table[n]; }).sort(function (a, b) {
+      return !!table[a].paid - !!table[b].paid || X(a).localeCompare(X(b));      // the free ones first
+    });
+    if (news && !landPick) landPick = all.filter(landFree)[0] || all[0];
+    $("landRandom").disabled = !news;
+    $("landRandom").hidden = landOver();
+    $("landTitle").textContent = T(landOver() ? "land.countries" : "land.title");
+    renderShop();
+    var sig = JSON.stringify([news, landPick, langNow(), landAt.how]);
+    if (sig === landSig) return;
+    landSig = sig;
+    var held = box.contains(document.activeElement);
+    box.innerHTML = side.innerHTML = "";
+    all.forEach(function (name) {
+      var who = ((news || {}).taken || {})[name], card = el("button", "ld-cell" + (name === landPick ? " on" : "") + (landFree(name) ? "" : " off"));
+      card.setAttribute("aria-pressed", name === landPick);
+      card.appendChild(landPic(name));
+      card.appendChild(el("b", null, X(name)));
+      if (who) card.appendChild(el("em", null, who));
+      else if (landLocked(name)) { var lock = el("i", "ld-lock"); lock.innerHTML = LOCK_SVG; lock.title = T("land.locked"); card.appendChild(lock); }
+      card.onclick = function () { landPick = name; renderLands(); };
+      box.appendChild(card);
+      if (held && name === landPick) card.focus();
+    });
+    if (!landPick) return;
+    var spec = table[landPick], taken = ((news || {}).taken || {})[landPick], row, list = el("div", "ld-things"), foot = el("div", "ld-foot"), go = el("button", "hm-btn main");
+    side.appendChild(landPic(landPick));
+    side.appendChild(el("h3", null, X(landPick)));
+    side.classList.toggle("three", spec.own.length > 1);
+    spec.own.forEach(function (x) {
+      row = el("div", "ld-own");
+      var src = (window.MODEL_PICS || {})[x.id], pic = x.kind === "power" ? kitSign(x.id) : el("img");
+      if (x.kind !== "power") { pic.src = src || ""; pic.alt = ""; pic.draggable = false; }
+      row.appendChild(pic);
+      var t = el("div");
+      t.appendChild(el("b", null, x.name));
+      if (spec.own.length > 1) t.appendChild(yieldText(el("p"), x.desc));
+      row.appendChild(t);
+      list.appendChild(row);
+      if (spec.own.length === 1) list.appendChild(yieldText(el("p"), x.desc));
+    });
+    side.appendChild(list);
+    foot.appendChild(go);
+    if (!taken && landLocked(landPick)) {
+      var free = news.shop && news.shop.free;
+      go.textContent = free ? T("land.unlock_free") : news.shop ? T("land.unlock", { price: news.shop.price }) : T("land.locked");
+      go.disabled = !news.shop;
+      go.onclick = free ? claimLand : openShop;
+      if (free) foot.appendChild(el("p", null, T("land.beta")));
+    } else if (landOver()) {
+      foot.removeChild(go);
+      if (news) foot.appendChild(el("p", null, T(landPick === landMine() ? "land.now" : "land.next")));
+    } else {
+      go.id = "landPlay";
+      go.textContent = taken ? T("land.taken", { player: taken }) : T("land.play", { country: X(landPick) });
+      go.disabled = !news || !!taken;
+      go.onclick = function () { playLand(landPick); };
+    }
+    side.appendChild(foot);
+  }
+
+  // Unlocking a country. The server alone says what's open; this asks and shows.
+  var LOCK_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.6"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg>';
+  var shop = null, shopSig = "", shopTimer = 0;      // {step: buy | wait | got, or free: nothing to pay, so nothing to show until it's open, item, was: locked when it opened, got}
+  function openShop() {
+    shop = { step: "buy", item: landPick, name: landPick, was: landNews().locked.slice() };
+    shopSig = "";
+    renderShop();
+  }
+  function claimLand() {
+    shop = { step: "free", item: landPick, name: landPick, was: landNews().locked.slice() };
+    send({ action: "buy_country", item: landPick });
+  }
+  function closeShop() { shop = null; clearInterval(shopTimer); shopTimer = 0; renderShop(); }
+  function askAgain() {      // has it been paid? for a quarter of an hour
+    var left = 180;
+    clearInterval(shopTimer);
+    shopTimer = setInterval(function () {
+      if (!shop || !landAt || shop.step !== "wait" || !left--) { clearInterval(shopTimer); shopTimer = 0; return; }
+      send({ action: "list_countries", code: landAt.code, quiet: true });
+    }, 5000);
+  }
+  function renderShop() {
+    var box = $("landAsk"), news = landNews();
+    if (shop && (!landAt || !news)) { shop = null; clearInterval(shopTimer); shopTimer = 0; }
+    if (shop && shop.step !== "got") {
+      var got = shop.was.filter(function (n) { return news.locked.indexOf(n) < 0; });
+      if (got.length) { shop.step = "got"; shop.got = got; landPick = got.indexOf(shop.name) >= 0 ? shop.name : got[0]; }
+    }
+    box.hidden = !shop || shop.step === "free";
+    var sig = shop ? JSON.stringify([shop, langNow()]) : "";
+    if (sig === shopSig) return;
+    shopSig = sig;
+    box.innerHTML = "";
+    if (box.hidden) return;
+    var card = el("div", "ld-ask hm-panel"), row = el("div", "ld-acts"), many = shop.was.length, go;
+    function button(words, main, fn) { var b = el("button", "hm-btn" + (main ? " main" : ""), words); b.onclick = fn; row.appendChild(b); return b; }
+    function offer(name, price, id) {
+      var b = el(id ? "button" : "div", "ld-offer" + (id && shop.item === id ? " on" : ""));
+      if (name) b.appendChild(landPic(name));
+      else { var pile = el("div", "ld-pile"); shop.was.filter(function (n) { return n !== shop.name; }).slice(0, 3).forEach(function (n) { pile.appendChild(landPic(n)); }); b.appendChild(pile); }
+      b.appendChild(el("b", null, name ? X(name) : T("land.all", { count: many })));
+      b.appendChild(el("strong", null, price));
+      if (id) { b.setAttribute("aria-pressed", shop.item === id); b.onclick = function () { shop.item = id; renderShop(); }; }
+      card.appendChild(b);
+    }
+    card.setAttribute("role", "dialog");
+    if (shop.step === "buy") {
+      card.appendChild(el("h3", null, T("land.unlock_name", { country: X(shop.name) })));
+      offer(shop.name, news.shop.price, shop.name);
+      if (many > 1) offer(null, news.shop.all, "all");
+      button(T("land.cancel"), false, closeShop);
+      go = button(T("land.browser"), true, function () { send({ action: "buy_country", item: shop.item }); shop.step = "wait"; renderShop(); askAgain(); });
+    } else if (shop.step === "wait") {
+      card.appendChild(el("h3", null, T("land.finish")));
+      card.appendChild(el("p", null, T("land.finish_note")));
+      offer(shop.item === "all" ? null : shop.item, shop.item === "all" ? news.shop.all : news.shop.price);
+      button(T("land.cancel"), false, closeShop);
+      go = button(T("land.again"), true, function () { send({ action: "buy_country", item: shop.item }); askAgain(); });
+    } else {
+      var one = shop.got.length === 1;
+      card.appendChild(landPic(landPick));
+      card.appendChild(el("h3", null, one ? T("land.got", { country: X(landPick) }) : T("land.got_all", { count: shop.got.length })));
+      if (landOver()) card.appendChild(el("p", null, T(one ? "land.next" : "land.next_all")));
+      card.appendChild(el("p", null, T("land.synced")));
+      go = button(T("esp.close"), landOver(), closeShop);
+      if (!landOver()) go = button(T("land.play", { country: X(landPick) }), true, function () { var n = landPick; closeShop(); playLand(n); });
+    }
+    card.appendChild(row);
+    box.appendChild(card);
+    go.focus();
+  }
+
   function syncNewGame() {
     var level = segText("botLevel"), days = segValue("gameDays"), open = segText("gameVisibility") === "public";
     document.querySelectorAll(".hm-step").forEach(function (s) {
@@ -8969,6 +9905,10 @@
     $("createSummary").textContent = T(!friends ? "new.starts_now" : open ? "new.starts_full" : "new.starts_you");
     $("createBtn").textContent = T(lobbyBusy ? "new.making" : friends ? "lobby.create" : "new.start");
     $("createBtn").disabled = lobbyBusy;
+    var table = landTable();
+    $("rowLand").hidden = !table;
+    $("landHint").textContent = land && table ? X(land) + " \u00b7 " + table[land].own.map(function (x) { return x.name; }).join(comma()) : T("land.random");
+    $("landPickBtn").textContent = T(land ? "land.change" : "land.choose");
   }
 
   function joinCode() {
@@ -8980,10 +9920,11 @@
     $("publicGameList").querySelectorAll("button").forEach(function (b) { b.disabled = lobbyBusy; });
   }
 
-  function joinGame(code) {
+  function joinGame(code) { if (landTable()) openLands("join", code); else sendJoin(code); }
+  function sendJoin(code) {
     lobbyBusy = true;
     syncJoin();
-    send({ action: "join_game", code: code, name: myName() });
+    send({ action: "join_game", code: code, name: myName(), country: landTable() ? land : undefined });
   }
 
   function findPublic() {
@@ -9047,8 +9988,20 @@
   }
 
   function bindHome() {
-    bindNews();
+    bindNews(); bindSettings();
     document.querySelectorAll(".hm-back-btn").forEach(function (b) { b.onclick = function () { openLobby("hmHome"); }; });
+    $("landBack").onclick = closeLands;
+    $("landsBtn").onclick = function () { closeWord(); $("moreMenu").hidden = true; openLands("game"); $("landBack").focus({ preventScroll: true }); };
+    // Over a game, Escape goes back to it, and no key reaches the map.
+    window.addEventListener("keydown", function (e) {
+      if (!landOver() || !$("news").hidden || !$("settings").hidden) return;
+      e.stopPropagation();
+      if (e.key === "Escape") { if (shop) closeShop(); else closeLands(); }
+    }, true);
+    $("landPickBtn").onclick = function () { openLands("new"); };
+    $("landRandom").onclick = function () { playLand(null); };
+    $("landGrid").ondblclick = function (e) { if (e.target.closest(".ld-cell") && landNews() && landFree(landPick)) playLand(landPick); };
+    $("lands").addEventListener("keydown", function (e) { if (e.key === "Escape" && shop) { e.stopPropagation(); closeShop(); } });
     $("playPc").onclick = function () { friends = 0; bots = 2; syncNewGame(); openLobby("hmNew"); };
     $("playPpl").onclick = function () { friends = 1; bots = 0; syncNewGame(); openLobby("hmNew"); };
     $("playJoin").onclick = function () { openLobby("hmJoin"); findPublic(); $("joinCode").children[0].focus(); };
@@ -9572,8 +10525,14 @@
   }
 
   function showScreen(id) {
-    ["lobby", "waiting", "results", "game"].forEach(function (s) {
-      $(s).className = "screen" + (s === id ? " visible" : "") + (s === "game" && !panelOpen ? " fold" : "");
+    // Over a game, the game stays drawn underneath: the way back is just taking this off.
+    var over = landOver() && (id === "game" || id === "lands");
+    if (over) id = "game";
+    else if (landAt && !landOver() && (id === "lobby" || id === "waiting")) id = "lands";
+    else if (id !== "lands") landAt = null;
+    $("game").inert = over;
+    ["lobby", "waiting", "lands", "results", "game"].forEach(function (s) {
+      $(s).className = "screen" + (s === id || (over && s === "lands") ? " visible" : "") + (over && s === "lands" ? " over" : "") + (s === "game" && !panelOpen ? " fold" : "");
     });
   }
 
@@ -9601,12 +10560,25 @@
     if (!S.netBusy) lobbyBusy = false;
     $("waitCode").textContent = S.code || "";
     var box = $("waitRoster"), host = !S.host || S.host === S.uid, roster = S.rivals || [];
-    var open = Math.max(0, (S.maxPlayers || 0) - roster.length);
+    var open = Math.max(0, (S.maxPlayers || 0) - roster.length), lands = !!landTable();
     box.innerHTML = "";
+    box.classList.toggle("tall", lands);
     roster.forEach(function (p) {
       var mine = p.uid === S.uid;
       var row = seatRow(mine ? PLAYER_COLORS[0] : colorForUid(p.uid), p.bot ? T("new.computer") : p.name,
                         mine ? T("new.you") : p.bot ? levelName(p.bot) : p.baseline ? T("wait.cards", { reviews: p.baseline }) : "");
+      if (p.country && lands) {
+        var nm = row.children[1], change;
+        nm.className = "nm";
+        nm.appendChild(el("small", null, X(p.country)));
+        row.insertBefore(landPic(p.country), nm);
+        if (mine) {
+          change = el("div");
+          change.appendChild(el("button", "hm-btn s", T("land.change"))).onclick = function () { openLands("wait", S.code); };
+          change.firstChild.disabled = lobbyBusy;
+          row.appendChild(change);
+        }
+      }
       if (p.bot && host) {
         var side = el("div"), rm = el("button", "hm-btn s", T("wait.remove"));
         rm.disabled = lobbyBusy;
@@ -9647,7 +10619,32 @@
   // -- entry point ----------------------------------------------------------
   var staticCache = { rules: null, map: null };
 
+  // A message under the top bar for a few seconds: [text | {text, who, color}]. `own` is what
+  // came of something you did: a newer one takes its place. The rest is news from other players.
+  function tell(list, own) {
+    var box = $("tells");
+    if (!box) { box = el("div"); box.id = "tells"; box.setAttribute("role", "status"); $("re-root").appendChild(box); }
+    if (own) box.querySelectorAll(".own").forEach(function (b) { box.removeChild(b); });
+    list.forEach(function (m) {
+      var text = m.text || m, b = el("button", "tell" + (own ? " own" : "")), line = el("span"), at = m.who ? text.indexOf(m.who) : -1;
+      if (m.who) b.appendChild(techIcon("trial"));
+      if (at < 0) line.textContent = text;
+      else {
+        line.appendChild(document.createTextNode(text.slice(0, at)));
+        line.appendChild(el("b", null, m.who)).style.color = m.color;
+        line.appendChild(document.createTextNode(text.slice(at + m.who.length)));
+      }
+      b.appendChild(line);
+      function gone() { if (b.parentNode) b.parentNode.removeChild(b); }
+      b.onclick = gone;
+      box.appendChild(b);
+      while (box.children.length > 3) box.removeChild(box.firstChild);
+      setTimeout(gone, own ? Math.max(4000, 55 * text.length) : 8000);
+    });
+  }
+
   window.RE = {
+    tell: tell,
     // The report form's details list, or how sending went.
     feedback: function (m) {
       if (m.rows) { if (m.kind !== report.kind) return; report.rows = m.rows; if (!report.open) return; }
@@ -9677,23 +10674,26 @@
         var changes = payload.tileChanges || {};
         for (var ck in changes) {
           var ct = staticCache.map.tiles[ck];
-          if (ct) { ct.terrain = changes[ck].terrain; ct.improvement = changes[ck].improvement; ct.chopped = changes[ck].chopped; ct.upgraded = changes[ck].upgraded; }
+          if (ct) { ct.peaks = changes[ck].peaks; ct.terrain = changes[ck].terrain; ct.improvement = changes[ck].improvement; ct.chopped = changes[ck].chopped; ct.upgraded = changes[ck].upgraded; ct.wild = changes[ck].wild; }
         }
       }
       S = payload;
       if (!S.rules) return;
-      if (newText) { applyStaticText(); if (cardOpenNow === "language") showCard("language"); }
+      if (newText) applyStaticText();
+      if (!$("settings").hidden) renderSettings();
       closeConfirmIfStale();
       if (S.status !== "finished") viewFinalMap = false;
       if (S.news && !newsDone && !S.lesson && $("news").hidden) openNews(S.news);
       if (S.status !== "active") quietGuides();
       if (S.status !== "none" && lobbyAt !== "hmHome") openLobby("hmHome");
-      if (S.status === "none") { showScreen("lobby"); renderLobby(); welcome(); return; }
-      if (S.status === "lobby") { showScreen("waiting"); renderWaiting(); return; }
+      if (S.status === "none") { showScreen("lobby"); renderLobby(); renderLands(); welcome(); return; }
+      if (S.status === "lobby") { showScreen("waiting"); renderWaiting(); renderLands(); return; }
       if (S.status === "finished" && !viewFinalMap && S.results) {
         showScreen("results"); renderResults(); return;
       }
       showScreen("game");
+      if (landOver()) renderLands();
+      $("landsBtn").hidden = !landTable() || !!S.lesson;
       $("overBanner").hidden = S.status !== "finished";
       $("leaveBtn").hidden = S.status === "finished";
       renderDebug();
@@ -9721,6 +10721,7 @@
 
   function renderPopup() {
     renderPrize();
+    renderKit();
     var box = $("discovery");
     var list = (S.empire && S.status === "active" && S.empire.popups) || [];
     var p = list[0];
@@ -9870,9 +10871,10 @@
       $("discoveryKicker").textContent = T("natural.popup_title");
       $("discoveryTitle").textContent = nw.name;
       $("discoveryAbout").textContent = nw.about || "";
-      $("discoveryBonus").textContent = nw.desc || "";
-      $("discoveryNote").textContent = T("natural.popup_inspiration", { culture: p.culture || 0 }) +
-        " " + T(nw.land ? "natural.popup_land" : "natural.popup_bonus");
+      $("discoveryBonus").textContent = ""; yieldText($("discoveryBonus"), nw.desc);
+      $("discoveryNote").textContent = "";
+      yieldText($("discoveryNote"), T("natural.popup_inspiration", { culture: p.culture || 0 }) + (nw.how === "once" ? "" : " " +
+        T(nw.how && nw.how !== "land" ? "natural.popup_" + nw.how : nw.land ? "natural.popup_land" : "natural.popup_bonus")));
       $("discoveryExtra").innerHTML = "";       // just the one bonus: the tile bar has the rest
     }
     $("discoveryShow").hidden = !p.key;          // a Trial phase has no place on the map
@@ -9901,7 +10903,7 @@
     opts = opts || {};
     // The hover tip styles its own notes; the tile panel wants "muted".
     function line(extra, text) {
-      return el("div", [opts.cls, extra].filter(Boolean).join(" "), text);
+      return symbols("div", [opts.cls, extra].filter(Boolean).join(" "), text);
     }
     var note = opts.cls ? "" : "muted";
     var out = [], nws = S.rules.naturalWonders || {};
@@ -9916,7 +10918,7 @@
     }
     var nn = t.near_wonder && nws[t.near_wonder];
     if (nn) {
-      if (opts.near !== false && nn.near_desc) out.push(line("natural-line", T("natural.near_tile", { wonder: nn.name, bonus: nn.near_desc })));
+      if (opts.near !== false && nn.near_desc) out.push(line("natural-line", T(nn.built ? "natural.beside_tile" : "natural.near_tile", { wonder: nn.name, bonus: nn.near_desc })));
       if (nn.unit_desc) out.push(line(note, T("natural.units", { bonus: nn.unit_desc })));
     }
     return out;
@@ -9934,7 +10936,7 @@
   function centerOnTile(k) {
     var t = S.map && S.map.tiles[k], canvas = $("map");
     if (!t || !canvas || !view.inited) return;
-    var c = hexCenter(t.col, t.row), o = V3 && V3.W.tiles[k], cam = V3 && V3.R.cam, a = o && aim3(o.x, o.z);
+    var c = hexNear(t, midX()), o = V3 && V3.W.tiles[k], cam = V3 && V3.R.cam, a = o && aim3(o.x, o.z);
     var x0 = o ? cam.x : view.x, y0 = o ? cam.z : view.y;
     var x1 = o ? a.x : openWidth(canvas) / 2 - c.x * view.scale, y1 = o ? a.z : canvas.height / 2 - c.y * view.scale;
     var start = null;
@@ -9944,7 +10946,7 @@
       var f = Math.min(1, (now - start) / 280), e = 1 - Math.pow(1 - f, 3);
       if (o && V3) { cam.x = x0 + (x1 - x0) * e; cam.z = y0 + (y1 - y0) * e; }
       else if (!o) { view.x = x0 + (x1 - x0) * e; view.y = y0 + (y1 - y0) * e; }
-      draw();
+      if (V3) draw(); else slideFlat();
       panFrame = f < 1 ? requestAnimationFrame(step) : null;
     }
     panFrame = requestAnimationFrame(step);
@@ -9977,7 +10979,7 @@
     var t = S.map && S.map.tiles[k], canvas = $("map");
     if (!t || !canvas) return;
     if (panFrame) { cancelAnimationFrame(panFrame); panFrame = null; }
-    var c = hexCenter(t.col, t.row);
+    var c = hexNear(t, midX());
     if (V3 && V3.map === S.map) {
       var a = aim3(V3.W.tiles[k].x, V3.W.tiles[k].z);
       V3.R.cam.x = a.x; V3.R.cam.z = a.z;
@@ -10086,9 +11088,10 @@
         drawSoon3();
         return;
       }
-      view.x = drag.vx + dx;
-      view.y = drag.vy + dy;
-      draw();
+      var dpr = window.devicePixelRatio || 1;
+      view.x = drag.vx + dx * dpr;
+      view.y = drag.vy + dy * dpr;
+      slideFlat();
     });
     $("landBtn").onclick = function () { setLandMode(!landMode); if (S.race) renderRivals(); };
     $("yieldsBtn").onclick = function () { setYieldView(!yieldView); };
@@ -10147,11 +11150,11 @@
       }
       var factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
       // Zooming out stops just past the point where the whole map is visible.
-      var ns = Math.max(fitScale(canvas) * 0.85, Math.min(3 * dpr, view.scale * factor));
+      var ns = Math.max(fitScale(canvas) * (lap() ? 1 : 0.85), Math.min(3 * dpr, view.scale * factor));
       view.x = mx - (mx - view.x) * (ns / view.scale);
       view.y = my - (my - view.y) * (ns / view.scale);
       view.scale = ns;
-      draw();
+      zoomFlat();
     }, { passive: false });
     window.addEventListener("resize", draw);
     bindOverview();
@@ -10169,7 +11172,7 @@
       lobbyBusy = true;
       send({ action: "create_game", name: myName(),
              players: 1 + friends + bots, days: segValue("gameDays"),
-             bots: bots, level: segText("botLevel"),
+             bots: bots, level: segText("botLevel"), country: landTable() ? land : undefined,
              public: friends > 0 && segText("gameVisibility") === "public" });
       syncNewGame();
     };
@@ -10199,7 +11202,7 @@
   }
 
   function bindAll() {
-    bindTabs(); bindMap(); bindLobby(); bindTips(); bindGuides(); bindSegs();
+    bindEscape(); bindTabs(); bindMap(); bindLobby(); bindTips(); bindGuides(); bindSegs();
   }
   document.addEventListener("DOMContentLoaded", bindAll);
   if (document.readyState !== "loading") bindAll();
