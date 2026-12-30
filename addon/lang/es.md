@@ -219,22 +219,34 @@ Un Explorador recorre el mapa por ti. Cuesta {cost} producción. Pulsa **Constru
 Tus repasos lo pagan
 
 ## lesson.cards1.body
-Cada tarjeta que respondes en Anki da producción, comida, ciencia y oro. Pruébalo con {count} tarjetas de mentira.
+La gente de {city} trabaja las casillas de alrededor. Mientras respondes tarjetas en Anki, esas casillas dan producción, comida y oro. Las propias tarjetas dan ciencia. Pruébalo con {count} tarjetas de mentira.
 
 ## lesson.earned.title
 Lo que ganaste con {count} tarjetas
 
 ## lesson.earned.prod
-La **producción** terminó tu Explorador
+La **producción** de tus casillas terminó tu Explorador
 
 ## lesson.earned.food
-La **comida** hace crecer {city}. Con {need} obtiene otro ciudadano
+La **comida** de tus casillas hace crecer {city}. Con {need} obtiene otro ciudadano
 
 ## lesson.earned.science
 La **ciencia** aprende cosas nuevas. Eso viene ahora
 
 ## lesson.earned.gold
 El **oro** compra tierra y la conserva
+
+## lesson.tiles.title
+
+Las casillas marcan el ritmo
+
+## lesson.tiles.body
+
+Las cabezas claras muestran las casillas que trabajan tus ciudadanos. Con su propia casilla, {city} produce **{prod} de producción cada {cards} tarjetas**. Un Colono cuesta {cost}, así que aquí tarda unas {left} tarjetas.
+
+## lesson.tiles.more
+
+Con mejores casillas y más ciudadanos, una ciudad va más rápido, así que el mismo edificio necesita menos tarjetas en una ciudad que en otra. Los **Constructores** también ayudan: una Granja da más comida a una casilla y una Mina, más producción.
 
 ## lesson.research.title
 Aprovecha tu ciencia
@@ -1051,6 +1063,27 @@ Vista estratégica
 ## mapview.cant
 Este equipo no puede mostrar el mapa 3D.
 
+## mapstyle.title
+Estilo del mapa
+
+## mapstyle.original
+Original
+
+## mapstyle.hires
+Alta resolución
+
+## mapstyle.watercolor
+Acuarela
+
+## mapstyle.parchment
+Pergamino
+
+## mapstyle.woodblock
+Xilografía
+
+## mapstyle.night
+Noche
+
 ## language.title
 Idioma
 
@@ -1063,19 +1096,19 @@ Igual que Anki
 Producción
 
 ## word.production_is
-Lo que una ciudad usa para construir. La ganas con tus tarjetas.
+Lo que una ciudad usa para construir. Sale de las casillas que trabajan sus ciudadanos mientras respondes tarjetas.
 
 ## word.food
 Comida
 
 ## word.food_is
-Hace crecer tus ciudades. Con suficiente, llega otro ciudadano.
+Hace crecer tus ciudades. Sale de las casillas que trabajan los ciudadanos. Con suficiente, llega otro ciudadano.
 
 ## word.citizen
 Ciudadano
 
 ## word.citizen_is
-Una persona de tu ciudad. Cada una trabaja una casilla y gana lo que esta da.
+Una persona de tu ciudad. Cada una trabaja una casilla y gana lo que esta da, así que con más ciudadanos la ciudad va más rápido.
 
 ## word.science
 Ciencia
@@ -1280,6 +1313,8 @@ Repasa tus tarjetas y luego ven aquí a gastar lo que ganaste. Tus repasos dan:
 - **Oro**: compra tierra y termina cosas al instante
 - **Cultura**: viene de los edificios culturales y compra Obras y Enviados
 
+La producción, la comida y el oro salen de las casillas que trabajan tus ciudadanos, y llegan mientras respondes tarjetas. La ciencia sale de las propias tarjetas.
+
 Cuando una ciudad, una unidad o tu investigación no tiene nada que hacer, lo verás abajo a la derecha.
 
 ## help.2.title
@@ -1306,6 +1341,8 @@ Haz clic en una ciudad, o abre **Ciudades**, para elegir qué construye.
 - **Colocar** significa que eliges una casilla del mapa.
 
 Cada ciudadano trabaja una casilla cercana, y las ciudades eligen buenas casillas por ti. Para elegir tú, haz clic en la ciudad y luego en la cabeza de una casilla. Una cabeza dorada con candado se queda donde la pongas.
+
+**Por qué las ciudades son distintas.** Construir algo cuesta producción, y cada ciudad produce la suya. Las colinas, los bosques y más ciudadanos hacen que una ciudad vaya más rápido y necesite menos tarjetas para el mismo edificio. La comida trae ciudadanos, y cada uno trabaja otra casilla. Los Constructores hacen que las casillas den más: Granjas para la comida y Minas para la producción.
 
 ## help.4.title
 Tierra y mapa
@@ -1459,6 +1496,12 @@ Unirse a una partida
 
 ## home.join_sub
 Escribe un código o busca una partida pública
+
+## home.city
+Tu ciudad
+
+## home.city_sub
+Una ciudad tuya que crece con tus tarjetas diarias
 
 ## home.ways
 Tres maneras de ganar
@@ -1765,6 +1808,9 @@ Un rival
 ## tile.worked_by
 trabajada por {city}
 
+## tile.trade_route
+tu ruta comercial
+
 ## tile.slow
 terreno lento
 
@@ -1864,7 +1910,7 @@ pago
 Pasado tu día habitual, todo paga la mitad, y pasadas 2.5 veces, un cuarto. Las cantidades reducidas se ven en otro tono.
 
 ## city.yields_tip
-Casillas: +{food} comida, +{prod} producción, +{gold} oro cada {percent}% de tus repasos, más {nightly} producción por noche.
+De las casillas que trabaja: +{food} comida, +{prod} producción, +{gold} oro cada {percent}% de tus repasos, más {nightly} producción por noche. Mejores casillas y más ciudadanos dan más.
 
 ## city.focus_button
 Concentrar producción aquí
@@ -2442,6 +2488,12 @@ Aquí se construye {building}.
 
 # Tile panel
 
+## tile.city_spot
+Un buen lugar para una ciudad.
+
+## tile.city_spot_best
+El mejor lugar para una ciudad cerca de este Colono.
+
 ## tile.site_preview
 Al desbloquearse, se podrá construir aquí: {item}.
 
@@ -2504,6 +2556,12 @@ por cada 10% de repasos
 
 ## build.gain_tip
 Lo que esto añade en esta ciudad por cada 10% de tus repasos.
+
+## build.makes_every
+cada {cards} tarjetas
+
+## build.makes_tip
+{city} produce {rate} de producción cada {cards} tarjetas, y toda se usa en esto.
 
 ## hover.district_culture
 Cada {percent}% de repasos
@@ -3440,14 +3498,23 @@ Lugar: colinas o yermo junto a una Atalaya.
 ## project.trade
 Convierte la producción sobrante de esta ciudad en oro.
 
+## project.trade_rate
+Convierte la producción de esta ciudad en oro: {amount} por cada 10.
+
 ## build.conversion_replaced
 {item} reemplaza a {old}.
 
 ## project.scholarships
 Convierte la producción sobrante de esta ciudad en ciencia.
 
+## project.scholarships_rate
+Convierte la producción de esta ciudad en ciencia: {amount} por cada 10.
+
 ## project.festival
-Convierte la producción sobrante de esta ciudad en cultura y renombre.
+Convierte la producción sobrante de esta ciudad en cultura.
+
+## project.festival_rate
+Convierte la producción de esta ciudad en cultura: {amount} por cada 10.
 
 ## project.global_clinical_trial
 Investígalo para lograr la Victoria científica. Se desbloquea con Química.
@@ -4092,6 +4159,9 @@ Las unidades ganan movimientos un {move_speed_pct}% más rápido
 
 ## techbonus.road_building
 Los Exploradores hacen caminos mientras exploran, y los caminos aceleran el movimiento
+
+## techbonus.road_building_064
+Los Exploradores hacen caminos mientras exploran, y los caminos aceleran el movimiento. Con Navegación, también abren rutas comerciales por el agua, que funcionan como caminos
 
 ## techshort.road_building
 Los Exploradores crean caminos
@@ -5923,8 +5993,23 @@ cuando termine lo demás
 ## queue.making
 {amount} {unit} hasta ahora
 
+## queue.making_rate
++{rate} {unit} cada {cards} tarjetas
+
 ## queue.first
 Construir esto primero
+
+## queue.why
+
+Faltan {left} de producción. {city} produce {rate} cada {cards} tarjetas.
+
+## queue.why_after
+
+Faltan {left} de producción cuando le toque. {city} produce {rate} cada {cards} tarjetas.
+
+## build.takes
+
+{cost} de producción. {city} produce {rate} cada {cards} tarjetas, así que aquí tarda unas {left} tarjetas.
 
 ## city.unqueue
 Quitar

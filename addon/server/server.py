@@ -50,7 +50,7 @@ DB_PATH = os.environ.get("REALM_EMPIRES_DB", "empires.db")
 ADMIN_TOKEN = os.environ.get("REALM_EMPIRES_ADMIN", "change-me")
 
 MIN_CLIENT_VERSION = "0.1.0"
-LATEST_CLIENT_VERSION = "0.70.0"
+LATEST_CLIENT_VERSION = "0.71.0"
 MIN_GAME_DAYS = 7    # 5-day games were dropped: their victories couldn't be balanced
 SCALED_MAPS_VERSION = "0.4.0"   # first client that reads map_w / map_h
 VICTORIES_VERSION = "0.6.0"     # first client that knows Renown, Frontier and taking tiles
@@ -540,6 +540,17 @@ def country_kit_game(game):
             and (game["created_at"] or 0) >= COUNTRY_KIT_FROM and country_craft_game(game))
 
 
+# When the 0.71 server went live (set at deploy).
+LONG_PACE_FROM = 1798665367
+
+
+def long_pace_game(game):
+    """0.71+ games: medium and long games last longer (rules.LONG_TECH_STEP_071),
+    and computer players keep making Builders while their land waits for one."""
+    return (version_tuple(game["made_with"]) >= (0, 71, 0)
+            and (game["created_at"] or 0) >= LONG_PACE_FROM)
+
+
 def _start_countries(game):
     """0.70+ games that have started: the country in each seat, for the map's starts."""
     try:
@@ -1012,7 +1023,7 @@ def _pace_by_level(conn, code):
         return      # no computer players here: 1.0
     levels = [r["bot"] for r in conn.execute(
         "SELECT bot FROM players WHERE code=? AND bot IS NOT NULL", (code,))]
-    pace = ai.rules.level_pace(levels, game["target_days"])
+    pace = ai.rules.level_pace(levels, game["target_days"], long_pace_game(game))
     culture, tiles = game["win_culture"], game["win_tiles"]
     if culture:
         culture = int(max(100, 100 * round(culture * pace ** ai.rules.LENGTH_PACE_RENOWN_EXP / 100.0)))
@@ -1399,6 +1410,7 @@ def _empire_from_public(game, row):
     e["target_days"] = game["target_days"]
     e["trial_science_cost"] = trial_science_cost(game)
     e["country_craft"], e["country_kit"] = country_craft_game(game), country_kit_game(game)
+    e["long_pace"] = long_pace_game(game)
     e["country"] = seat_country(game, row)
     e["country_begun"] = True
     for c in pub["cities"]:
@@ -1603,6 +1615,7 @@ def create():
                                   and time.time() >= COUNTRY_CRAFT_FROM),
                    country_kit=(version_tuple(data.get("version")) >= (0, 70, 0)
                                 and time.time() >= max(COUNTRY_KIT_FROM, COUNTRY_CRAFT_FROM)),
+                   long_pace=version_tuple(data.get("version")) >= (0, 71, 0) and time.time() >= LONG_PACE_FROM,
                    new_lands=_new_lands_now(data),
                    wonder_ground=version_tuple(data.get("version")) >= (0, 66, 0) and _new_lands_now(data),
                    capital_boost=version_tuple(data.get("version")) >= (0, 50, 0),
@@ -1640,7 +1653,7 @@ def _lobby_response(conn, game, uid, slot):
                 border_rivers=border_rivers_game(game),
                 more_wonders=more_wonders_game(game),
                 more_resources=more_resources_game(game), wonder_land=wonder_land_game(game), wonder_craft=wonder_craft_game(game),
-                country_craft=country_craft_game(game), country_kit=country_kit_game(game), start_countries=_start_countries(game),
+                country_craft=country_craft_game(game), country_kit=country_kit_game(game), long_pace=long_pace_game(game), start_countries=_start_countries(game),
                 new_lands=new_lands_game(game), wonder_ground=wonder_ground_game(game),
                 sustainable_frontier=sustainable_frontier_game(game),
                 province_frontier=province_frontier_game(game),
@@ -2080,7 +2093,7 @@ def sync():
         border_rivers=border_rivers_game(game),
         more_wonders=more_wonders_game(game),
         more_resources=more_resources_game(game), wonder_land=wonder_land_game(game), wonder_craft=wonder_craft_game(game),
-        country_craft=country_craft_game(game), country_kit=country_kit_game(game), start_countries=_start_countries(game),
+        country_craft=country_craft_game(game), country_kit=country_kit_game(game), long_pace=long_pace_game(game), start_countries=_start_countries(game),
                 new_lands=new_lands_game(game), wonder_ground=wonder_ground_game(game),
         sustainable_frontier=sustainable_frontier_game(game),
         province_frontier=province_frontier_game(game),
@@ -2868,6 +2881,7 @@ def _new_bot(game, uid, name, slot, country, baseline, aim, level):
     e["frontier_target"] = (round(game["win_tiles"] * ai.rules.PAIRED_UPKEEP_TARGET_MULT)
                             if paired_province_game(game) else game["win_tiles"])
     e["country_craft"], e["country_kit"] = country_craft_game(game), country_kit_game(game)
+    e["long_pace"] = long_pace_game(game)
     e["country"] = country or game_state.countries.country_for(game["seed"], slot)
     game_state.begin_country(e)
     game_state.found_city(e, world, start[0], start[1])
@@ -3011,6 +3025,7 @@ def _step_bot(conn, game, uid, people_day):
     e["wonder_land"] = wonder_land_game(game)
     e["wonder_craft"] = wonder_craft_game(game)
     e["country_craft"], e["country_kit"] = country_craft_game(game), country_kit_game(game)
+    e["long_pace"] = long_pace_game(game)
     e["new_lands"] = new_lands_game(game)
     e["level_pace"] = level_pace_of(game)
     e["spy_missions"] = spy_missions_game(game)

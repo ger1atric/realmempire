@@ -120,6 +120,7 @@ def sandbox_new(data, env, args):
         "foxglove_spread": lands,         # the practice game has two by the start
         "country_craft": lands,           # the practice game has enough to learn
         "country_kit": lands,
+        "long_pace": lands,
         "country": args.get("country") if lands else None,
         "sandbox": True, "code": SANDBOX_CODE, "seed": seed, "slot": 0, "wonder_sites": True,
         "science_victory": True, "unique_wonders": True,
@@ -149,7 +150,7 @@ def sandbox_new(data, env, args):
     env["begin_empire"](data, baseline, name)
     world = _world(data, env)
     # The same targets a real game of this size gets (they used to be easier here).
-    targets = rules.game_targets(state.total_land(world), players, days, lands=lands, trial=lands, craft=lands)
+    targets = rules.game_targets(state.total_land(world), players, days, lands=lands, trial=lands, craft=lands, long_pace=lands)
     data["win_culture"], data["win_tiles"] = targets["renown"], targets["frontier"]
     data["empire"]["frontier_target"] = data["win_tiles"]
 
@@ -253,6 +254,7 @@ def _add_ai_rival(data, env, world, slot, strategy=None, level=None):
     e["day"] = me.get("day", 1)
     e["country"] = country
     e["country_kit"] = bool(me.get("country_kit"))
+    e["long_pace"] = bool(me.get("long_pace"))
     state.begin_country(e)
     state.found_city(e, world, q, r)
     state.set_research(e, "pottery")

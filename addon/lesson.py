@@ -11,13 +11,15 @@ import copy
 
 from . import ai, mapgen, rules, state
 
-FIRST = ("city", "scout", "cards1", "earned", "research", "land", "upkeep", "settler", "cards2", "found", "win")
+FIRST = ("city", "scout", "cards1", "earned", "tiles", "research", "land", "upkeep", "settler", "cards2", "found", "win")
+# Lesson 1 up to 0.70.0, before the stop on worked tiles.
+FIRST_070 = tuple(s for s in FIRST if s != "tiles")
 # Lesson 1 up to 0.60.1, for one left half done.
 FIRST_060 = ("city", "scout", "cards1", "research", "land", "settler", "cards2", "found", "win")
 PLAN = ("grow", "steady", "choose", "plan", "where1", "where2", "where3", "watch")
 LESSONS = {1: FIRST, 2: PLAN}
 # Steps you finish by reading: the page sends "next". The rest tick themselves off.
-READ = {"city", "earned", "upkeep", "win"} | set(PLAN)
+READ = {"city", "earned", "tiles", "upkeep", "win"} | set(PLAN)
 AIMS = ("science", "renown", "frontier")
 CARDS = 25              # what one press of "Answer 25 cards" does
 SETTLER_CARDS = 40      # and in the step that waits for a Settler
@@ -25,7 +27,7 @@ BASELINE = 100          # a round, ordinary day for the pretend cards
 
 
 def start(data, n):
-    data["lesson"] = {"n": n, "at": 0, "v": 2}
+    data["lesson"] = {"n": n, "at": 0, "v": 3}
 
 
 def current(data):
@@ -35,10 +37,11 @@ def current(data):
         return None
     steps = LESSONS.get(row.get("n")) or ()
     at = int(row.get("at") or 0)
-    if row.get("v") != 2:                     # started before the two stops on what cards earn and upkeep
+    if row.get("v") != 3:                     # started when the lesson had fewer steps
+        old = FIRST_070 if row.get("v") == 2 else FIRST_060
         if row.get("n") == 1:
-            at = steps.index(FIRST_060[at]) if at < len(FIRST_060) else len(steps)
-        row["at"], row["v"] = at, 2
+            at = steps.index(old[at]) if at < len(old) else len(steps)
+        row["at"], row["v"] = at, 3
     return steps[at] if at < len(steps) else "done"
 
 

@@ -25,6 +25,11 @@ from aqt.webview import AnkiWebView
 from . import advisor, collection_stats, devtools, feedback, hud, lesson, look, mapgen, net, readout, rules, state, texts, updates, yields
 
 ADDON_DIR = os.path.dirname(__file__)
+# Your city, the one-player mode, isn't finished: released add-ons come without its files.
+if os.path.exists(os.path.join(ADDON_DIR, "city_window.py")):
+    from . import city_window
+else:
+    city_window = None      # not set first: `from . import` would then keep the None
 SAVE_NAME = "realm_empires_save.json"
 
 _sync_manager = None
@@ -195,6 +200,7 @@ def blank_save():
         "wonder_craft": False,      # 0.69+ games: many pay for what you build beside them (rules.WONDER_CRAFT)
         "country_craft": False,     # 0.69+ games: each country has something of its own (rules.SPECIALS)
         "country_kit": False,       # 0.70+ games: each has three things (rules.KITS)
+        "long_pace": False,         # 0.71+ games: medium and long games last longer (rules.LONG_TECH_STEP_071)
         "start_countries": None,    # 0.70+ games: the country in each seat, whose land suits it (homelands)
         "country": None,            # ...and the one you play
         "more_resources": False,    # 0.59+ maps: dates, furs, sheep, horses, pearls and oases
@@ -822,6 +828,8 @@ def new_lands_display(empire, given):
     for t in ("sailing", rules.DEEP_SEA_TECH):
         if t in techs:
             techs[t] = dict(techs[t], desc=texts.t("techbonus.%s_064" % t), short=texts.t("techshort.%s_064" % t))
+    if "road_building" in techs:
+        techs["road_building"] = dict(techs["road_building"], desc=texts.t("techbonus.road_building_064"))
     if rules.FLOOD_BUILDING in builds:
         b = builds[rules.FLOOD_BUILDING]
         builds[rules.FLOOD_BUILDING] = dict(b, desc=b.get("desc", "") + " " + texts.t("building.aqueduct_064"))
@@ -836,7 +844,7 @@ def specials_table(kits=True):
     def row(spec):
         return {"id": spec["id"], "kind": spec["kind"], "base": spec.get("base"),
                 "name": texts.t("special.%s.name" % spec["id"]), "desc": state.special_words(spec), "from": spec.get("from"),
-                "extra": state.special_words(spec, "extra"), "ease": spec.get("ease"),
+                "extra": state.special_words(spec, "extra"), "ease": spec.get("ease"), "farmProd": spec.get("farm_prod"),
                 "sails": spec["id"] in ("voyageur", "fluyt") or None}
     return {land: {"own": [row(x) for x in (kits and rules.KITS.get(land)) or [spec]],
                    "paid": land in rules.PAID_COUNTRIES} for land, spec in rules.SPECIALS.items()}
@@ -1823,7 +1831,8 @@ def new_game_targets(players, days, map_w, map_h):
     """
     land = state.total_land(mapgen.generate(1, map_w, map_h, players=players))
     version = tuple(int(n) for n in net.VERSION.split(".")[:3])
-    return rules.game_targets(land, players, days, lands=version >= (0, 64, 0), trial=version >= (0, 68, 0), craft=version >= (0, 69, 0))     # as server.new_lands_game
+    return rules.game_targets(land, players, days, lands=version >= (0, 64, 0), trial=version >= (0, 68, 0), craft=version >= (0, 69, 0),
+                              long_pace=version >= (0, 71, 0))     # as server.new_lands_game
 
 
 def _my_country(uid, players):
@@ -1913,6 +1922,7 @@ def begin_empire(data, baseline, name):
     # take their names from that country, capital first.
     empire["country_craft"] = bool(data.get("country_craft"))
     empire["country_kit"] = bool(data.get("country_kit"))
+    empire["long_pace"] = bool(data.get("long_pace"))
     empire["country"] = ((data.get("country") if empire["country_craft"] else None)
                          or state.countries.country_for(data.get("seed"), slot, empire["country_craft"]))
     state.begin_country(empire)
@@ -2642,7 +2652,10 @@ class EmpireWindow(QDialog):
         html = html.replace("__HOME_MAP__", "/_addons/%s/web/home_map.jpg" % mw.addonManager.addonFromModule(__name__))
         self._look = look.current()
         html = html.replace("/*__LOOK__*/", look.script(self._look) + (
-            "" if get_config().get("map_3d", True) else ";window.RE_MAP3D=false;"))
+            "" if get_config().get("map_3d", True) else ";window.RE_MAP3D=false;")
+            + ";window.RE_MAPSTYLE=%s;" % json.dumps(map_style())
+            + ("window.RE_HIRES=%s;" % hires_files() if map_style() == "hires" else "")
+            + ("" if city_window else "window.RE_NO_CITY=1;"))
         self.web.stdHtml(html, context=self)
         QTimer.singleShot(120, self.push_state)
 
@@ -3120,7 +3133,9 @@ class EmpireWindow(QDialog):
                 "perTick": {t: state.steps_per_tick(t, empire) for t in rules.UNITS},
                 "roadOnto": state.empire_roads(empire).onto,
                 "roadLink": state.empire_roads(empire).link,
+                "seaLink": rules.ROAD_LINK_COST,
                 "river": rules.RIVER_MOVE_COST,
+                "landDetour": rules.LAND_DETOUR,
                 "byCard": state.quick_units(empire),
                 "sail": state.travel_level(empire) if data.get("new_lands") else 0,
                 "scoutMoves": state.unit_lifetime(empire, "scout"),
@@ -3331,6 +3346,8 @@ class EmpireWindow(QDialog):
         out = {}
         for u in empire.get("units", []):
             info = {"eta": None, "path": []}
+            if u["type"] == "settler" and empire.get("cities") and not data.get("lesson"):
+                info["spots"] = [mapgen.key(*s) for s in advisor.city_spots(empire, world, u)]
             if u["type"] == "builder":
                 info["options"] = state.builder_options(empire, world, u)
             elif u["type"] == rules.CAPTURE_UNIT:
@@ -3361,6 +3378,8 @@ class EmpireWindow(QDialog):
         out = []
         world = get_world()
         base = hud.per_tick_raw(empire, world, nominal=True) if world else None
+        prod_next = (state.tile_tick_yields(empire, world, city)["prod"] * hud.next_tile_shares(empire)[1]
+                     if world else 0.0)
         for kind, table in (("unit", rules.UNITS), ("building", rules.BUILDINGS),
                             ("wonder", rules.WONDERS), ("project", rules.PROJECTS)):
             for iid, spec in table.items():
@@ -3406,7 +3425,9 @@ class EmpireWindow(QDialog):
                     "desc": (building_desc(empire, iid) if kind == "building" else
                              wonder_desc(empire, iid) if kind == "wonder" else
                              unit_desc(empire, iid) if kind == "unit" else
-                             spy_project_desc(empire) if spec.get("spy") else spec.get("desc", "")),
+                             spy_project_desc(empire) if spec.get("spy") else
+                             texts.t("project.%s_rate" % iid, amount=_whole_num(round(state.converted(empire, city, iid, 10.0), 1)))
+                             if state.is_conversion(kind, iid) else spec.get("desc", "")),
                     # The Spy is a project (it repeats, and the Spy walks out) but reads as a unit.
                     **({"section": "unit"} if kind == "project" and spec.get("spy") else {}),
                     "victories": list(spec.get("victories") or ()),
@@ -3416,7 +3437,8 @@ class EmpireWindow(QDialog):
                     "beside": (craft_text(world["tiles"][there[0]], iid) if kind == "building" and world
                                and (there := state.wonder_sites(empire, world, city, iid)) else None),
                     "gold": state.purchase_cost(empire, city, kind, iid),
-                    "saved": state.shelved_progress(city, kind, iid),
+                    # Trade goods and the like keep a tally of what they made, not production waiting.
+                    "saved": 0 if state.is_conversion(kind, iid) else state.shelved_progress(city, kind, iid),
                     # Retained for legacy-game UI; unique-wonder games disable copies entirely.
                     "copy": kind == "wonder" and iid in (empire.get("rival_wonders") or []),
                     # Already have it: no point previewing where it could go.
@@ -3431,6 +3453,9 @@ class EmpireWindow(QDialog):
                 # What it would add in this city now, per 10% of your reviews.
                 if kind in ("building", "wonder") and not out[-1]["built"] and base:
                     out[-1]["gain"] = hud.build_gain(empire, world, city, kind, iid, base)
+                # And what this city's next payout of production would turn into.
+                if state.is_conversion(kind, iid) and prod_next and state.tile_production(empire):
+                    out[-1]["gain"] = {spec["converts"]: round(state.converted(empire, city, iid, prod_next), 1)}
         return out
 
     def push_state(self):
@@ -3462,6 +3487,10 @@ class EmpireWindow(QDialog):
             return None
         if cmd.get("action") == "map_picture":
             save_map_picture(save_data(), cmd.get("image"))
+            return None
+        if cmd.get("action") == "open_city":
+            if city_window:
+                city_window.show()
             return None
         if str(cmd.get("action")).startswith("feedback_"):
             self._feedback(cmd)         # nothing in the game changes: no new state to draw
@@ -3593,6 +3622,15 @@ class EmpireWindow(QDialog):
             config = dict(get_config())
             config["map_3d"] = not cmd.get("strategy")
             mw.addonManager.writeConfig(__name__, config)
+            return
+        if action == "map_style":
+            if cmd.get("style") in MAP_STYLES:
+                config = dict(get_config())
+                config["map_style"] = cmd["style"]
+                mw.addonManager.writeConfig(__name__, config)
+            return
+        if action == "hires":
+            self.web.eval("window.RE.hires(%s)" % hires_files())
             return
         if action == "thumbs_up":
             thumbs_up()
@@ -3961,6 +3999,7 @@ class EmpireWindow(QDialog):
             "wonder_craft": bool(resp.get("wonder_craft", False)),
             "country_craft": bool(resp.get("country_craft", False)),
             "country_kit": bool(resp.get("country_kit", False)),
+            "long_pace": bool(resp.get("long_pace", False)),
             "start_countries": resp.get("start_countries"),
             "country": _my_country(data.get("uid"), resp.get("players")),
             "new_lands": bool(resp.get("new_lands", False)),
@@ -4249,6 +4288,21 @@ def hud_spot():
     """The corner Settings shows: where the readout is, or was when it was switched off."""
     was = get_config().get("review_corner")
     return hud_corner() or (was if was in HUD_CORNERS else HUD_DEFAULT_CORNER)
+
+
+MAP_STYLES = ("original", "hires", "watercolor", "parchment", "woodblock", "night")
+
+
+def hires_files():
+    """The high resolution map's painter and models, as text for the page."""
+    with open(os.path.join(ADDON_DIR, "web", "hires.js"), encoding="utf-8") as fh:
+        return json.dumps(fh.read()).replace("</", "<\\/")
+
+
+def map_style():
+    """How the 3D map is painted: a look only."""
+    style = get_config().get("map_style")
+    return style if style in MAP_STYLES else "original"
 
 
 def set_hud_on(on):
@@ -4583,6 +4637,8 @@ def home_card():
     if out.get("play"):
         web = "/_addons/%s/web/" % mw.addonManager.addonFromModule(__name__)
         return dict(out, accent=now["accent"], dark=dark, map=web + "start_map.jpg", logo=web + "logo.png")
+    if data.get("status") in ("lobby", "active", "finished") and city_window and city_window.exists():
+        out["city"] = texts.t("home.city")                  # both kinds of game: a way into each
     ask = {"text": texts.t("thumb.ask"), "button": texts.t("thumb.button"), "close": texts.x("Close")} if thumb_day() else None
     return dict(out, accent=now["accent"], dark=dark, map=_map_picture(data), ask=ask)
 
@@ -4620,6 +4676,8 @@ def on_js_message(handled, message, context):
     cmd = message.split(":", 1)[1]
     if cmd == "open":
         open_window()
+    elif cmd == "city" and city_window:
+        city_window.show()
     elif cmd.startswith("focus:"):
         # The readout was clicked on a message: open the game on what it's about.
         try:
@@ -4696,6 +4754,10 @@ def _install_menu():
     action.triggered.connect(open_window)
     mw.form.menuTools.addAction(action)
     mw._realm_empires_action = action
+    if city_window:
+        yours = QAction("Realm Empires: Your City...", mw)
+        yours.triggered.connect(lambda *_a: city_window.show())
+        mw.form.menuTools.addAction(yours)
 
 
 gui_hooks.reviewer_did_answer_card.append(on_card_answered)
@@ -4706,10 +4768,14 @@ try:
 except ValueError:
     pass
 gui_hooks.deck_browser_will_render_content.append(on_deck_browser_will_render_content)
-mw.addonManager.setWebExports(__name__, r"web/((card|home|start)_map\.jpg|logo\.png|lands\.webp)")
+mw.addonManager.setWebExports(__name__, r"web/((card|home|start)_map\.jpg|logo\.png|lands\.webp|city/\w+\.webp)")
 gui_hooks.webview_did_receive_js_message.append(on_js_message)
 gui_hooks.sync_did_finish.append(on_sync_finished)
 gui_hooks.state_did_undo.append(lambda *_a: on_undo())
+if city_window:
+    gui_hooks.sync_did_finish.append(city_window.nudge)
+    gui_hooks.state_did_undo.append(city_window.nudge)
+    gui_hooks.profile_will_close.append(city_window.shut)
 gui_hooks.profile_did_open.append(on_profile_open)
 gui_hooks.profile_will_close.append(flush)
 gui_hooks.profile_will_close.append(lambda: _open_window is not None and _open_window.save_place())

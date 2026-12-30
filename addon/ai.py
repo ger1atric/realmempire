@@ -2561,6 +2561,7 @@ TILE_WISHES = {"science": {"science": 2.4}, "renown": {"renown": RENOWN_TILE_WEI
 SWITCH_FROM_DAY = 0.55      # of the game: when a player may change its mind about its victory
 SWITCH_BELOW = 0.65        # ...if it would end the game short of this much of it
 SWITCH_LEAD = 0.25          # ...and this much further along another
+LAND_BUILDER_DAYS = 2.5     # (0.71+) no more Builders for its own land this close to the end
 PLAN_SKIP_TECHS = {"satellites", "cryptography"}
 PLAN_SKIP_BUILDINGS = {"satellite", "intel_bureau"}     # _bureau looks after the second
 # (0.68+) how keen players who don't need the trial are on it: mean and spread, as logs.
@@ -2644,7 +2645,7 @@ class Planner(Brain):
         now = progress([public_player(e, view.world, view.others)] + view.others, view.targets)[e["uid"]]
         d = max(1.0, self._days() - day + 1.0)
         reach = dict(now)
-        cost = sum(rules.tech_base_cost(t, True) for t in state.tech_path(
+        cost = sum(rules.tech_base_cost(t, True, state.tech_step(e)) for t in state.tech_path(
             {"techs": {"researched": []}}, rules.SCIENCE_FINAL_TECH)) * state.science_unit(e)
         reach["science"] = now["science"] + 0.9 * d * self.science_a_day() * rules.SCIENCE_TECH_WEIGHT / cost
         if view.targets.get("renown"):
@@ -3075,7 +3076,7 @@ class Planner(Brain):
             banked[tech["current"]] = tech.get("progress", 0.0)
 
         def cost(t):
-            full = rules.tech_base_cost(t, dear) * state.kits.tech_share(e, t)
+            full = rules.tech_base_cost(t, dear, state.tech_step(e)) * state.kits.tech_share(e, t)
             if rules.eureka_id(e, t) in (e.get("eurekas") or []):
                 full *= 1.0 - rules.eureka_discount(state.empire_effects(e), dear)
             return max(1.0, full - float(banked.get(t) or 0.0) / unit)
@@ -3405,7 +3406,7 @@ class Planner(Brain):
                 mem["made"] += 1
                 return True
         if idx:
-            return False
+            return self._land_builder(c, d)
         want = max(BUILDERS[self.strategy] + (1 if len(e["cities"]) >= 4 else 0)
                    + (1 if any(x["kind"] == "improvement" or x["id"] in ("wilderness", "elephant_team", "siberia", "great_wall") for x in state.specials(e)) else 0)
                    + (len(self._tomb_spots(world)) if self.strategy == "renown" else 0), self._heritage_builders(world),
@@ -3418,7 +3419,34 @@ class Planner(Brain):
             if state.queue_item(e, c, "unit", rules.CAPTURE_UNIT, world)[0]:
                 mem["warriors"] = mem.get("warriors", 0) + 1
                 return True
-        return False
+        return self._land_builder(c, d)
+
+    def _land_builder(self, c, d):
+        """0.71+ games: another Builder while this city has land it could improve
+        and nobody on the way has the charges for it."""
+        e, world = self.e, self._world
+        if (not USE_BUILDERS or not e.get("long_pace") or c["pop"] < 2 or d <= LAND_BUILDER_DAYS
+                or self.mem["made"] < 1):
+            return False
+        charges = (sum(u.get("charges", 0) for u in e["units"] if u["type"] == "builder")
+                   + 2 * sum(q["kind"] == "unit" and q["id"] == "builder" for x in e["cities"] for q in x.get("queue") or []))
+        if sum(self._unimproved(x) for x in e["cities"]) - charges < 2 or self._unimproved(c) < 1:
+            return False
+        if not state.queue_item(e, c, "unit", "builder")[0]:
+            return False
+        self.mem["builders"] = self.mem.get("builders", 0) + 1
+        return True
+
+    def _unimproved(self, c):
+        """Tiles this city works that a Builder could improve."""
+        e, world, n = self.e, self._world, 0
+        for k in c.get("worked") or []:
+            t = world["tiles"].get(k)
+            if not t or t.get("owner") != e["uid"] or t.get("improvement") or t["terrain"] == "coast":
+                continue
+            n += any(t["terrain"] in spec["terrain"] and state.check_improve(e, world, _at(k, {"q": 0, "r": 0}), imp)[0]
+                     for imp, spec in rules.IMPROVEMENTS.items() if not spec.get("renown") and not spec.get("resource"))
+        return n
 
     def _apothecary_builders(self, world):
         """One more Builder when Foxglove of ours waits and nobody has the charges for it."""

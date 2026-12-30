@@ -3,5 +3,6 @@
   "review_hud": "bottom-left",
   "home_card": true,
   "map_3d": true,
+  "map_style": "original",
   "language": "auto"
 }

@@ -219,22 +219,34 @@ Ein Späher erkundet die Karte für dich. Er kostet {cost} Produktion. Klicke au
 Deine Wiederholungen bezahlen dafür
 
 ## lesson.cards1.body
-Jede Karte, die du in Anki beantwortest, bringt Produktion, Nahrung, Wissenschaft und Gold. Probier es mit {count} Übungskarten.
+Die Menschen in {city} bearbeiten die Felder ringsum. Während du in Anki Karten beantwortest, bringen diese Felder Produktion, Nahrung und Gold. Die Karten selbst bringen Wissenschaft. Probier es mit {count} Übungskarten.
 
 ## lesson.earned.title
 Das haben {count} Karten gebracht
 
 ## lesson.earned.prod
-**Produktion** hat deinen Späher fertiggestellt
+**Produktion** von deinen Feldern hat deinen Späher fertiggestellt
 
 ## lesson.earned.food
-**Nahrung** lässt {city} wachsen. Bei {need} kommt ein Bürger dazu
+**Nahrung** von deinen Feldern lässt {city} wachsen. Bei {need} kommt ein Bürger dazu
 
 ## lesson.earned.science
 **Wissenschaft** erforscht Neues. Das kommt als Nächstes
 
 ## lesson.earned.gold
 **Gold** kauft Land und erhält es
+
+## lesson.tiles.title
+
+Felder bestimmen das Tempo
+
+## lesson.tiles.body
+
+Die hellen Köpfe zeigen die Felder, die deine Bürger bearbeiten. Mit dem eigenen Feld bringt {city} **{prod} Produktion je {cards} Karten**. Ein Siedler kostet {cost}, hier dauert er also etwa {left} Karten.
+
+## lesson.tiles.more
+
+Bessere Felder und mehr Bürger machen eine Stadt schneller, darum braucht dasselbe Gebäude in einer Stadt weniger Karten als in einer anderen. Auch **Handwerker** helfen: Eine Farm bringt einem Feld mehr Nahrung, eine Mine mehr Produktion.
 
 ## lesson.research.title
 Nutze deine Wissenschaft
@@ -1051,6 +1063,27 @@ Strategieansicht
 ## mapview.cant
 Dieser Computer kann die 3D-Karte nicht anzeigen.
 
+## mapstyle.title
+Kartenstil
+
+## mapstyle.original
+Original
+
+## mapstyle.hires
+Hohe Auflösung
+
+## mapstyle.watercolor
+Aquarell
+
+## mapstyle.parchment
+Pergament
+
+## mapstyle.woodblock
+Holzschnitt
+
+## mapstyle.night
+Nacht
+
 ## language.title
 Sprache
 
@@ -1063,19 +1096,19 @@ Wie in Anki
 Produktion
 
 ## word.production_is
-Damit baut eine Stadt. Du verdienst sie mit deinen Karten.
+Damit baut eine Stadt. Sie kommt von den Feldern, die ihre Bürger bearbeiten, während du Karten beantwortest.
 
 ## word.food
 Nahrung
 
 ## word.food_is
-Lässt deine Städte wachsen. Genug davon bringt einen neuen Bürger.
+Lässt deine Städte wachsen. Sie kommt von den Feldern, die Bürger bearbeiten. Genug davon bringt einen neuen Bürger.
 
 ## word.citizen
 Bürger
 
 ## word.citizen_is
-Ein Mensch in deiner Stadt. Jeder bearbeitet ein Feld und verdient, was es bringt.
+Ein Mensch in deiner Stadt. Jeder bearbeitet ein Feld und verdient, was es bringt. Mehr Bürger machen eine Stadt also schneller.
 
 ## word.science
 Wissenschaft
@@ -1280,6 +1313,8 @@ Wiederhole deine Karten und gib dann hier aus, was sie eingebracht haben. Deine 
 - **Gold** kauft Land und stellt Dinge sofort fertig
 - **Kultur** kommt aus Kulturgebäuden und kauft Werke und Gesandte
 
+Produktion, Nahrung und Gold kommen von den Feldern, die deine Bürger bearbeiten, während du Karten beantwortest. Wissenschaft kommt von den Karten selbst.
+
 Hat eine Stadt, eine Einheit oder deine Forschung nichts zu tun, siehst du das unten rechts.
 
 ## help.2.title
@@ -1306,6 +1341,8 @@ Klicke eine Stadt an oder öffne **Städte**, um zu wählen, was sie baut.
 - **Platzieren** heißt, dass du ein Feld auf der Karte dafür wählst.
 
 Jeder Bürger bearbeitet ein Feld in der Nähe, und Städte wählen gute Felder für dich. Um selbst zu wählen, klicke die Stadt an und dann den Kopf auf einem Feld. Ein goldener Kopf mit Schloss bleibt, wo du ihn hinsetzt.
+
+**Warum Städte verschieden sind.** Bauen kostet Produktion, und jede Stadt erzeugt ihre eigene. Hügel, Wälder und mehr Bürger machen eine Stadt schneller, sie braucht dann weniger Karten für dasselbe Gebäude. Nahrung bringt neue Bürger, und jeder bearbeitet ein weiteres Feld. Handwerker holen mehr aus den Feldern: Farmen für Nahrung, Minen für Produktion.
 
 ## help.4.title
 Land und Karte
@@ -1459,6 +1496,12 @@ Spiel beitreten
 
 ## home.join_sub
 Code eingeben oder öffentliches Spiel finden
+
+## home.city
+Deine Stadt
+
+## home.city_sub
+Eine eigene Stadt, die mit deinen täglichen Karten wächst
 
 ## home.ways
 Drei Wege zum Sieg
@@ -1765,6 +1808,9 @@ Von einem Rivalen
 ## tile.worked_by
 bearbeitet von {city}
 
+## tile.trade_route
+deine Handelsroute
+
 ## tile.slow
 schwieriges Gelände
 
@@ -1864,7 +1910,7 @@ Ertrag
 Nach deinem Tagespensum bringt alles die Hälfte, ab dem 2,5-Fachen ein Viertel. Verringerte Werte sind eingefärbt.
 
 ## city.yields_tip
-Felder: +{food} Nahrung, +{prod} Produktion, +{gold} Gold alle {percent}% deiner Wiederholungen, dazu {nightly} Produktion pro Nacht.
+Von den bearbeiteten Feldern: +{food} Nahrung, +{prod} Produktion, +{gold} Gold alle {percent}% deiner Wiederholungen, dazu {nightly} Produktion pro Nacht. Bessere Felder und mehr Bürger bringen mehr.
 
 ## city.focus_button
 Produktion hierher lenken
@@ -2442,6 +2488,12 @@ Hier im Bau: {building}.
 
 # Tile panel
 
+## tile.city_spot
+Ein guter Ort für eine Stadt.
+
+## tile.city_spot_best
+Der beste Ort für eine Stadt in der Nähe dieses Siedlers.
+
 ## tile.site_preview
 Hier möglich, sobald es freigeschaltet ist: {item}.
 
@@ -2504,6 +2556,12 @@ je 10% der Wiederholungen
 
 ## build.gain_tip
 Was das in dieser Stadt bringt, alle 10% deiner Wiederholungen.
+
+## build.makes_every
+je {cards} Karten
+
+## build.makes_tip
+{city} erzeugt {rate} Produktion je {cards} Karten, und alles davon fließt hier hinein.
 
 ## hover.district_culture
 Alle {percent}% der Wiederholungen
@@ -3440,14 +3498,23 @@ Standort: Hügel oder Ödland neben einem Wachturm.
 ## project.trade
 Macht die überschüssige Produktion dieser Stadt zu Gold.
 
+## project.trade_rate
+Macht die Produktion dieser Stadt zu Gold: {amount} je 10.
+
 ## build.conversion_replaced
 {item} ersetzt {old}.
 
 ## project.scholarships
 Macht die überschüssige Produktion dieser Stadt zu Wissenschaft.
 
+## project.scholarships_rate
+Macht die Produktion dieser Stadt zu Wissenschaft: {amount} je 10.
+
 ## project.festival
-Macht die überschüssige Produktion dieser Stadt zu Kultur und Ruhm.
+Macht die überschüssige Produktion dieser Stadt zu Kultur.
+
+## project.festival_rate
+Macht die Produktion dieser Stadt zu Kultur: {amount} je 10.
 
 ## project.global_clinical_trial
 Erforsche sie für den Wissenschaftssieg. Wird durch Chemie freigeschaltet.
@@ -4092,6 +4159,9 @@ Einheiten verdienen Bewegungspunkte {move_speed_pct}% schneller
 
 ## techbonus.road_building
 Späher bauen beim Erkunden Straßen, und Straßen beschleunigen die Bewegung
+
+## techbonus.road_building_064
+Späher bauen beim Erkunden Straßen, und Straßen beschleunigen die Bewegung. Mit Segeln öffnen sie auch Handelsrouten über Wasser, die wie Straßen wirken
 
 ## techshort.road_building
 Späher bauen Straßen
@@ -5923,8 +5993,23 @@ wenn der Rest fertig ist
 ## queue.making
 bisher {amount} {unit}
 
+## queue.making_rate
++{rate} {unit} je {cards} Karten
+
 ## queue.first
 Zuerst bauen
+
+## queue.why
+
+Es fehlen {left} Produktion. {city} erzeugt {rate} je {cards} Karten.
+
+## queue.why_after
+
+Es fehlen {left} Produktion, sobald es dran ist. {city} erzeugt {rate} je {cards} Karten.
+
+## build.takes
+
+{cost} Produktion. {city} erzeugt {rate} je {cards} Karten, hier also etwa {left} Karten.
 
 ## city.unqueue
 Entfernen

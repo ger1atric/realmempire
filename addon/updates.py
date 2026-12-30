@@ -9,6 +9,22 @@ Units have no daily limit on moves: write about their speed, never "moves a day"
 """
 
 RELEASES = [
+    {"version": "0.71.0", "new": [
+        ("Map styles", "Play on a watercolor, parchment, woodblock or night map. Find them in Settings."),
+        ("High resolution map", "More realistic buildings, units and land, for faster computers. Also in Settings."),
+        ("Trade routes over water", "After Sailing, Scouts that lay roads can also link your cities by sea."),
+        ("City spots", "With a Settler selected, the map marks good places for a new city."),
+    ], "balance": [
+        ("Long games in new games", "", "Last a few days longer"),
+        ("Renown and Frontier targets in new games", "", "Higher, mostly in 14-day games"),
+        ("Later techs in new 10- and 14-day games", "", "Cost more"),
+    ], "better": [
+        ("Smarter computer players", "In new games, they use more Builders to improve their land."),
+        ("Clearer choices", "Builds, Builder buttons and projects show what you gain."),
+        ("Better routes", "Units prefer land, and the preview shows the way they'll go."),
+        ("Tutorial improvements", ""),
+        ("Bug fixes", ""),
+    ]},
     {"version": "0.70.0", "new": [
         ("Three things for every country", "In new games, each of the 20 countries has its own unit, its own building or improvement, and a power."),
         ("A start that suits your country", "In new games, you begin on land your country does well on."),

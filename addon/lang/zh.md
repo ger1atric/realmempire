@@ -219,22 +219,34 @@
 复习就是你的投入
 
 ## lesson.cards1.body
-你在 Anki 中回答的每张卡片都会带来生产力、食物、科技值和金币。用 {count} 张模拟卡片试试。
+{city}的居民在周围的地块上工作。你在 Anki 中回答卡片时，这些地块会带来生产力、食物和金币，卡片本身则带来科技值。用 {count} 张模拟卡片试试。
 
 ## lesson.earned.title
 {count} 张卡片的收获
 
 ## lesson.earned.prod
-**生产力**造好了你的侦察兵
+地块带来的**生产力**造好了你的侦察兵
 
 ## lesson.earned.food
-**食物**让{city}成长。达到 {need} 时会增加一位公民
+地块带来的**食物**让{city}成长。达到 {need} 时会增加一位公民
 
 ## lesson.earned.science
 **科技值**用来学习新事物。接下来就讲它
 
 ## lesson.earned.gold
 **金币**用来购买并保住土地
+
+## lesson.tiles.title
+
+地块决定快慢
+
+## lesson.tiles.body
+
+亮着的头像标出了公民正在耕作的地块。加上城市自身的地块，{city}**每 {cards} 张卡片产出 {prod} 生产力**。开拓者需要 {cost}，所以在这里大约要 {left} 张卡片。
+
+## lesson.tiles.more
+
+地块越好、公民越多，城市就越快，所以同一座建筑在不同城市需要的卡片数不一样。**建造者**也能帮忙：农场让地块多产食物，矿山让地块多产生产力。
 
 ## lesson.research.title
 让科技值派上用场
@@ -1051,6 +1063,27 @@
 ## mapview.cant
 这台电脑无法显示 3D 地图。
 
+## mapstyle.title
+地图风格
+
+## mapstyle.original
+原版
+
+## mapstyle.hires
+高分辨率
+
+## mapstyle.watercolor
+水彩
+
+## mapstyle.parchment
+羊皮纸
+
+## mapstyle.woodblock
+木版画
+
+## mapstyle.night
+夜晚
+
 ## language.title
 语言
 
@@ -1063,19 +1096,19 @@
 生产力
 
 ## word.production_is
-城市用它来建造。由你的卡片赚取。
+城市用它来建造。你回答卡片时，由公民耕作的地块产出。
 
 ## word.food
 食物
 
 ## word.food_is
-让城市成长。足够时会增加一位公民。
+让城市成长。由公民耕作的地块产出，足够时会增加一位公民。
 
 ## word.citizen
 公民
 
 ## word.citizen_is
-城市里的居民。每人耕作一个地块，获得它的产出。
+城市里的居民。每人耕作一个地块，获得它的产出，所以公民越多，城市越快。
 
 ## word.science
 科技值
@@ -1280,6 +1313,8 @@ Realm Empires {version}
 - **金币**购买土地，也能立即完成建造
 - **文化值**来自文化建筑，用来购买巨作和使者
 
+生产力、食物和金币来自公民耕作的地块，随着你回答卡片发放。科技值来自卡片本身。
+
 只要有城市、单位或研究闲着，右下角就会提醒你。
 
 ## help.2.title
@@ -1306,6 +1341,8 @@ Realm Empires {version}
 - **放置**表示你要在地图上为它选一个地块。
 
 每位公民耕作附近的一个地块，城市会替你选好的。想自己选，就点击城市，再点击地块上的头像。带锁的金色头像会留在你安排的位置。
+
+**为什么各城市不同。**建造需要生产力，而每座城市各自产出。丘陵、森林和更多公民会让城市更快，同一座建筑需要的卡片就更少。食物会增加公民，每位新公民会多耕作一个地块。建造者能让地块产出更多：农场增加食物，矿山增加生产力。
 
 ## help.4.title
 土地与地图
@@ -1459,6 +1496,12 @@ Realm Empires {version}
 
 ## home.join_sub
 输入邀请码或查找公开对局
+
+## home.city
+你的城市
+
+## home.city_sub
+一座随你每日复习而成长的城市
 
 ## home.ways
 三种获胜方式
@@ -1765,6 +1808,9 @@ Realm Empires {version}
 ## tile.worked_by
 耕作城市：{city}
 
+## tile.trade_route
+你的贸易路线
+
 ## tile.slow
 难行地形
 
@@ -1864,7 +1910,7 @@ Realm Empires {version}
 超过日均量后，所有收益减半；超过 2.5 倍后，降至四分之一。减少的数字会变色。
 
 ## city.yields_tip
-地块：每完成复习量的 {percent}% 可得 +{food} 食物、+{prod} 生产力、+{gold} 金币，每晚另加 {nightly} 生产力。
+来自耕作的地块：每完成复习量的 {percent}% 可得 +{food} 食物、+{prod} 生产力、+{gold} 金币，每晚另加 {nightly} 生产力。地块越好、公民越多，收益越多。
 
 ## city.focus_button
 生产力集中到这里
@@ -2442,6 +2488,12 @@ Realm Empires {version}
 
 # Tile panel
 
+## tile.city_spot
+适合建城的地点。
+
+## tile.city_spot_best
+这个移民附近最适合建城的地点。
+
 ## tile.site_preview
 解锁后，{item}可以建在这里。
 
@@ -2504,6 +2556,12 @@ Realm Empires {version}
 
 ## build.gain_tip
 每完成复习量的 10%，它在这座城市带来的收益。
+
+## build.makes_every
+每 {cards} 张卡片
+
+## build.makes_tip
+{city}每 {cards} 张卡片产出 {rate} 生产力，全部用在这里。
 
 ## hover.district_culture
 每 {percent}% 复习量
@@ -3440,14 +3498,23 @@ Realm Empires
 ## project.trade
 把这座城市多余的生产力转为金币。
 
+## project.trade_rate
+把这座城市的生产力转为金币：每 10 点得 {amount}。
+
 ## build.conversion_replaced
 {item}取代{old}。
 
 ## project.scholarships
 把这座城市多余的生产力转为科技值。
 
+## project.scholarships_rate
+把这座城市的生产力转为科技值：每 10 点得 {amount}。
+
 ## project.festival
-把这座城市多余的生产力转为文化值和声望。
+把这座城市多余的生产力转为文化值。
+
+## project.festival_rate
+把这座城市的生产力转为文化值：每 10 点得 {amount}。
 
 ## project.global_clinical_trial
 研究它即可赢得科技胜利。由化学解锁。
@@ -4092,6 +4159,9 @@ Realm Empires
 
 ## techbonus.road_building
 侦察兵探索时会修建道路，道路可加快移动
+
+## techbonus.road_building_064
+侦察兵探索时会修建道路，道路可加快移动。掌握航海后，他们还会开辟水上贸易路线，效果与道路相同
 
 ## techshort.road_building
 侦察兵修建道路
@@ -5923,8 +5993,23 @@ Realm Empires：已计入你在其他设备上的 {count} 次复习。
 ## queue.making
 目前 {amount} {unit}
 
+## queue.making_rate
+每 {cards} 张卡片 +{rate} {unit}
+
 ## queue.first
 优先建造
+
+## queue.why
+
+还差 {left} 生产力。{city}每 {cards} 张卡片产出 {rate}。
+
+## queue.why_after
+
+轮到它后还需 {left} 生产力。{city}每 {cards} 张卡片产出 {rate}。
+
+## build.takes
+
+{cost} 生产力。{city}每 {cards} 张卡片产出 {rate}，所以在这里大约要 {left} 张卡片。
 
 ## city.unqueue
 移除

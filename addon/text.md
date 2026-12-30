@@ -307,7 +307,7 @@ Your reviews pay for it
 
 ## lesson.cards1.body
 
-Every card you answer in Anki earns production, food, science and gold. Try it with {count} pretend cards.
+The people of {city} work the tiles around it. As you answer cards in Anki, those tiles give production, food and gold. The cards themselves earn science. Try it with {count} pretend cards.
 
 ## lesson.earned.title
 
@@ -315,11 +315,11 @@ What {count} cards earned
 
 ## lesson.earned.prod
 
-**Production** finished your Scout
+**Production** from your tiles finished your Scout
 
 ## lesson.earned.food
 
-**Food** grows {city}. At {need} it gets another citizen
+**Food** from your tiles grows {city}. At {need} it gets another citizen
 
 ## lesson.earned.science
 
@@ -328,6 +328,18 @@ What {count} cards earned
 ## lesson.earned.gold
 
 **Gold** buys land, and keeps it
+
+## lesson.tiles.title
+
+Tiles set the pace
+
+## lesson.tiles.body
+
+The bright heads show the tiles your citizens work. With its own tile, {city} makes **{prod} production every {cards} cards**. A Settler costs {cost}, so here it takes about {left} cards.
+
+## lesson.tiles.more
+
+Better tiles and more citizens make a city faster, so the same building takes fewer cards in one city than in another. **Builders** help too: a Farm adds food to a tile, and a Mine adds production.
 
 ## lesson.research.title
 
@@ -1410,6 +1422,34 @@ Strategy view
 
 This computer can't show the 3D map.
 
+## mapstyle.title
+
+Map style
+
+## mapstyle.original
+
+Original
+
+## mapstyle.hires
+
+High resolution
+
+## mapstyle.watercolor
+
+Watercolor
+
+## mapstyle.parchment
+
+Parchment
+
+## mapstyle.woodblock
+
+Woodblock
+
+## mapstyle.night
+
+Night
+
 ## language.title
 
 Language
@@ -1428,7 +1468,7 @@ Production
 
 ## word.production_is
 
-What a city uses to build. Your cards earn it.
+What a city uses to build. It comes from the tiles its citizens work, as you answer cards.
 
 ## word.food
 
@@ -1436,7 +1476,7 @@ Food
 
 ## word.food_is
 
-Grows your cities. Enough of it adds a citizen.
+Grows your cities. It comes from the tiles citizens work. Enough of it adds a citizen.
 
 ## word.citizen
 
@@ -1444,7 +1484,7 @@ Citizen
 
 ## word.citizen_is
 
-A person in your city. Each one works a tile and earns what it gives.
+A person in your city. Each one works a tile and earns what it gives, so more citizens make a city faster.
 
 ## word.science
 
@@ -1716,6 +1756,8 @@ Review your cards, then come here to spend what they earned. Your reviews earn:
 - **Gold** buys land, and finishes things at once
 - **Culture** comes from culture buildings, and buys Works and Envoys
 
+Production, food and gold come from the tiles your citizens work, and are paid as you answer cards. Science comes from the cards themselves.
+
 Whenever a city, a unit or your research has nothing to do, the bottom right tells you.
 
 ## help.2.title
@@ -1746,6 +1788,8 @@ Click a city, or open **Cities**, to choose what it builds.
 - **Place** means you pick a tile for it on the map.
 
 Each citizen works one tile nearby, and cities pick good ones for you. To choose yourself, click the city, then the head on a tile. A gold head with a lock stays where you put it.
+
+**Why cities differ.** A build takes its cost in production, and each city makes its own. Hills, forests and more citizens make a city faster, so it needs fewer cards for the same building. Food adds citizens, and each new citizen works another tile. Builders make tiles give more, with Farms for food and Mines for production.
 
 ## help.4.title
 
@@ -1932,6 +1976,14 @@ Join a game
 ## home.join_sub
 
 Enter a code or find a public game
+
+## home.city
+
+Your city
+
+## home.city_sub
+
+A city of your own that grows with your daily cards
 
 ## home.ways
 
@@ -2351,6 +2403,10 @@ worked by {city}
 
 slow ground
 
+## tile.trade_route
+
+your trade route
+
 ## tile.very_slow
 
 very slow ground
@@ -2480,7 +2536,7 @@ Past your usual day, everything pays half, and past 2.5 times it, a quarter. Red
 
 ## city.yields_tip
 
-Tiles: +{food} food, +{prod} production, +{gold} gold every {percent}% of your reviews, plus {nightly} production a night.
+From the tiles it works: +{food} food, +{prod} production, +{gold} gold every {percent}% of your reviews, plus {nightly} production a night. Better tiles and more citizens earn more.
 
 ## city.focus_button
 
@@ -3246,6 +3302,14 @@ A district building
 
 # Tile panel
 
+## tile.city_spot
+
+A good spot for a city.
+
+## tile.city_spot_best
+
+The best spot for a city near this Settler.
+
 ## tile.site_preview
 
 The {item} can be built here once it is unlocked.
@@ -3329,6 +3393,14 @@ per 10% of reviews
 ## build.gain_tip
 
 What this adds in this city, every 10% of your reviews.
+
+## build.makes_every
+
+every {cards} cards
+
+## build.makes_tip
+
+{city} makes {rate} production every {cards} cards, and all of it goes into this.
 
 ## hover.district_culture
 
@@ -4572,6 +4644,10 @@ Site: Hills or badlands beside a Watchtower.
 
 Turns this city's spare production into gold.
 
+## project.trade_rate
+
+Turns this city's production into gold: {amount} for every 10.
+
 ## build.conversion_replaced
 
 {item} replaces {old}.
@@ -4580,9 +4656,17 @@ Turns this city's spare production into gold.
 
 Turns this city's spare production into science.
 
+## project.scholarships_rate
+
+Turns this city's production into science: {amount} for every 10.
+
 ## project.festival
 
-Turns this city's spare production into culture and renown.
+Turns this city's spare production into culture.
+
+## project.festival_rate
+
+Turns this city's production into culture: {amount} for every 10.
 
 ## project.global_clinical_trial
 
@@ -5443,6 +5527,10 @@ Units earn moves {move_speed_pct}% faster
 ## techbonus.road_building
 
 Scouts build roads as they explore, and roads speed up movement
+
+## techbonus.road_building_064
+
+Scouts build roads as they explore, and roads speed up movement. With Sailing, they also open trade routes over water, which work like roads
 
 ## techshort.road_building
 
@@ -7874,9 +7962,25 @@ when the rest is done
 
 {amount} {unit} so far
 
+## queue.making_rate
+
++{rate} {unit} every {cards} cards
+
 ## queue.first
 
 Build this first
+
+## queue.why
+
+{left} production to go. {city} makes {rate} every {cards} cards.
+
+## queue.why_after
+
+{left} production to go, once it gets its turn. {city} makes {rate} every {cards} cards.
+
+## build.takes
+
+{cost} production. {city} makes {rate} every {cards} cards, so about {left} cards here.
 
 ## city.unqueue
 

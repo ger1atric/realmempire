@@ -1052,7 +1052,10 @@ def open_foxglove(empire, world):
 def trial_phase_cost(empire, phase=None):
     """Science the given phase (the one being run) costs."""
     phase = phase or min(rules.TRIAL_PHASES, trial_done(empire) + 1)
-    return float(rules.TRIAL_PHASE_COST[phase - 1]) * science_unit(empire)
+    cost = float(rules.TRIAL_PHASE_COST[phase - 1])
+    if phase > 1 and empire.get("long_pace"):
+        cost = 5.0 * round(cost * rules.by_length(rules.LONG_TRIAL_071, empire.get("target_days")) / 5.0)
+    return cost * science_unit(empire)
 
 
 def note_foxglove(empire, world):
@@ -1243,6 +1246,49 @@ def palace_prod(empire, city):
     if capital_boost(empire) and is_capital(empire, city):
         return rules.CAPITAL_PALACE_PROD
     return 0
+
+
+def tile_pay(empire, world, k):
+    """What the tile box shows for tile k: everything it hands over at each payout,
+    in this game's units. Today's ash or flood doesn't count: they pass."""
+    t = {x: v for x, v in world["tiles"][k].items() if x not in ("ashfall", "flooded")}
+    effects = empire_effects(empire)
+    out = tile_output(t, effects, empire)
+    twice = 2 if t.get("resource") and t["resource"] == kits.doubled(empire) else 1
+    out = {x: v * twice for x, v in out.items()}
+    out["science"] = tile_science(t, station_tiles(empire)) * twice
+    if not pays_nothing(t):
+        if rules.river_tile(t):
+            out["gold"] += 1
+            out["food"] += effects.get("river_food", 0)
+        out["culture"], out["renown"] = tile_wonder_bonus(t, set(empire.get("wonder_tiles") or {}), works_game(empire))
+    food, prod = tile_mults(empire)
+    out["food"] *= food
+    out["prod"] *= prod
+    out["science"] *= science_unit(empire)
+    return out
+
+
+def builder_gain(empire, world, k, do):
+    """What a Builder's work (an improvement's id, or "upgrade") changes about what
+    tile k pays, with every upgrade, wonder and country's power counted in:
+    {"food": 6, "culture": -2}. Worked out on a copy."""
+    after = dict(world, tiles=dict(world["tiles"]))
+    t = after["tiles"][k] = dict(world["tiles"][k])
+    if do == "upgrade":
+        t["upgraded"] = True
+    else:
+        t.pop("upgraded", None)
+        set_improvement(after, k, do)
+        if do in rules.IMPROVEMENT_UPGRADES and special(empire, "locomotive"):
+            t["upgraded"] = True            # the United Kingdom's comes upgraded
+    was, now = tile_pay(empire, world, k), tile_pay(empire, after, k)
+    out = {}
+    for x in ("food", "prod", "gold", "science", "culture", "renown"):
+        n = round(now.get(x, 0) - was.get(x, 0), 1)
+        if n:
+            out[x] = int(n) if n == int(n) else n
+    return out
 
 
 def city_tile_yields(empire, world, city):
@@ -2939,6 +2985,7 @@ def builder_options(empire, world, unit):
         if t.get("terrain") in spec["terrain"] or kits.tundra_camp(empire, t, imp):
             ok, why = check_improve(empire, world, unit, imp)
             out.append({"do": imp, "ok": ok, "why": why, "amount": None,
+                        "gain": builder_gain(empire, world, k, imp) if ok and imp != "royal_tomb" else None,
                         "desc": improvement_desc(empire, imp, t["terrain"]) if spec.get("sea")
                         else kits.park_words(empire, world, k) if imp == "national_park"
                         else kits.tomb_words(empire) if imp == "royal_tomb" else None})
@@ -2951,7 +2998,7 @@ def builder_options(empire, world, unit):
         if ok or not t.get("upgraded"):
             up = rules.IMPROVEMENT_UPGRADES[t["improvement"]]
             out.append({"do": "upgrade", "ok": ok, "why": why, "amount": None,
-                        "to": up["name"], "adds": {k: up[k] for k in ("food", "prod", "gold") if up.get(k)}})
+                        "to": up["name"], "gain": builder_gain(empire, world, k, "upgrade") if ok else None})
     city, entry = build_here(empire, unit)
     if entry is not None:
         ok, why = check_help(empire, world, unit)
@@ -3039,11 +3086,10 @@ def use_builder(empire, world, unit_id, do):
         _rework_near(empire, world, k)
         up = rules.IMPROVEMENT_UPGRADES[world["tiles"][k]["improvement"]]
         return True, texts.t("builder.upgrade_done", improvement=up["name"]) + _use_charge(empire, u)
-    wild = (kits.park_words(empire, world, mapgen.key(u["q"], u["r"])) if do == "national_park"
-            else kits.tomb_words(empire) if do == "royal_tomb" else None)
     ok, why = check_improve(empire, world, u, do)
     if not ok:
         return False, why
+    gives = kits.tomb_words(empire) if do == "royal_tomb" else texts.gain_text(builder_gain(empire, world, k, do))
     set_improvement(world, k, do)
     world["tiles"][k].pop("upgraded", None)        # a Heritage Site over an Irrigated Farm, say
     empire.setdefault("improvements", {})[k] = do
@@ -3055,7 +3101,7 @@ def use_builder(empire, world, unit_id, do):
     spec = rules.IMPROVEMENTS[do]
     # No one-off harvest: a worked tile already pays its new yield every 10% of
     # your reviews, so the improvement starts earning almost at once.
-    msg = texts.t("builder.improved_done", improvement=spec["name"], desc=wild or improvement_desc(empire, do, world["tiles"][k]["terrain"]))
+    msg = texts.t("builder.improved_done", improvement=spec["name"], desc=gives or improvement_desc(empire, do, world["tiles"][k]["terrain"]))
     return True, msg + _use_charge(empire, u, do == "royal_tomb")
 
 
@@ -4007,9 +4053,14 @@ def tech_surcharge(empire):
     return float(empire.get("tech_surcharge") or 0.0)
 
 
+def tech_step(empire):
+    """0.71+ medium and long games: what each step deeper into the tree adds to a tech's price."""
+    return rules.by_length(rules.LONG_TECH_STEP_071, empire.get("target_days")) if empire.get("long_pace") else 0.0
+
+
 def tech_price(empire, tid):
     """A technology's full price in this game, before Insights and Spies."""
-    return rules.tech_base_cost(tid, dear_techs(empire)) * science_unit(empire) * kits.tech_share(empire, tid)
+    return rules.tech_base_cost(tid, dear_techs(empire), tech_step(empire)) * science_unit(empire) * kits.tech_share(empire, tid)
 
 
 def current_tech_cost(empire, tid):
@@ -4017,7 +4068,7 @@ def current_tech_cost(empire, tid):
     older games, a surcharge on the one being researched in 0.45+)."""
     has_eureka = rules.eureka_id(empire, tid) in (empire.get("eurekas") or [])
     discount = rules.eureka_discount(empire_effects(empire), dear_techs(empire))
-    cost = rules.tech_cost(tid, has_eureka, discount, spied=is_spied(empire, tid), dear=dear_techs(empire)) * science_unit(empire) * kits.tech_share(empire, tid)
+    cost = rules.tech_cost(tid, has_eureka, discount, spied=is_spied(empire, tid), dear=dear_techs(empire), step=tech_step(empire)) * science_unit(empire) * kits.tech_share(empire, tid)
     if tid == (empire.get("techs") or {}).get("current"):
         cost += tech_surcharge(empire)
     return cost
@@ -5176,26 +5227,34 @@ def conversion_rate(empire, converts):
     return rules.SCHOLARSHIP_SCIENCE_PER_PROD * science_unit(empire) if converts == "science" else rules.FESTIVAL_CULTURE_PER_PROD
 
 
+def converted(empire, city, project_id, production):
+    """What a conversion project makes of this production in this city, bonuses
+    and all. The cards quote this too, so they say exactly what is paid."""
+    converts = rules.PROJECTS[project_id]["converts"]
+    made = production * conversion_rate(empire, converts)
+    if converts == "gold":
+        made *= (1.0 + nonbuilding_effects(empire).get("gold_mult", 0.0)
+                 + city_building_effect(city, "gold_mult"))
+    elif converts == "culture":
+        made *= culture_mult(empire)
+    return made
+
+
 def convert_production(empire, city, project_id, production):
     """A conversion project's output for this production: (amount made, messages)."""
     spec = rules.PROJECTS[project_id]
     msgs = []
     today = empire.setdefault("today", {})
     res = empire["resources"]
+    made = converted(empire, city, project_id, production)
     if spec["converts"] == "gold":
-        made = production * conversion_rate(empire, "gold")
-        made *= (1.0 + nonbuilding_effects(empire).get("gold_mult", 0.0)
-                 + city_building_effect(city, "gold_mult"))
         res["gold"] = res.get("gold", 0.0) + made
         today["gold"] = today.get("gold", 0.0) + made
         cap_gold(empire)
     elif spec["converts"] == "science":
-        made = production * conversion_rate(empire, "science")
         today["science"] = today.get("science", 0.0) + made
         msgs = apply_science(empire, res.get("science", 0.0) + made)
     else:
-        made = production * conversion_rate(empire, "culture")
-        made *= culture_mult(empire)
         res["culture"] = res.get("culture", 0.0) + made
         today["culture"] = today.get("culture", 0.0) + made
         _culture_renown(empire, made)
@@ -5769,6 +5828,12 @@ class RailRoads(Roads):
 def empire_roads(empire):
     rail = "railroads" in ((empire.get("techs") or {}).get("researched") or ())
     return (RailRoads if rail else Roads)(empire.get("roads") or [])
+
+
+def lays_road(empire, terrain):
+    """Does a road-laying Scout leave a road on this ground? On water it is a
+    trade route, and takes Sailing; it joins cities as a road does."""
+    return rules.is_land(terrain) or "sailing" in ((empire.get("techs") or {}).get("researched") or ())
 
 
 def half_past_day(empire):
@@ -6757,7 +6822,8 @@ def _enter_cost(world, explored, qr, roads=(), from_road=False, rivers=False, ca
     `roads` are this empire's own worn paths. Stepping onto one from open ground
     costs ROAD_MOVE_COST; continuing ALONG it (`from_road`) costs
     ROAD_LINK_COST a tile, so a long road is still cheap. Roads never make
-    impassable ground passable.
+    impassable ground passable. On water they are the trade routes Scouts leave
+    once you know Sailing (lays_road).
 
     `came` is the tile left. On maps with rivers between tiles (0.57+), Sailing
     helps from one riverside tile to the next, not when first reaching the river.
@@ -6772,22 +6838,63 @@ def _enter_cost(world, explored, qr, roads=(), from_road=False, rivers=False, ca
         return None
     cost = rules.TERRAIN[t["terrain"]]["move"]
     if cost >= 99:
-        return _water_cost(t["terrain"], rivers)
+        cost = _water_cost(t["terrain"], rivers)
+        if cost is not None and from_road and k in roads:      # a trade route; rails don't reach here
+            return min(cost, rules.ROAD_LINK_COST)
+        return cost
     if t["terrain"] in getattr(rivers, "ease", ()):
         cost = 1
-    if k in roads:
-        link = getattr(roads, "link", rules.ROAD_LINK_COST)
-        onto = getattr(roads, "onto", rules.ROAD_MOVE_COST)
-        return min(cost, link) if from_road else min(cost, onto)
     # Sailing turns a river into a route for every unit, half a step per tile.
     along = "river_sides" not in t or came is None or world["tiles"].get(mapgen.key(*came), {}).get("river")
     if rivers and t.get("river") and along:
-        return min(cost, rules.RIVER_MOVE_COST)
+        cost = min(cost, rules.RIVER_MOVE_COST)
+    if k in roads:                 # never slower than the same tile without its road
+        link = getattr(roads, "link", rules.ROAD_LINK_COST)
+        onto = getattr(roads, "onto", rules.ROAD_MOVE_COST)
+        return min(cost, link) if from_road else min(cost, onto)
     return cost
 
 
-def find_path(world, explored, start, goal, roads=(), rivers=False):
+WATER_TIE = 1e-4       # what a water tile adds when routes are compared: land wins a tie, nothing more
+WATER_SHUN = 1000.0    # ...and when looking for the way with the least water
+DARK_TIE = 1e-6        # unseen ground loses the ties that are left
+
+
+def _toward(a, goal):
+    """How far a tile is from the goal as the crow flies (squared, in tiles)."""
+    dq, dr = goal[0] - a[0], goal[1] - a[1]
+    width = (a[0] + 500) // mapgen.LOOP if a[0] >= 500 else 0
+    return min(x * x + x * dr + dr * dr for x in ((dq, dq - width, dq + width) if width else (dq,)))
+
+
+def _straightest(dist, start, goal, step):
+    """Of all the equally quick ways, the straightest: from each tile, the next one
+    nearest the goal. It depends on nothing but where the unit is and where it's going,
+    so a unit never swaps one way for another half way, and the page draws the same
+    one before it is sent (reachOf in app.js). `step(tile, came)` is a step's weight."""
+    after, todo = {goal: ()}, [goal]
+    while todo:
+        cur = todo.pop()
+        for nb in mapgen.neighbors(*cur):
+            d = dist.get(nb)
+            if d is None or d >= dist[cur]:
+                continue
+            c = step(cur, nb)
+            if c is not None and abs(d + c - dist[cur]) < 1e-8:
+                if nb not in after:
+                    after[nb] = []
+                    todo.append(nb)
+                after[nb].append(cur)
+    path = [start]
+    while path[-1] != goal:
+        path.append(min(after[path[-1]], key=lambda n: (_toward(n, goal), n)))
+    return path
+
+
+def find_path(world, explored, start, goal, roads=(), rivers=False, dry=False):
     """Cheapest route by terrain cost. List of (q, r) including start, or None.
+    Between equal routes, the one with less water, then the straightest. `dry` looks for the least water
+    and unseen ground first, and the fewest moves after that.
 
     A* with hex distance as the estimate. Every tile costs at least one step,
     so the estimate never overshoots and the route is still the cheapest one;
@@ -6799,34 +6906,37 @@ def find_path(world, explored, start, goal, roads=(), rivers=False):
             or _enter_cost(world, explored, goal, roads, False, rivers) is None):
         return None
     dist = {start: 0}
-    prev = {}
     # With free road links the hex-distance estimate would overshoot and the
     # route would no longer be the cheapest, so drop to Dijkstra when the player
     # has roads. The map is ~1100 tiles, so the extra work is not noticeable.
     guess = 0 if (roads or rivers) else 1
-    heap = [(mapgen.distance(start, goal) * guess, 0, start)]
+    tiles, shun = world["tiles"], WATER_SHUN if dry else WATER_TIE
+
+    def step(nb, cur):
+        c = _enter_cost(world, explored, nb, roads, mapgen.key(*cur) in roads, rivers, cur)
+        if c is None:
+            return None
+        k = mapgen.key(*nb)
+        if k not in explored:
+            return c + (shun + WATER_TIE if dry and rivers else DARK_TIE)      # as good as water, but water wins a tie
+        return c + shun if rivers and tiles[k]["terrain"] in mapgen.WATER else c
+
+    heap, last = [(mapgen.distance(start, goal) * guess, 0, start)], float("inf")
     while heap:
-        _f, d, cur = heapq.heappop(heap)
-        if cur == goal:
+        f, d, cur = heapq.heappop(heap)
+        if f > last:
             break
-        if d > dist.get(cur, float("inf")):
+        if cur == goal:
+            last = f + 1e-8            # and whatever else is just as quick
             continue
-        on_road = mapgen.key(*cur) in roads
+        if d > dist[cur]:
+            continue
         for nb in mapgen.neighbors(*cur):
-            c = _enter_cost(world, explored, nb, roads, on_road, rivers, cur)
-            if c is None:
-                continue
-            nd = d + c
-            if nd < dist.get(nb, float("inf")):
-                dist[nb] = nd
-                prev[nb] = cur
-                heapq.heappush(heap, (nd + mapgen.distance(nb, goal) * guess, nd, nb))
-    if goal not in dist:
-        return None
-    path = [goal]
-    while path[-1] != start:
-        path.append(prev[path[-1]])
-    return list(reversed(path))
+            c = step(nb, cur)
+            if c is not None and d + c < dist.get(nb, float("inf")):
+                dist[nb] = d + c
+                heapq.heappush(heap, (d + c + mapgen.distance(nb, goal) * guess, d + c, nb))
+    return _straightest(dist, start, goal, step) if goal in dist else None
 
 
 def path_cost(world, explored, path, roads=(), rivers=False):
@@ -6836,6 +6946,48 @@ def path_cost(world, explored, path, roads=(), rivers=False):
         on_road = mapgen.key(*path[i]) in roads
         total += _enter_cost(world, explored, qr, roads, on_road, rivers, path[i]) or 0
     return total
+
+
+def _keeps_to_land(unit, effects):
+    """A Scout laying a road to somewhere: one you sent, or on its way to a rival's city.
+    One that is only exploring sails as it likes."""
+    return bool(effects.get("scout_roads") and unit["type"] == "scout" and unit.get("goal")
+                and (not unit.get("auto") or unit.get("road_to") == list(unit["goal"])))
+
+
+def _wet_dark(world, explored, path):
+    """Water tiles and unseen tiles on a route."""
+    keys = [mapgen.key(*p) for p in path[1:]]
+    return (sum(k in explored and world["tiles"][k]["terrain"] in mapgen.WATER for k in keys),
+            sum(k not in explored for k in keys))
+
+
+def unit_route(world, explored, unit, roads, rivers, effects):
+    """(route, moves it may still spend keeping to land or None) for a unit with a goal.
+
+    The quickest way, except that a Scout laying a road goes by land when that takes at
+    most LAND_DETOUR times as long and it will live to arrive. The allowance is set
+    once per trip (`by_land`), so it neither changes its mind half way nor walks
+    further than that when the dark turns out to hide more water.
+    """
+    here, goal = (unit["q"], unit["r"]), unit["goal"]
+    fast = find_path(world, explored, here, goal, roads, rivers)
+    if not fast or rivers < 2 or not _keeps_to_land(unit, effects):
+        return fast, None
+    note = unit.get("by_land")
+    left = note[2] if note and note[:2] == list(goal) else None
+    wet, dark = _wet_dark(world, explored, fast)
+    if not wet:
+        return fast, left
+    if left is None:
+        left = rules.LAND_DETOUR * path_cost(world, explored, fast, roads, rivers)
+    if left > 0:
+        land = find_path(world, explored, here, goal, roads, rivers, dry=True)
+        w, u = _wet_dark(world, explored, land)
+        if (w < wet and u <= dark and path_cost(world, explored, land, roads, rivers)
+                <= min(left, unit.get("steps_left", left)) + 1e-6):
+            return land, left
+    return fast, 0
 
 
 VILLAGE_DETOUR = 6   # an exploring unit goes this many steps out of its way for a village
@@ -6957,9 +7109,8 @@ def planned_path(empire, world, unit, explored=None):
         return [(unit["q"], unit["r"])] + [mapgen.unkey(k) for k in unit["wall"]]
     effects = empire_effects(empire)
     explored = _explored(empire) if explored is None else explored
-    return find_path(world, explored, (unit["q"], unit["r"]), unit["goal"],
-                     unit_roads(empire, unit, effects=effects),
-                     unit_travel(empire, unit["type"], travel_level(empire, effects)))
+    return unit_route(world, explored, unit, unit_roads(empire, unit, effects=effects),
+                      unit_travel(empire, unit["type"], travel_level(empire, effects)), effects)[0]
 
 
 def capture_units(empire, rivals=(), skip=()):
@@ -7021,15 +7172,22 @@ def lose_captured(empire, captures):
 _ROUTES = {}
 
 
-def _route(world, explored, u, roads, rivers, keep):
+def _route(world, explored, u, roads, rivers, keep, effects):
+    def work_out():
+        way, left = unit_route(world, explored, u, roads, rivers, effects)
+        if left is None:
+            u.pop("by_land", None)
+        else:
+            u["by_land"] = list(u["goal"]) + [left]
+        return way
     if not keep:
-        return find_path(world, explored, (u["q"], u["r"]), u["goal"], roads, rivers)
+        return work_out()
     here, made = (u["q"], u["r"]), (id(world), tuple(u["goal"]), len(explored), len(roads), rivers)
     old = _ROUTES.get(u["id"])
     if old and old[0] == made and here in old[1][:2]:
         path = old[1][old[1].index(here):]
     else:
-        path = find_path(world, explored, here, u["goal"], roads, rivers)
+        path = work_out()
     if len(_ROUTES) > 200:
         _ROUTES.clear()
     if path:
@@ -7075,8 +7233,12 @@ def advance_units(empire, world, only=None, max_tiles=None):
                 # city you've seen (units walk faster on roads), then explores.
                 target = (_road_target(world, empire, explored, roads, u)
                           if lays_roads and u["type"] == "scout" else None)
+                u.pop("by_land", None)
+                u.pop("road_to", None)
                 if target is None:
                     target = _explore_target(world, explored, u, rivers)
+                else:
+                    u["road_to"] = list(target)
                 if target is None:
                     u["auto"] = False
                     msgs.append(texts.t("unit.explored_all", unit=called))
@@ -7084,7 +7246,7 @@ def advance_units(empire, world, only=None, max_tiles=None):
                 u["goal"] = list(target)
             if not u.get("goal"):
                 break
-            path = _route(world, explored, u, u_roads, rivers, quick)
+            path = _route(world, explored, u, u_roads, rivers, quick, effects)
             if not path:
                 msgs.append(texts.t("unit.blocked", unit=called))
                 u["goal"] = None
@@ -7111,11 +7273,13 @@ def advance_units(empire, world, only=None, max_tiles=None):
                 del trail[:-rules.SPY_TRAIL_CAP]
             if lays_roads and u["type"] == "scout":
                 nk = mapgen.key(nq, nr)
-                if nk not in roads and rules.is_land(world["tiles"][nk]["terrain"]):
+                if nk not in roads and lays_road(empire, world["tiles"][nk]["terrain"]):
                     roads.add(nk)
                     empire.setdefault("roads", []).append(nk)
             u["moves_left"] = max(0.0, u["moves_left"] - cost) if quick else u["moves_left"] - cost
             u.pop("next_cost", None)
+            if u.get("by_land"):
+                u["by_land"][2] = max(0, u["by_land"][2] - cost)
             if "steps_left" in u:
                 u["steps_left"] -= cost
             sight = spec["sight"] + int(empire_effects(empire).get("unit_sight", 0))
@@ -7129,7 +7293,7 @@ def advance_units(empire, world, only=None, max_tiles=None):
             if finds:
                 msgs.extend(note_resources(empire, world, [mapgen.key(*n) for n in mapgen.workable_tiles(nq, nr, sight)]))
             if perk:
-                msgs.extend(_visit_natural_wonder(u, perk[0], perk[1]))
+                msgs.extend(_visit_natural_wonder(empire, u, perk[0], perk[1]))
             if tile.get("village"):
                 # Whoever reaches it first gets it: settled by grant_village, or by
                 # the server in an online game.
@@ -7293,7 +7457,7 @@ def reviews_until_arrival(empire, world, unit):
     river_travel = unit_travel(empire, unit["type"])
     roads = unit_roads(empire, unit)
     path = ([(unit["q"], unit["r"])] + [mapgen.unkey(k) for k in unit["wall"]] if unit.get("wall")
-            else find_path(world, known, (unit["q"], unit["r"]), unit["goal"], roads, river_travel))
+            else unit_route(world, known, unit, roads, river_travel, empire_effects(empire))[0])
     if not path:
         return None
     short = path_cost(world, known, path, roads, river_travel) - unit.get("moves_left", 0)
@@ -7323,6 +7487,8 @@ def send_unit(empire, world, unit_id, q, r):
         return False, texts.t("unit.no_path", unit=name)
     u["goal"] = [q, r]
     u["auto"] = False
+    u.pop("by_land", None)
+    u.pop("road_to", None)
     advance_units(empire, world, only=unit_id)
     if not u.get("goal"):
         return True, texts.t("unit.arrived", unit=name)
@@ -7603,7 +7769,7 @@ def natural_unit_perk(tile):
     return (wid, perk) if perk else None
 
 
-def _visit_natural_wonder(unit, wid, perk):
+def _visit_natural_wonder(empire, unit, wid, perk):
     """A one-off perk for a unit visiting a natural wonder (sight is handled while moving)."""
     kind, amount = perk["kind"], perk["amount"]
     visited = unit.setdefault("visited", [])

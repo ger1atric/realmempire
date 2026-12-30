@@ -35,12 +35,16 @@
     ".start .top{margin-bottom:0}.start .top svg{display:none}",
     ".play{position:absolute;right:16px;top:50%;height:34px;margin-top:-17px;padding:0 20px;border-radius:9px;background:#f2f3f5;color:#0b0c0e;",
     "  font-size:13px;font-weight:600;line-height:34px;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:background .12s}.card:hover .play{background:#fff}",
+    // You also have a city of your own: its button, on the picture. The card itself opens the game.
+    ".city{all:unset;box-sizing:border-box;position:absolute;right:14px;top:50%;height:32px;margin-top:-17px;padding:0 13px 0 10px;border-radius:9px;display:flex;align-items:center;gap:7px;",
+    "  cursor:pointer;background:#f2f3f5;color:#0b0c0e;font-size:12.5px;font-weight:600;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:background .12s}",
+    ".city:hover{background:#fff}.city:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.city svg{width:16px;height:16px}",
     // Now and then: a thumbs up on AnkiWeb.
     ".ask{box-sizing:border-box;display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;margin:10px auto 0;padding:5px 6px 5px 12px;",
     "  border-radius:10px;background-color:var(--bg);border:1px solid var(--edge);color:var(--fg2);font:12.5px/20px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}",
     ".ask svg{flex:none;width:15px;height:15px;color:var(--fg3)}.ask button{all:unset;cursor:pointer;border-radius:6px;padding:0 6px;font-weight:600;color:var(--fg)}",
     ".ask button:hover{background:var(--hov)}.ask button:focus-visible{outline:2px solid var(--acc)}.ask .x{width:20px;padding:0;text-align:center;font-weight:400;color:var(--fg3)}",
-    "@container (max-width:560px){.words{width:auto;right:18px}.start .words{right:100px}.map{opacity:.45}}",
+    "@container (max-width:560px){.words{width:auto;right:18px}.start .words{right:100px}.two .words{right:130px}.map{opacity:.45}}",
     "@media (prefers-reduced-motion:reduce){.map,.top svg{transition:none}}"
   ].join("\n");
 
@@ -95,7 +99,7 @@
     host.style.setProperty("--acc", data.accent);
     var root = host.attachShadow({ mode: "open" });
     root.appendChild(el("style", null, CSS));
-    card = root.appendChild(el("div", "card" + (data.play ? " start" : "")));
+    card = root.appendChild(el("div", "card" + (data.play ? " start" : "") + (data.city ? " two" : "")));
     if (data.map) card.appendChild(el("div", "map")).style.backgroundImage = 'url("' + data.map + '")';
     if (data.logo) { var logo = card.appendChild(el("img", "logo")); logo.src = data.logo; logo.alt = ""; }
     var words = card.appendChild(el("div", "words")), top = words.appendChild(el("div", "top"));
@@ -104,6 +108,13 @@
     if (data.side) top.appendChild(el("span", null, data.side)).title = data.side;
     data.lines.forEach(function (l) { words.appendChild(line(l)); });
     if (data.play) card.appendChild(el("span", "play", data.play));
+    if (data.city) {
+      var city = card.appendChild(el("button", "city"));
+      city.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 20h17M5.500 20v-8.500l4-3 4 3V20M13.500 20V5h5v15M9.500 20v-4"/></svg>';
+      city.appendChild(el("span", null, data.city));
+      city.onclick = function (e) { e.stopPropagation(); if (window.pycmd) window.pycmd("realm_empires:city"); };
+      city.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); };
+    }
     if (data.race.length) {
       var race = card.appendChild(el("div", "race"));
       data.race.forEach(function (r) {

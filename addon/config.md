@@ -24,6 +24,9 @@ Set it to false to turn it off.
 weaker computers. A computer that can't draw the 3D map gets the flat one by itself.
 It's easier to change in the game, under Settings.
 
+**map_style** - how the 3D map is painted: "original", "hires" (high resolution, for
+faster computers), "watercolor", "parchment", "woodblock" or "night". It changes nothing but the look. You can also change it in the game, under Settings.
+
 **language** - "auto" follows Anki's language; "en", "es", "zh" or "de" picks English,
 Spanish, Chinese (Simplified) or German. You can also change it in the game, under
 Settings.

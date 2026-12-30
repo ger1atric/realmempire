@@ -177,16 +177,88 @@ def _can_found(plan, u):
 
 
 def _settle_spot(plan, u):
-    tiles = dict(plan.world["tiles"])
-    for _ in range(6):
-        spot = ai.city_spot(plan.real, dict(plan.world, tiles=tiles), (u["q"], u["r"]), lo=3, hi=6)
-        if not spot:
-            return None
-        trial = copy.deepcopy(plan.real)
-        if state.send_unit(trial, plan.world, u["id"], *spot)[0]:
-            return spot
-        tiles.pop(mapgen.key(*spot), None)
-    return None
+    return next(iter(city_spots(plan.real, plan.world, u, 1)), None)
+
+
+SPOT_REACH = (6, 10)        # how far from the Settler to look, and again if that finds nothing
+SPOT_APART = 3              # marked spots are at least this far from each other
+SPOT_WALK = 0.35            # what each move there takes off a spot's worth, in free tiles
+
+
+def city_spots(empire, world, unit, n=3):
+    """The best places for this Settler's city that it can get to, best first, as (q, r).
+
+    Only from ground the player has seen. A spot is worth the free land around it, more
+    where that land pays well, has resources, a river or a natural wonder, or suits the
+    country, and less the longer the walk."""
+    seen = set(empire.get("explored") or ())
+    # The page asks on every refresh; the answer only changes with one of these.
+    made = (id(world), empire["uid"], n, unit["q"], unit["r"], len(seen), len(empire["techs"]["researched"]),
+            tuple((c["q"], c["r"]) for c in empire["cities"]), len(empire.get("roads") or ()), len(empire.get("rival_walls") or ()),
+            hash(tuple(t.get("owner") for t in world["tiles"].values())))
+    old = _SPOTS.get(unit["id"])
+    if old and old[0] == made:
+        return list(old[1])
+    if len(_SPOTS) > 50:
+        _SPOTS.clear()
+    spots = _city_spots(empire, world, unit, n, seen)
+    _SPOTS[unit["id"]] = (made, spots)
+    return list(spots)
+
+
+_SPOTS = {}
+
+
+def _city_spots(empire, world, unit, n, seen):
+    tiles = {k: world["tiles"][k] for k in seen if k in world["tiles"]}
+    seen_world, uid = dict(world, tiles=tiles), empire["uid"]
+    reach = state.unit_reach(empire, world) if empire.get("new_lands") else None
+    here, worth = (unit["q"], unit["r"]), {}
+
+    def value(k):
+        if k not in worth:
+            t = tiles.get(k)
+            if not t or t.get("owner") or rules.TERRAIN[t["terrain"]]["move"] >= 99 and t["terrain"] != "coast":
+                worth[k] = 0.0
+            else:
+                pays = sum(rules.tile_yields(t["terrain"], t.get("resource"), None, t.get("yield_var")).values())
+                worth[k] = ((0.6 if rules.is_land(t["terrain"]) else 0.0) + 0.25 * pays + (0.6 if t.get("resource") else 0.0)
+                            + (0.25 if t.get("river") else 0.0) + (0.8 if state.tile_renown(t) > 0 else 0.0))
+        return worth[k]
+
+    for far in SPOT_REACH:
+        found = []
+        for q, r in mapgen.workable_tiles(here[0], here[1], far):
+            k = mapgen.key(q, r)
+            t = tiles.get(k)
+            if (not t or not rules.TERRAIN[t["terrain"]]["settle"] or t.get("owner") not in (None, uid)
+                    or t.get("natural_wonder") or t.get("resource") == rules.TRIAL_RESOURCE      # keep Foxglove for an Apothecary
+                    or reach is not None and k not in reach and (q, r) != here
+                    or any(mapgen.distance((q, r), (c["q"], c["r"])) < rules.CITY_MIN_DISTANCE for c in empire["cities"])):
+                continue
+            score = sum(value(mapgen.key(*p)) for p in mapgen.workable_tiles(q, r, 2))
+            if t.get("wonder_craft"):
+                score += 1.0 + 2.0 * (rules.WONDER_CRAFT.get(t["near_wonder"]) or {}).get("newcomers", 0)
+            score += ai.homeland_pull(empire, seen_world, q, r)
+            found.append((score - SPOT_WALK * mapgen.distance(here, (q, r)), k, (q, r)))
+        found.sort(key=lambda f: (-f[0], f[1]))
+        travel, roads, known = state.unit_travel(empire, unit["type"]), state.empire_roads(empire), state._explored(empire)
+        # The walk itself is worked out for the likeliest few only.
+        picked, tried = [], 0
+        for score, k, at in found:
+            if tried >= 4 * n or len(picked) >= 2 * n:
+                break
+            if any(mapgen.distance(at, p[2]) < SPOT_APART for p in picked):
+                continue
+            tried += 1
+            path = [here] if at == here else state.find_path(world, known, here, at, roads, travel)
+            if path:
+                extra = state.path_cost(world, known, path, roads, travel) - mapgen.distance(here, at)
+                picked.append((score - SPOT_WALK * max(0, extra), k, at))
+        picked.sort(key=lambda f: (-f[0], f[1]))
+        if picked:
+            return [p[2] for p in picked[:n]]
+    return []
 
 
 def _build_moves(plan, empire, idle):

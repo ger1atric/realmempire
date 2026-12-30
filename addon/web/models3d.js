@@ -74,7 +74,7 @@ M3.models=function(G,put,wet){
   for(i=0;i<(dorm||0);i++){var u=x+w*((i+.5)/dorm-.5)*.82,v=z+Z*.56,f=y+h*.36;G.box(u,f-.02,v,.055,.055,.06,wall);G.box(u,f,v+.031,.03,.026,.003,[250,222,150]);G.cyl(u,f+.034,v,.052,.0,.032,4,c,PI/4)}
   for(i=0;i<(chim||0);i++){var q=x+(i?-1:1)*w*.32;G.box(q,y+h*.4,z-Z*.3,.036,h*.6+.05,.036,[164,100,78]);G.box(q,y+h+.045,z-Z*.3,.046,.012,.046,[204,190,168])}}
  /* small things that stand round a building */
- function lamp(x,z){if(G.far)return;G.cyl(x,-.02,z,.007,.005,.13,5,INK);G.box(x,.108,z,.02,.026,.02,[255,226,150]);G.cyl(x,.134,z,.016,0,.012,4,INK)}
+ function lamp(x,z){if(G.flame)G.flame(x,.121,z,.75);if(G.far)return;G.cyl(x,-.02,z,.007,.005,.13,5,INK);G.box(x,.108,z,.02,.026,.02,[255,226,150]);G.cyl(x,.134,z,.016,0,.012,4,INK)}
  function crate(x,z,s,y){G.box(x,(y||-.02),z,s,s,s,[176,128,80],[196,150,98])}
  function barrel(x,z){if(G.far)return;G.cyl(x,-.02,z,.018,.023,.026,7,[150,102,62]);G.cyl(x,.006,z,.023,.018,.026,7,[150,102,62],0,1,1,[112,74,46])}
  function hedge(x,z,w){if(G.far)return;var n=Math.max(1,Math.round(w/.045)),q=rng("hd"+x+z);for(var i=0;i<n;i++)G.leaf(x+(i-(n-1)/2)*.042,.012,z,.03,.85,[74,122,50],q,.1)}

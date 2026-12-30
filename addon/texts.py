@@ -274,5 +274,12 @@ def yields_text(ys):
     return ", ".join("+%s %s" % (ys[k], name) for k, name in names if (ys or {}).get(k))
 
 
+def gain_text(ys):
+    """{"renown": 3, "culture": -2} -> "+3 renown, -2 culture"."""
+    names = (("food", "food"), ("prod", "production"), ("gold", "gold"), ("science", "science"),
+             ("culture", "culture"), ("renown", "renown"))
+    return ", ".join("%s%s %s" % ("+" if ys[k] > 0 else "-", abs(ys[k]), x(name)) for k, name in sorted(names, key=lambda x: (ys.get(x[0]) or 0) < 0) if ys.get(k))
+
+
 def placeholders(text):
     return set(_PLACEHOLDER.findall(text or ""))

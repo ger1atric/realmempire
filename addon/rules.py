@@ -1416,6 +1416,9 @@ QUICK_STEP_MULT = 2.0
 QUICK_SCOUT_STEPS = 24       # more steps in a Scout's life there: about as many days
 # Sailing takes any unit over shallow water and lakes there; this tech, over deep water.
 SEA_MOVE_COST = 1
+# A Scout laying a road keeps to land while that takes at most this many times the
+# moves of the quickest way: a road over water is a gap every later unit pays for.
+LAND_DETOUR = 1.5
 DEEP_SEA_TECH = "cartography"
 MOVE_STORE_MULT = 8          # a unit can bank up to move * this many steps
 MOUNTAIN_SIGHT_BONUS = 1     # extra sight for a unit standing on a mountain
@@ -2517,14 +2520,17 @@ def length_pace(target_days):
     return pts[-1][1]
 
 
-def level_pace(levels, target_days=None):
+def level_pace(levels, target_days=None, long_pace=False):
     """How much further every victory is against these computer players (a level
     or a list of them; the average of their LEVEL_PACE, or SHORT_LEVEL_PACE in
-    a short game; 1.0 with none)."""
+    a short game; 1.0 with none). `long_pace`: 0.71+ games, whose long ones need less
+    of it against Easy (LONG_EASY_PACE_071), or some reach GAME_CAP_DAYS."""
     if isinstance(levels, str):
         levels = [levels]
     short = target_days is not None and int(target_days or 0) <= SHORT_GAME_DAYS
     table = SHORT_LEVEL_PACE if short else LEVEL_PACE
+    if long_pace and not short:
+        table = dict(table, easy=by_length(LONG_EASY_PACE_071, target_days))
     paces = [table.get(lv, 1.0) for lv in (levels or ())]
     return sum(paces) / len(paces) if paces else 1.0
 
@@ -2543,6 +2549,19 @@ def science_speed(target_days):
 # 0.70+ games (country_kit): research by game length, on top of the above. With the better
 # Library and more Foxglove, Science won 40-42% of 10- and 14-day games and 29% of 7-day ones.
 SCIENCE_LENGTH_070 = ((7, 1.02), (10, 0.95), (14, 0.955))
+
+
+# 0.71+ games (long_pace): medium and long games had crept shorter (a 14-day game ended
+# around day 10 against Normal players), so every victory is further away again.
+# (days, how much): the targets are that much higher, each step deeper into the tech
+# tree adds that much to a tech's price (the first techs keep theirs, so a game starts
+# as fast as ever), and the Trial's later phases cost that many times more.
+LONG_TECH_STEP_071 = ((7, 0.0), (10, 0.08), (14, 0.285))
+LONG_TRIAL_071 = ((7, 1.0), (10, 1.1), (14, 1.65))
+RENOWN_TARGET_MULT_071 = ((7, 1.0), (10, 1.12), (14, 2.1))
+FRONTIER_TARGET_MULT_071 = ((7, 1.10), (10, 1.21), (14, 1.36))
+LONG_EASY_PACE_071 = ((10, 1.20), (14, 1.07))
+SIM_LONG_PACE = 1            # tools/race_sim plays 0.71 games (0 for the lengths and Builders before)
 
 
 def science_length_070(target_days):
@@ -2570,12 +2589,12 @@ def frontier_target(land_tiles, players, target_days=TARGET_GAME_DAYS):
 
 
 def game_targets(land_tiles, players, target_days=TARGET_GAME_DAYS, works=True, wheel=True, paced=True,
-                 level_pace=1.0, lands=False, trial=False, craft=False):
+                 level_pace=1.0, lands=False, trial=False, craft=False, long_pace=False):
     """Renown and Frontier targets for a new game. The add-on sends these to the
     server when it creates a game; the sandbox and the simulators use the same.
     `paced`: 0.55.4+ games, where longer games are won later (length_pace), and
     games against Easy computer players later still (level_pace). `lands`: 0.64+ games. `trial`: 0.68+ games.
-    `craft`: 0.69+ games."""
+    `craft`: 0.69+ games. `long_pace`: 0.71+ games, longer again."""
     pace = length_pace(target_days) * level_pace if paced else 1.0
     # Renown is a round number (to the nearest 100): 800, 1200, 1800 for 7, 10, 14 days
     # before 0.48; RENOWN_TARGET_MULT_048 and RENOWN_TARGET_TILT_048 raise it, more
@@ -2593,6 +2612,9 @@ def game_targets(land_tiles, players, target_days=TARGET_GAME_DAYS, works=True, 
         land_mult *= FRONTIER_TARGET_MULT_068
     if craft:
         land_mult *= FRONTIER_TARGET_MULT_069
+    if long_pace:
+        renown *= by_length(RENOWN_TARGET_MULT_071, target_days)
+        land_mult *= by_length(FRONTIER_TARGET_MULT_071, target_days)
     return {"renown": int(max(100, 100 * round(renown / 100.0))),
             # And land to the nearest 5: 95, 110, 125 before 0.48; FRONTIER_TARGET_TILT_048
             # (below 0) eases the longer games and leaves 7 days alone.
@@ -2635,19 +2657,20 @@ def tech_depth(tech_id, _memo={}):
     return _memo[tech_id]
 
 
-def tech_base_cost(tech_id, dear=False):
-    """A tech's price before Eurekas and spies."""
+def tech_base_cost(tech_id, dear=False, step=0.0):
+    """A tech's price before Eurekas and spies. `step`: 0.71+ long games (LONG_TECH_STEP_071)."""
     base = TECHS[tech_id]["cost"]
     if not dear:
         return base
     # Kept to round numbers (multiples of 5), like the prices it replaces.
-    return max(5, 5 * int(round(base * (1.0 + DEAR_TECH_STEP * tech_depth(tech_id)) / 5.0)))
+    deep = tech_depth(tech_id)
+    return max(5, 5 * int(round(base * (1.0 + DEAR_TECH_STEP * deep) * (1.0 + step * max(0, deep - 1)) / 5.0)))
 
 
-def tech_cost(tech_id, has_eureka, discount=EUREKA_DISCOUNT, spied=False, dear=False):
+def tech_cost(tech_id, has_eureka, discount=EUREKA_DISCOUNT, spied=False, dear=False, step=0.0):
     """What this tech costs. A Eureka takes a share off; a rival's spy doubles
     what is left, so a Eureka is still worth having on a spied tech."""
-    base = tech_base_cost(tech_id, dear)
+    base = tech_base_cost(tech_id, dear, step)
     cost = round(base * (1.0 - discount)) if has_eureka else base
     return round(cost * SPY_TECH_MULT) if spied else cost
 

@@ -313,7 +313,7 @@ button.lock-switch:hover { color: var(--text); }
 .tile-info .site-land { margin-top: -3px; text-transform: capitalize; }
 .tile-info .site-desc + .kv { margin-top: 5px; }
 .tile-info .kv + .muted, .tile-info .muted + .kv, .tile-info .site-line, .tile-info .site-line + .kv, .tile-info .site-line + .muted, .tile-info .site-desc + .muted { margin-top: 5px; }
-.build .gain-row { display: flex; align-items: baseline; gap: 8px; margin-top: 5px; font-size: 11px; }
+.build .gain-row { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 11px; }
 .build .gain-row .bonus-amt b { color: var(--text); font-weight: 600; }
 .build .gain-row .gain-per { color: var(--dim); }
 /* An amount inside a description, marked with its yield's icon (yieldText). */
@@ -1114,10 +1114,10 @@ h2{color:var(--text);font-weight:600}
 .build-art{width:54px;height:54px;display:flex;align-items:center;justify-content:center}
 .build-art img{width:54px;height:54px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));pointer-events:none}
 .build-art .ydot{height:25px}
-.build-title-line{flex-wrap:nowrap}.build-name{font-size:13px;line-height:1.3;min-width:0}
+.build-title-line{flex-wrap:wrap;gap:1px 6px}.build.shut .build-title-line{flex-wrap:nowrap}.build-name{font-size:13px;line-height:1.3;min-width:0}
 .build-desc{margin-top:1px;line-height:1.34}
 .build .gain-row,.build .placement-rule,.build .build-lock,.build .meta,.build .build-houses{margin-top:2px}
-.build .acts{justify-content:flex-start;gap:5px;margin-top:5px}
+.build .acts{justify-content:flex-start;flex-wrap:wrap;gap:5px;margin-top:5px}
 .build .acts button{height:24px;padding:0 9px;font-size:12px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .build .acts .build-main,.build .acts .build-main:hover:not(:disabled),.tech button.primary,.tech button.primary:hover:not(:disabled){background:var(--quiet);border-color:var(--quiet-line);color:var(--text);font-weight:600}
 .build .acts .build-main:hover:not(:disabled),.tech button.primary:hover:not(:disabled){border-color:var(--text)}
@@ -1125,7 +1125,8 @@ h2{color:var(--text);font-weight:600}
 .build .acts .buy-btn:hover:not(:disabled){border-color:var(--line2)}
 .build .acts button:disabled,.build .acts button:disabled:hover{opacity:.5;background:var(--solid2);border-color:transparent;color:var(--text)}
 .build .acts .build-cost{margin:0}.build .acts .bonus-amt b{color:inherit}
-.build.project{grid-template-columns:54px minmax(0,1fr) auto;padding:4px 8px 4px 6px}.build.project .build-art{height:40px}.build.project .acts{width:auto;margin:0}
+/* Trade goods and the like: laid out as every other card, with a symbol for a picture */
+.build.project .build-art{height:40px}
 /* can't be built yet: one short row until you click it */
 .build.shut{background:color-mix(in srgb,var(--solid) 70%,transparent);padding:4px 10px 4px 6px}
 .build.shut .build-art{height:36px}.build.shut .build-art img{width:36px;height:36px;filter:grayscale(.6);opacity:.65}
@@ -1610,6 +1611,7 @@ h2{color:var(--text);font-weight:600}
 .hm-hero .lobby-logo{width:88px;height:88px;margin:0 0 14px -4px}.hm-hero h1{font-size:50px;line-height:1.02;letter-spacing:-.04em;font-weight:700;color:var(--text)}.hm-hero p{font-size:17px;margin-top:8px;color:var(--text);opacity:.86}
 .hm-plays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .hm .hm-play,.hm .hm-play:hover:not(:disabled){display:grid;grid-template-columns:40px minmax(0,1fr) 16px;align-items:center;gap:14px;padding:17px 18px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text)}
+.hm .hm-play.wide{grid-column:1/-1}
 .hm .hm-play:hover:not(:disabled){background:var(--p2);border-color:var(--line2)}
 .hm-t{min-width:0}.hm-t b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em}.hm-t i{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--dim);margin-top:1px}
 .hm-ico{width:40px;height:40px;border-radius:10px;background:var(--p3);display:flex;align-items:center;justify-content:center}.hm-ico svg{width:22px;height:22px}

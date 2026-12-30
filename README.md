@@ -12,13 +12,15 @@ to study anyway.
   against their own usual workload, and phone reviews count once your collection syncs.
 - **Choose your country.** 20 countries, each with its own capital, unit, building or
   improvement, and power. All free during the beta.
+- **Your kind of map.** Play in high resolution, or on a watercolor, parchment, woodblock or night
+  map. The style is yours alone, so friends in the same game can each pick their own.
 - **Three ways to win.** Science, Renown or Frontier. The first player to win any of them takes
   the game.
 - **Play on your own time.** Games last one to two weeks for 2 to 6 players, with friends or
   computer players.
 
 **[Get it on AnkiWeb](https://ankiweb.net/shared/info/303879458)** (code `303879458`), or
-**[download Realm Empires 0.70.0](downloads/RealmEmpires-0.70.0.ankiaddon)** and in Anki choose
+**[download Realm Empires 0.71.0](downloads/RealmEmpires-0.71.0.ankiaddon)** and in Anki choose
 **Tools → Add-ons → Install from file**. Then restart. Open **Tools → Realm Empires**
 (Ctrl+Shift+E, or Cmd+Shift+E on a Mac) and start with the guided Practice game.
 
@@ -34,5 +36,5 @@ to study anyway.
 
 ## Code
 
-The add-on's source is in [`addon/`](addon/), currently version 0.70.0. The game server is
+The add-on's source is in [`addon/`](addon/), currently version 0.71.0. The game server is
 [`addon/server/server.py`](addon/server/server.py).
