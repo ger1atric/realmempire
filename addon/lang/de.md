@@ -2581,6 +2581,9 @@ Verbesserung
 ## build.close
 Bauliste schließen
 
+## build.replaces
+Ersetzt: {building}.
+
 ## build.show_locked
 Gesperrte zeigen · {count}
 
@@ -5198,6 +5201,9 @@ Keine Stadt höchstens {tiles} Felder entfernt, die die Produktion aufnehmen kö
 
 ## builder.no_wonder
 Hier wird kein Wunder gebaut.
+
+## builder.help_needs_tech
+Um beim Bau zu helfen, brauchen Handwerker {tech}.
 
 ## builder.needs_tech
 Dafür fehlt {tech}: {improvement}.
@@ -8792,7 +8798,7 @@ Bewege ihn in eine deiner Städte, damit er lehrt.
 Diese Stadt hat schon einen Hofgelehrten.
 
 ## kit.house_open
-Handelshaus eröffnet. {city} bringt jetzt +{prod} Produktion und +{gold} Gold.
+Handelshaus eröffnet. {city} bringt jetzt +{gold} Gold.
 
 ## kit.scholar_settled
 Dein Hofgelehrter lehrt in {city}: +{science} Wissenschaft.

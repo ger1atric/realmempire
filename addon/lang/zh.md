@@ -2581,6 +2581,9 @@ Realm Empires {version}
 ## build.close
 关闭建造清单
 
+## build.replaces
+取代{building}。
+
 ## build.show_locked
 显示未解锁 · {count}
 
@@ -5198,6 +5201,9 @@ Realm Empires：已计入你在其他设备上的 {count} 次复习。
 
 ## builder.no_wonder
 这里没有正在建造的奇观。
+
+## builder.help_needs_tech
+建造者需要{tech}才能协助建造。
 
 ## builder.needs_tech
 {improvement}需要{tech}。
@@ -8792,7 +8798,7 @@ Anki 同步后，你的其他电脑也会解锁。
 这座城市已有一位集贤学士。
 
 ## kit.house_open
-商馆已开设。{city}现在 +{prod} 生产力和 +{gold} 金币。
+商馆已开设。{city}现在 +{gold} 金币。
 
 ## kit.scholar_settled
 你的集贤学士在{city}教书：+{science} 科学。

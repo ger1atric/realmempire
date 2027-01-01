@@ -2948,7 +2948,7 @@ def check_help(empire, world, unit):
     if entry is None:
         return False, texts.t("builder.no_build")
     if not can_help_wonders(empire):
-        return False, texts.t("builder.needs_tech", tech=rules.TECHS[rules.WONDER_HELP_TECH]["name"])
+        return False, texts.t("builder.help_needs_tech", tech=rules.TECHS[rules.WONDER_HELP_TECH]["name"])
     if unit.get("helped_wonder"):
         return False, texts.t("builder.one_wonder")
     t = world["tiles"].get(mapgen.key(unit["q"], unit["r"]))

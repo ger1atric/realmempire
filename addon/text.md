@@ -3426,6 +3426,10 @@ Improvement
 
 Close the build list
 
+## build.replaces
+
+Replaces the {building}.
+
 ## build.show_locked
 
 Show locked · {count}
@@ -6904,7 +6908,7 @@ No city within {tiles} tiles to take the production.
 
 No wonder is being built here.
 
-## builder.needs_tech
+## builder.help_needs_tech
 
 Builders need {tech} to help with a build.
 
@@ -8458,7 +8462,7 @@ Wind Farms on highlands and at sea
 
 ## builder.needs_tech
 
-{improvement}s need {tech}.
+{improvement}: needs {tech}.
 
 ## eureka.wind_improvements_5
 
@@ -10081,7 +10085,7 @@ This city has a Royal Scholar already.
 
 ## kit.house_open
 
-Trading house open. {city} now makes +{prod} production and +{gold} gold.
+Trading house open. {city} now makes +{gold} gold.
 
 ## kit.scholar_settled
 

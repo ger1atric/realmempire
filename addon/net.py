@@ -6,8 +6,10 @@ blob is pushed on the next successful sync.
 """
 
 import json
+import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 # Importable both as an add-on package and standalone (headless tests).
 try:
@@ -20,9 +22,9 @@ try:
 except ImportError:      # pragma: no cover - Anki ships requests
     requests = None
 
-VERSION = "0.71.0"
+VERSION = "0.71.1"
 DEFAULT_SERVER = "https://136-67-196-233.sslip.io"
-TIMEOUT = 12
+TIMEOUT = (6, 12)        # seconds to connect, and to wait for the answer
 
 # Seconds between automatic syncs. Your own actions (building, research, buying
 # land...) and the Sync button sync straight away whatever these say.
@@ -45,6 +47,84 @@ def _http():
         return _session
 
 
+# Some internet providers' filters refuse to look up the server's name (KPN in the
+# Netherlands blocks sslip.io). The name holds the server's address, so the game can go
+# there without asking. The certificate must still be the one for the name.
+_by_address = False
+
+
+def _address(base_url):
+    """(name, address) for a server whose name spells out its address, else None."""
+    m = re.fullmatch(r"https://((\d+)-(\d+)-(\d+)-(\d+)\.sslip\.io)", base_url)
+    return (m.group(1), ".".join(m.groups()[1:])) if m else None
+
+
+def _mount(name, address):
+    """Have the kept connection check the certificate against the server's name."""
+    class ByAddress(requests.adapters.HTTPAdapter):
+        def init_poolmanager(self, *args, **kwargs):
+            kwargs.update(server_hostname=name, assert_hostname=name)
+            super().init_poolmanager(*args, **kwargs)
+
+    http, prefix = _http(), "https://%s/" % address
+    with _session_lock:
+        if prefix not in http.adapters:
+            http.mount(prefix, ByAddress())
+    return http
+
+
+def _request(method, base_url, path, **kwargs):
+    """One request to the server: by its name, or straight to its address if that fails."""
+    global _by_address
+    kwargs.setdefault("timeout", TIMEOUT)
+    known = _address(base_url)
+
+    def direct():
+        name, address = known
+        return _mount(name, address).request(method, "https://%s%s" % (address, path), headers={"Host": name}, **kwargs)
+
+    if known and _by_address:
+        try:
+            return direct()
+        except requests.ConnectionError:
+            _by_address = False              # another network, perhaps: try the name again
+    try:
+        try:
+            return _http().request(method, base_url + path, **kwargs)
+        except (requests.exceptions.ConnectTimeout, requests.exceptions.SSLError):
+            raise
+        except requests.ConnectionError:
+            # The kept-open connection may have been closed by the server while
+            # idle; one retry opens a fresh one.
+            return _http().request(method, base_url + path, **kwargs)
+    except requests.ConnectionError as exc:
+        if not known:
+            raise
+        try:
+            reply = direct()
+        except Exception:
+            raise exc                        # offline, most likely: say what went wrong first
+        _by_address = True
+        return reply
+
+
+# The game's requests wait in a line of their own. Anki's background tasks share one line
+# with its own work on your cards, so a slow server used to hold up the next card.
+_line = ThreadPoolExecutor(max_workers=1, thread_name_prefix="realm-net")
+
+
+def run_apart(work, done):
+    """Run `work` off the main thread, then `done(future)` on it, unless the profile has closed."""
+    from aqt import mw
+    profile = getattr(mw.pm, "name", None)
+
+    def here(future):
+        if mw.col is not None and getattr(mw.pm, "name", None) == profile:
+            done(future)
+
+    _line.submit(work).add_done_callback(lambda future: mw.taskman.run_on_main(lambda: here(future)))
+
+
 class SyncError(Exception):
     pass
 
@@ -65,17 +145,11 @@ class Client:
     def _post(self, path, payload):
         if requests is None:
             raise SyncError("requests is unavailable")
-        url = f"{self.base_url}{path}"
         payload = dict(payload or {})
         payload["version"] = VERSION
         payload["key"] = player_key()
         try:
-            try:
-                resp = _http().post(url, json=payload, timeout=TIMEOUT)
-            except requests.ConnectionError:
-                # The kept-open connection may have been closed by the server while
-                # idle; one retry opens a fresh one.
-                resp = _http().post(url, json=payload, timeout=TIMEOUT)
+            resp = _request("POST", self.base_url, path, json=payload)
         except Exception as exc:
             self.last_error = str(exc)
             raise SyncError(f"could not reach the server: {exc}")
@@ -100,7 +174,7 @@ class Client:
         if requests is None:
             raise SyncError("requests is unavailable")
         try:
-            return _http().get(f"{self.base_url}/health", timeout=TIMEOUT).json()
+            return _request("GET", self.base_url, "/health").json()
         except Exception as exc:
             raise SyncError(str(exc))
 
@@ -204,8 +278,6 @@ class SyncManager:
 
     # -- overridden in tests; uses Anki's task manager in the add-on ---------
     def _run(self, state):
-        from aqt import mw
-
         def work():
             try:
                 return ("ok", self.client.sync(state["uid"], state["code"],
@@ -239,7 +311,7 @@ class SyncManager:
                 self._pending = False
                 self.request_sync(force=True)
 
-        mw.taskman.run_in_background(work, done)
+        run_apart(work, done)
 
 
 def public_empire(empire, world=None, rivals=()):

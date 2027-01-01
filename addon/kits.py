@@ -642,7 +642,7 @@ def unit_option(empire, unit, world=None):
         return None
     if what == "hanse_merchant":
         city, tech = _house_city(empire, unit), spec.get("tech")
-        why = (texts.t("kit.needs_tech", tech=rules.TECHS[tech]["name"]) if tech and tech not in empire["techs"]["researched"] else "") or ("" if _at_rival_city(empire, unit) else texts.t("kit.needs_rival_city")) or (
+        why = (texts.t("build.needs_tech", tech=rules.TECHS[tech]["name"]) if tech and tech not in empire["techs"]["researched"] else "") or ("" if _at_rival_city(empire, unit) else texts.t("kit.needs_rival_city")) or (
             texts.t("kit.house_here") if mapgen.key(unit["q"], unit["r"]) in (k.get("houses") or {}).values() else "") or (
             "" if city else texts.t("kit.houses_full"))
         return {"do": "trade_house", "ok": not why, "why": why, "city": (city or {}).get("name"),

@@ -9,6 +9,12 @@ Units have no daily limit on moves: write about their speed, never "moves a day"
 """
 
 RELEASES = [
+    {"version": "0.71.1", "new": [], "balance": [], "better": [
+        ("Review counting", "Fixed: past about 2,000 reviews a day, new reviews stopped counting."),
+        ("Connection", "The game connects on more networks, and a slow connection no longer holds up your cards."),
+        ("Special buildings", "Each one now says which building it replaces."),
+        ("Bug fixes", ""),
+    ]},
     {"version": "0.71.0", "new": [
         ("Map styles", "Play on a watercolor, parchment, woodblock or night map. Find them in Settings."),
         ("High resolution map", "More realistic buildings, units and land, for faster computers. Also in Settings."),

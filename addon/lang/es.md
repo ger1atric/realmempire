@@ -2581,6 +2581,9 @@ Mejora
 ## build.close
 Cerrar la lista de construcción
 
+## build.replaces
+Sustituye a: {building}.
+
 ## build.show_locked
 Mostrar bloqueados · {count}
 
@@ -5198,6 +5201,9 @@ No hay ninguna ciudad a {tiles} casillas o menos que reciba la producción.
 
 ## builder.no_wonder
 Aquí no se construye ninguna maravilla.
+
+## builder.help_needs_tech
+Los Constructores necesitan {tech} para ayudar en una obra.
 
 ## builder.needs_tech
 {improvement}: necesita {tech}.
@@ -8792,7 +8798,7 @@ Llévalo a una de tus ciudades para enseñar.
 Esta ciudad ya tiene un Erudito real.
 
 ## kit.house_open
-Casa comercial abierta. {city} ahora da +{prod} de producción y +{gold} de oro.
+Casa comercial abierta. {city} ahora da +{gold} de oro.
 
 ## kit.scholar_settled
 Tu Erudito real enseña en {city}: +{science} de ciencia.

@@ -20,7 +20,7 @@ to study anyway.
   computer players.
 
 **[Get it on AnkiWeb](https://ankiweb.net/shared/info/303879458)** (code `303879458`), or
-**[download Realm Empires 0.71.0](downloads/RealmEmpires-0.71.0.ankiaddon)** and in Anki choose
+**[download Realm Empires 0.71.1](downloads/RealmEmpires-0.71.1.ankiaddon)** and in Anki choose
 **Tools → Add-ons → Install from file**. Then restart. Open **Tools → Realm Empires**
 (Ctrl+Shift+E, or Cmd+Shift+E on a Mac) and start with the guided Practice game.
 
@@ -36,5 +36,5 @@ to study anyway.
 
 ## Code
 
-The add-on's source is in [`addon/`](addon/), currently version 0.71.0. The game server is
+The add-on's source is in [`addon/`](addon/), currently version 0.71.1. The game server is
 [`addon/server/server.py`](addon/server/server.py).

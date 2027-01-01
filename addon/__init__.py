@@ -626,7 +626,8 @@ def _whole_num(x):
 def _with_extra(empire, kind, iid, desc):
     """The usual description, and what this country's own version does on top (rules.SPECIALS)."""
     more = state.special_words(state.special_item(empire, kind, iid), "extra")
-    return (desc.rstrip(".") + ". " + more) if more and desc else more or desc
+    stop = "。" if texts.language() == "zh" else ". "
+    return (desc.rstrip(".。") + stop + more) if more and desc else more or desc
 
 
 def building_desc(empire, iid):
@@ -1171,7 +1172,7 @@ LOOKBACK_SECONDS = 48 * 3600   # how far back a late sync can still bring review
 UNDO_CREDIT_SECONDS = 3600     # an undone review's re-answer within this long earns nothing
 
 
-def process_new_reviews(data, limit=4000):
+def process_new_reviews(data, limit=50000):
     """Score every review not yet counted, wherever it was done.
 
     The answer hook only fires for cards reviewed on this desktop while Anki is
@@ -1695,7 +1696,7 @@ def leave_game(data):
             except Exception:
                 pass
 
-        mw.taskman.run_in_background(work, lambda _future: None)
+        net.run_apart(work, lambda _future: None)
     clear_game(data)
     reset_worlds()
     flush()
@@ -1705,9 +1706,10 @@ def clear_game(data):
     """Back to a save with no game in it, keeping who you are."""
     remember_game(data)                  # one that ended before the home page listed them
     keep = {k: data.get(k) for k in ("uid", "name", "tutorial_seen", "news_seen", "advisor_mode", "practice_game", "history", "purchases", "key", "key_refused")}
-    data.clear()
-    data.update(blank_save())
-    data.update({k: v for k, v in keep.items() if v is not None})
+    fresh = dict(blank_save(), **{k: v for k, v in keep.items() if v is not None})
+    data.update(fresh)                   # never without its key: a request may be reading it right now
+    for k in [k for k in data if k not in fresh]:
+        del data[k]
     _start_afresh(data)
 
 
@@ -3536,7 +3538,7 @@ class EmpireWindow(QDialog):
                 except Exception:
                     error = "failed"
                 tell({"sent": not error, "error": error})
-            mw.taskman.run_in_background(lambda: feedback.send(kind, message, shown), done)
+            net.run_apart(lambda: feedback.send(kind, message, shown), done)
 
     def _toast(self, message):
         log(save_data(), message)
@@ -3968,7 +3970,7 @@ class EmpireWindow(QDialog):
                     self._toast(payload)
             self.push_state()
 
-        mw.taskman.run_in_background(work, done)
+        net.run_apart(work, done)
 
     def _adopt_game(self, data, resp, baseline, name, days, targets, joined=False):
         """Store a create, code-join, or browse-join response."""
@@ -4735,6 +4737,7 @@ def on_profile_open():
     _migrate_debug_setting()
     _save_cache = None
     _sync_manager = None
+    EmpireWindow._net_jobs = 0         # answers for the last profile are dropped (net.run_apart)
     reset_worlds()
     data = real_data()
     if not data.get("name"):

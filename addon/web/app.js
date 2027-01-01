@@ -2263,6 +2263,12 @@
     return { name: sp ? sp.name : usual.name, desc: sp ? (usual.desc || "") + " " + sp.extra : usual.desc, sp: sp && sp.id };
   }
 
+  // "Replaces the Monument.", for your country's own building; null for any other.
+  function replacesLine(kind, id) {
+    var usual = kind === "building" && ((S.rules.buildings || {})[id] || {}).usual;
+    return usual ? el("div", "replaces", T("build.replaces", { building: usual.name })) : null;
+  }
+
   // A citizen at work: a small person (head and shoulders) on a round badge
   // in the tile's top-left corner. Clearer than the plain dot it replaced.
   function drawCitizen(ctx, cx, cy, s, hollow) {
@@ -5456,6 +5462,8 @@
     if (tags) title.appendChild(tags);
     if (!it.ok && costEl) title.appendChild(costEl);
     info.appendChild(title);
+    var own = replacesLine(it.kind, it.id);
+    if (own) info.appendChild(own);
     if (it.desc) info.appendChild(yieldText(el("div", "build-desc"), it.desc));
     if (it.desc && seen && it.ok) explain(info.lastChild, false, seen);
     if (it.houses && it.houses.length && !it.built) {
@@ -5682,7 +5690,7 @@
       if (more) art.appendChild(el("i", "ul-more", "+" + more[0]));
       row.appendChild(art);
       var x = el("div", "ul-text");
-      if (u.desc) { var h = el("div", "ul-name", seen && wordsOn() ? null : u.name); if (seen && wordsOn()) h.appendChild(nameTerm(u.name, "item", itemInfo(u.kind, u.id))); h.appendChild(el("span", null, u.id === "covert_operation" ? KIND.unit : KIND[u.kind] || "")); x.appendChild(h); x.appendChild(yieldText(el("div", "ul-desc"), u.desc)); }
+      if (u.desc) { var h = el("div", "ul-name", seen && wordsOn() ? null : u.name); if (seen && wordsOn()) h.appendChild(nameTerm(u.name, "item", itemInfo(u.kind, u.id))); h.appendChild(el("span", null, u.id === "covert_operation" ? KIND.unit : KIND[u.kind] || "")); x.appendChild(h); var own = replacesLine(u.kind, u.id); if (own) x.appendChild(own); x.appendChild(yieldText(el("div", "ul-desc"), u.desc)); }
       else if (who) {
         var imp = (S.rules.improvements || {})[who], item = S.rules.units[who] || S.rules.buildings[who] || imp, all = who === "scout" && !/Scout/.test(langNow() !== "en" && u.en || u.name);
         var w = el("div", "ul-name", all || !item ? X("Units") : item.name); w.appendChild(el("span", null, imp ? KIND.improvement : KIND.bonus));
@@ -8897,6 +8905,8 @@
       if (pic) { var a = el("span", "pop-pic"); a.appendChild(pic); head.appendChild(a); }
       t.appendChild(el("b", null, spec.name)); t.appendChild(el("span", "pop-kind", id === "covert_operation" ? KIND.unit : KIND[kind] || ""));
       head.appendChild(t); box.appendChild(head);
+      var own = replacesLine(kind, id);
+      if (own) box.appendChild(own);
       if (said) box.appendChild(explain(yieldText(el("p"), said)));
       var list = el("dl"), where = (kind === "building" || kind === "wonder") && placementText(it.placement || spec.placement_desc);
       infoRow(list, "cost", it.built ? null : it.culture != null ? price("y-culture", it.culture) : it.cost > 0 ? price(paidInScience(kind, id) ? "y-sci" : "y-prod", it.cost) : null);
@@ -11147,7 +11157,7 @@
       $("discoveryNote").textContent = T("trial.popup_next");
       $("discoveryExtra").innerHTML = "";
     } else if (p.kind === "trial_phase") {
-      $("discoveryKicker").textContent = T("trial.popup_title");
+      $("discoveryKicker").textContent = T("trial.popup_title", { trial: (S.scienceTrial || {}).name || "" });
       $("discoveryTitle").textContent = T("trial.popup_name", { phase: ["", "I", "II", "III"][p.phase] || p.phase });
       $("discoveryAbout").textContent = T("trial.popup_about");
       $("discoveryBonus").textContent = p.reward || "";
